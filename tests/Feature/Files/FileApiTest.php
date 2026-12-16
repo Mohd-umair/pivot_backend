@@ -22,6 +22,7 @@ beforeEach(function () {
     $this->p2 = Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => 'P200']);
     $this->worker = Employee::factory()->onProject($this->p1)->create();
     $this->passport = EmployeeIdentityDocument::factory()->create(['employee_id' => $this->worker->id]);
+    $this->otherDocument = EmployeeIdentityDocument::factory()->emiratesId()->create(['employee_id' => $this->worker->id]);
 
     $this->hr = userWith(['employees.view', 'hr.edit', 'sensitive.view', 'import.run'], $this->p1);
     $this->hseAdmin = userWith(['employees.view', 'sensitive.view', 'hse.edit', 'qr.manage', 'qr.scan'], $this->p1);
@@ -34,23 +35,28 @@ function pdfUpload(string $name = 'passport scan.pdf'): UploadedFile
     return UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
 }
 
+function imageUpload(string $name = 'passport scan.png'): UploadedFile
+{
+    return UploadedFile::fake()->image($name, 400, 250);
+}
+
 /* ---------- upload ---------- */
 
 it('uploads an ID copy to the private disk and attaches it', function () {
     $response = $this->actingAs($this->hr)->post('/api/v1/files', [
-        'file' => pdfUpload('../../etc/passport scan.pdf'),
+        'file' => pdfUpload('../../etc/identity copy.pdf'),
         'category' => 'identity_document',
         'employee' => $this->worker->public_id,
-        'record' => $this->passport->public_id,
+        'record' => $this->otherDocument->public_id,
     ], ['Accept' => 'application/json'])->assertCreated()
         ->assertJsonPath('data.mime', 'application/pdf')
-        ->assertJsonPath('data.name', 'passport scan.pdf')
+        ->assertJsonPath('data.name', 'identity copy.pdf')
         ->assertJsonPath('data.category', 'identity_document')
         ->assertJsonMissingPath('data.path')
         ->assertJsonMissingPath('data.disk');
 
     $file = StoredFile::query()->where('public_id', $response->json('data.id'))->firstOrFail();
-    expect($this->passport->fresh()->file_id)->toBe($file->id)
+    expect($this->otherDocument->fresh()->file_id)->toBe($file->id)
         ->and($file->path)->toStartWith('identity_document/')
         ->and($file->sha256)->toHaveLength(64);
     Storage::disk('local')->assertExists($file->path);
@@ -60,7 +66,7 @@ it('uploads an ID copy to the private disk and attaches it', function () {
 });
 
 it('accepts only PDF, JPG and PNG up to 5 MB, judged by content', function () {
-    $base = ['category' => 'identity_document', 'employee' => $this->worker->public_id, 'record' => $this->passport->public_id];
+    $base = ['category' => 'identity_document', 'employee' => $this->worker->public_id, 'record' => $this->otherDocument->public_id];
 
     $this->actingAs($this->hr)->post('/api/v1/files', [...$base, 'file' => UploadedFile::fake()->createWithContent('evil.pdf', '<?php echo 1;')], ['Accept' => 'application/json'])
         ->assertUnprocessable()->assertJsonValidationErrors(['file']);
@@ -70,6 +76,39 @@ it('accepts only PDF, JPG and PNG up to 5 MB, judged by content', function () {
         ->assertUnprocessable()->assertJsonValidationErrors(['record']);
 
     expect(StoredFile::query()->count())->toBe(0);
+});
+
+it('stores passport front and back images in separate slots and rejects passport PDFs', function () {
+    $base = [
+        'category' => 'identity_document',
+        'employee' => $this->worker->public_id,
+        'record' => $this->passport->public_id,
+    ];
+
+    $front = $this->actingAs($this->hr)->post('/api/v1/files', [...$base, 'file' => imageUpload('passport-front.png')], ['Accept' => 'application/json'])
+        ->assertCreated()->json('data.id');
+    $back = $this->actingAs($this->hr)->post('/api/v1/files', [...$base, 'side' => 'back', 'file' => imageUpload('passport-back.png')], ['Accept' => 'application/json'])
+        ->assertCreated()->json('data.id');
+
+    expect($this->passport->fresh()->file_id)->toBe(StoredFile::query()->where('public_id', $front)->value('id'))
+        ->and($this->passport->fresh()->back_file_id)->toBe(StoredFile::query()->where('public_id', $back)->value('id'));
+
+    $this->actingAs($this->hr)->getJson("/api/v1/employees/{$this->worker->public_id}/documents")
+        ->assertOk()->assertJsonPath('data.1.file.id', $front)->assertJsonPath('data.1.back_file.id', $back);
+    $this->actingAs($this->hr)->get("/api/v1/files/{$back}")->assertOk();
+    $this->actingAs($this->hr)->deleteJson("/api/v1/files/{$back}")->assertNoContent();
+    expect($this->passport->fresh()->back_file_id)->toBeNull();
+
+    $this->actingAs($this->hr)->post('/api/v1/files', [...$base, 'file' => pdfUpload()], ['Accept' => 'application/json'])
+        ->assertUnprocessable()->assertJsonValidationErrors(['file']);
+
+    $this->actingAs($this->hr)->post('/api/v1/files', [
+        'file' => imageUpload('id-back.png'),
+        'category' => 'identity_document',
+        'employee' => $this->worker->public_id,
+        'record' => $this->otherDocument->public_id,
+        'side' => 'back',
+    ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors(['side']);
 });
 
 it('needs the edit right of the part the file belongs to', function () {
@@ -124,7 +163,7 @@ it('re-encodes photos as small JPEGs and shows them inline on the profile', func
 
 it('replaces an attachment and keeps the old file for audit', function () {
     $send = fn () => $this->actingAs($this->hr)->post('/api/v1/files', [
-        'file' => pdfUpload(), 'category' => 'identity_document', 'employee' => $this->worker->public_id, 'record' => $this->passport->public_id,
+        'file' => pdfUpload(), 'category' => 'identity_document', 'employee' => $this->worker->public_id, 'record' => $this->otherDocument->public_id,
     ], ['Accept' => 'application/json'])->assertCreated()->json('data.id');
 
     $first = $send();
@@ -132,7 +171,7 @@ it('replaces an attachment and keeps the old file for audit', function () {
 
     expect(StoredFile::query()->where('public_id', $first)->exists())->toBeFalse()
         ->and(StoredFile::withTrashed()->where('public_id', $first)->exists())->toBeTrue()
-        ->and($this->passport->fresh()->file_id)->toBe(StoredFile::query()->where('public_id', $second)->value('id'));
+        ->and($this->otherDocument->fresh()->file_id)->toBe(StoredFile::query()->where('public_id', $second)->value('id'));
     $this->actingAs($this->hr)->get("/api/v1/files/{$first}")->assertNotFound();
 });
 
@@ -140,7 +179,7 @@ it('replaces an attachment and keeps the old file for audit', function () {
 
 it('logs every download', function () {
     $id = $this->actingAs($this->hr)->post('/api/v1/files', [
-        'file' => pdfUpload(), 'category' => 'identity_document', 'employee' => $this->worker->public_id, 'record' => $this->passport->public_id,
+        'file' => pdfUpload(), 'category' => 'identity_document', 'employee' => $this->worker->public_id, 'record' => $this->otherDocument->public_id,
     ], ['Accept' => 'application/json'])->json('data.id');
 
     $inline = $this->actingAs($this->hr)->get("/api/v1/files/{$id}")->assertOk();
@@ -188,13 +227,13 @@ it('checks the right of the record the file hangs on', function () {
 
 it('removes an attachment with the edit right only', function () {
     $id = $this->actingAs($this->hr)->post('/api/v1/files', [
-        'file' => pdfUpload(), 'category' => 'identity_document', 'employee' => $this->worker->public_id, 'record' => $this->passport->public_id,
+        'file' => pdfUpload(), 'category' => 'identity_document', 'employee' => $this->worker->public_id, 'record' => $this->otherDocument->public_id,
     ], ['Accept' => 'application/json'])->json('data.id');
 
     $this->actingAs($this->hseAdmin)->deleteJson("/api/v1/files/{$id}")->assertForbidden();
     $this->actingAs($this->hr)->deleteJson("/api/v1/files/{$id}")->assertNoContent();
 
-    expect($this->passport->fresh()->file_id)->toBeNull()
+    expect($this->otherDocument->fresh()->file_id)->toBeNull()
         ->and(StoredFile::withTrashed()->where('public_id', $id)->first()?->trashed())->toBeTrue();
 });
 

@@ -48,6 +48,7 @@ final class StoreFileRequest extends FormRequest
             ],
             'category' => ['required', 'string', Rule::in(self::CATEGORIES)],
             'employee' => ['required', 'string', 'ulid'],
+            'side' => ['sometimes', 'string', Rule::in(['front', 'back'])],
             'record' => [
                 Rule::requiredIf(in_array($this->input('category'), ['identity_document', 'certificate'], true)),
                 'nullable', 'string', 'ulid',
@@ -74,6 +75,12 @@ final class StoreFileRequest extends FormRequest
             }
 
             $category = FileCategory::from((string) $this->input('category'));
+            if ($category !== FileCategory::IdentityDocument && $this->input('side') === 'back') {
+                $validator->errors()->add('side', 'A back image is only supported for passport documents.');
+
+                return;
+            }
+
             // ProjectScope: an employee outside the user's projects is "not found".
             $employee = Employee::query()->where('public_id', (string) $this->input('employee'))->first();
             if ($employee === null) {
@@ -93,7 +100,31 @@ final class StoreFileRequest extends FormRequest
                 return;
             }
 
-            $this->target = new FileAttachment($category, $employee, $record, $category === FileCategory::Photo ? 'photo_file_id' : 'file_id');
+            $column = $category === FileCategory::Photo ? 'photo_file_id' : 'file_id';
+            if ($category === FileCategory::IdentityDocument) {
+                if (! $record instanceof EmployeeIdentityDocument) {
+                    $validator->errors()->add('record', 'Identity document not found.');
+
+                    return;
+                }
+
+                $side = (string) $this->input('side', 'front');
+                if ($side === 'back' && $record->doc_type->value !== 'passport') {
+                    $validator->errors()->add('side', 'Only passport documents support a back image.');
+
+                    return;
+                }
+                if ($record->doc_type->value === 'passport' && ! str_starts_with((string) $this->file('file')?->getMimeType(), 'image/')) {
+                    $validator->errors()->add('file', 'Passport front and back copies must be JPG or PNG images.');
+
+                    return;
+                }
+                if ($side === 'back') {
+                    $column = 'back_file_id';
+                }
+            }
+
+            $this->target = new FileAttachment($category, $employee, $record, $column);
         }];
     }
 

@@ -87,13 +87,21 @@ final readonly class EmployeeFiles
      */
     public function ownerOf(StoredFile $file): ?FileAttachment
     {
-        [$record, $column] = match ($file->category) {
-            FileCategory::Photo => [Employee::query()->where('photo_file_id', $file->id)->first(), 'photo_file_id'],
-            FileCategory::IdentityDocument => [EmployeeIdentityDocument::query()->where('file_id', $file->id)->first(), 'file_id'],
-            FileCategory::Certificate => [EmployeeCertificate::query()->where('file_id', $file->id)->first(), 'file_id'],
-            FileCategory::HealthRegister => [HealthRegister::query()->where('file_id', $file->id)->first(), 'file_id'],
-            default => [null, ''],
-        };
+        if ($file->category === FileCategory::IdentityDocument) {
+            $record = EmployeeIdentityDocument::query()
+                ->where(function ($query) use ($file): void {
+                    $query->where('file_id', $file->id)->orWhere('back_file_id', $file->id);
+                })
+                ->first();
+            $column = $record?->back_file_id === $file->id ? 'back_file_id' : 'file_id';
+        } else {
+            [$record, $column] = match ($file->category) {
+                FileCategory::Photo => [Employee::query()->where('photo_file_id', $file->id)->first(), 'photo_file_id'],
+                FileCategory::Certificate => [EmployeeCertificate::query()->where('file_id', $file->id)->first(), 'file_id'],
+                FileCategory::HealthRegister => [HealthRegister::query()->where('file_id', $file->id)->first(), 'file_id'],
+                default => [null, ''],
+            };
+        }
 
         $employee = match (true) {
             $record instanceof Employee => $record,

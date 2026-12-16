@@ -33,9 +33,10 @@ final class IdentityDocumentResource extends JsonResource
             'issue_date' => $d->issue_date?->toDateString(),
             'expiry_date' => $expiry?->toDateString(),
             'expiry_status' => $expiry === null ? null : app(ComplianceWindow::class)->status($expiry)->value,
-            'has_file' => $d->file_id !== null,
+            'has_file' => $d->file_id !== null || $d->back_file_id !== null,
             // Metadata of the scanned copy; downloading it needs sensitive.view and is logged.
             'file' => $this->whenLoaded('file', fn () => FileResource::brief($d->file)),
+            'back_file' => $this->whenLoaded('backFile', fn () => FileResource::brief($d->backFile)),
             'updated_at' => $d->updated_at?->toIso8601String(),
         ];
     }
