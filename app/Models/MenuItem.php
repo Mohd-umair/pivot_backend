@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\MenuItemType;
+use App\Models\Concerns\AuditsChanges;
 use App\Models\Concerns\TracksAuthor;
 use App\Services\Menu\MenuService;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,7 +41,7 @@ use Illuminate\Support\Carbon;
  */
 final class MenuItem extends Model
 {
-    use SoftDeletes, TracksAuthor;
+    use AuditsChanges, SoftDeletes, TracksAuthor;
 
     protected $table = 'menu_items';
 
@@ -131,11 +132,17 @@ final class MenuItem extends Model
         });
     }
 
+    // Audit log mein "settings" ke neeche (Admin > Audit log)
+    protected function auditLogName(): string
+    {
+        return 'settings';
+    }
+
     // Menu badle to menu ka cache purana ho jaye
     protected static function booted(): void
     {
-        static::saved(fn () => MenuService::clearCache());
-        static::deleted(fn () => MenuService::clearCache());
-        static::restored(fn () => MenuService::clearCache());
+        self::saved(fn () => MenuService::clearCache());
+        self::deleted(fn () => MenuService::clearCache());
+        self::restored(fn () => MenuService::clearCache());
     }
 }

@@ -57,6 +57,7 @@ return [
                 'users.manage' => ['label' => 'Manage users', 'description' => 'Invite users and assign roles per project.'],
                 'roles.manage' => ['label' => 'Manage roles', 'description' => 'Create roles and edit their permissions.'],
                 'settings.manage' => ['label' => 'Manage settings', 'description' => 'Lookups, alert rules and system settings.'],
+                'menu.manage' => ['label' => 'Manage sidebar menu', 'description' => 'Add, edit, reorder and delete sidebar menu items (Admin > Settings > Menu).'],
                 'audit.view' => ['label' => 'View audit log', 'description' => 'See who changed or viewed what.'],
             ],
         ],
