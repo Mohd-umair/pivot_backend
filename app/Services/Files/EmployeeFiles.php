@@ -87,7 +87,11 @@ final readonly class EmployeeFiles
      */
     public function ownerOf(StoredFile $file): ?FileAttachment
     {
-        [$record, $column] = match ($file->category) {
+        $backOf = $file->category === FileCategory::IdentityDocument
+            ? EmployeeIdentityDocument::query()->where('back_file_id', $file->id)->first()
+            : null;
+
+        [$record, $column] = $backOf !== null ? [$backOf, 'back_file_id'] : match ($file->category) {
             FileCategory::Photo => [Employee::query()->where('photo_file_id', $file->id)->first(), 'photo_file_id'],
             FileCategory::IdentityDocument => [EmployeeIdentityDocument::query()->where('file_id', $file->id)->first(), 'file_id'],
             FileCategory::Certificate => [EmployeeCertificate::query()->where('file_id', $file->id)->first(), 'file_id'],

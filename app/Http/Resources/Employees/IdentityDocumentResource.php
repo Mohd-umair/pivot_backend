@@ -36,6 +36,9 @@ final class IdentityDocumentResource extends JsonResource
             'has_file' => $d->file_id !== null,
             // Metadata of the scanned copy; downloading it needs sensitive.view and is logged.
             'file' => $this->whenLoaded('file', fn () => FileResource::brief($d->file)),
+            // Back side (passport, Emirates ID); `file` is the front or the only copy.
+            'has_back_file' => $d->back_file_id !== null,
+            'back_file' => $this->whenLoaded('backFile', fn () => FileResource::brief($d->backFile)),
             'updated_at' => $d->updated_at?->toIso8601String(),
         ];
     }

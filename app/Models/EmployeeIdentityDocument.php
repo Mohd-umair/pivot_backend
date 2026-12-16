@@ -34,11 +34,12 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $expiry_date
  * @property Carbon|null $issue_date
  * @property string|null $provider
- * @property int|null $file_id
+ * @property int|null $file_id front side, or the only copy
+ * @property int|null $back_file_id back side (optional)
  * @property Carbon|null $updated_at
  */
-#[Fillable(['employee_id', 'doc_type', 'doc_number', 'provider', 'issue_date', 'expiry_date', 'file_id'])]
-#[Hidden(['id', 'employee_id', 'doc_number_hash', 'file_id'])]
+#[Fillable(['employee_id', 'doc_type', 'doc_number', 'provider', 'issue_date', 'expiry_date', 'file_id', 'back_file_id'])]
+#[Hidden(['id', 'employee_id', 'doc_number_hash', 'file_id', 'back_file_id'])]
 class EmployeeIdentityDocument extends Model
 {
     /** @use HasFactory<EmployeeIdentityDocumentFactory> */
@@ -95,6 +96,12 @@ class EmployeeIdentityDocument extends Model
     public function file(): BelongsTo
     {
         return $this->belongsTo(StoredFile::class, 'file_id');
+    }
+
+    /** @return BelongsTo<StoredFile, $this> */
+    public function backFile(): BelongsTo
+    {
+        return $this->belongsTo(StoredFile::class, 'back_file_id');
     }
 
     protected function auditLogName(): string
