@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\V1\Medical\HealthRegisterController;
 use App\Http\Controllers\Api\V1\Medical\MedicalOptionsController;
 use App\Http\Controllers\Api\V1\Medical\MedicalSummaryController;
 use App\Http\Controllers\Api\V1\Medical\MedicalWorklistController;
+use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\ScanController;
 use Illuminate\Support\Facades\Route;
@@ -65,6 +66,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('auth/me', [AuthController::class, 'me'])->name('auth.me');
         Route::put('auth/password', [AuthController::class, 'changePassword'])->name('auth.password');
+
+        // Sidebar menu from the menu_items table, filtered by the user's permissions.
+        Route::get('me/menu', MenuController::class)->name('me.menu');
 
         Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
 

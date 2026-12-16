@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             SettingsSeeder::class,
             LookupSeeder::class,
             AlertRuleSeeder::class,
+            MenuSeeder::class,
             SuperAdminSeeder::class,
         ]);
     }

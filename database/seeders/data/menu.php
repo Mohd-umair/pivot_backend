@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+| Starting sidebar menu. After seeding, admins change the menu in the
+| database (Admin > Settings > Menu); this file only fills an empty table.
+|
+| permission: a key from config/permissions.php, or null = everyone signed in.
+| icon:       a Material Symbols name.
+| Order in this file = sort_order.
+*/
+return [
+    ['type' => 'link', 'label' => 'Dashboard', 'icon' => 'dashboard', 'route' => '/dashboard', 'permission' => null],
+
+    ['type' => 'section', 'label' => 'RECORDS', 'children' => [
+        ['type' => 'link', 'label' => 'Employees', 'icon' => 'badge', 'route' => '/employees', 'permission' => 'employees.view'],
+        ['type' => 'link', 'label' => 'Inductions', 'icon' => 'school', 'route' => '/inductions', 'permission' => 'employees.view'],
+        ['type' => 'link', 'label' => 'Certificates', 'icon' => 'workspace_premium', 'route' => '/certificates', 'permission' => 'employees.view'],
+        ['type' => 'link', 'label' => 'Incidents', 'icon' => 'report', 'route' => '/incidents', 'permission' => 'employees.view'],
+        ['type' => 'link', 'label' => 'Medical', 'icon' => 'medical_services', 'route' => '/medical', 'permission' => 'medical.view'],
+    ]],
+
+    ['type' => 'section', 'label' => 'TOOLS', 'children' => [
+        ['type' => 'link', 'label' => 'QR & Stickers', 'icon' => 'qr_code_2', 'route' => '/helmet-tags', 'permission' => 'qr.manage'],
+        ['type' => 'link', 'label' => 'Scan helmet', 'icon' => 'qr_code_scanner', 'route' => '/scan', 'permission' => 'qr.scan'],
+        ['type' => 'link', 'label' => 'Import', 'icon' => 'upload_file', 'route' => '/imports', 'permission' => 'import.run'],
+        ['type' => 'link', 'label' => 'Reports', 'icon' => 'bar_chart', 'route' => '/reports', 'permission' => 'reports.export'],
+    ]],
+
+    ['type' => 'section', 'label' => 'ADMINISTRATION', 'children' => [
+        ['type' => 'group', 'label' => 'Admin', 'icon' => 'admin_panel_settings', 'children' => [
+            ['type' => 'link', 'label' => 'Users', 'icon' => 'group', 'route' => '/admin/users', 'permission' => 'users.manage'],
+            ['type' => 'link', 'label' => 'Roles', 'icon' => 'shield_person', 'route' => '/admin/roles', 'permission' => 'roles.manage'],
+            ['type' => 'link', 'label' => 'Projects', 'icon' => 'apartment', 'route' => '/admin/projects', 'permission' => 'settings.manage'],
+            ['type' => 'group', 'label' => 'Settings', 'icon' => 'settings', 'children' => [
+                ['type' => 'link', 'label' => 'Menu', 'icon' => 'menu', 'route' => '/admin/settings/menu', 'permission' => 'settings.manage'],
+                ['type' => 'link', 'label' => 'Document types', 'icon' => 'description', 'route' => '/admin/settings/document-types', 'permission' => 'settings.manage'],
+                ['type' => 'link', 'label' => 'Alert rules', 'icon' => 'notifications', 'route' => '/admin/settings/alert-rules', 'permission' => 'settings.manage'],
+            ]],
+            ['type' => 'link', 'label' => 'Audit log', 'icon' => 'history', 'route' => '/admin/audit-log', 'permission' => 'audit.view'],
+        ]],
+    ]],
+];
