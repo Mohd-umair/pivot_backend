@@ -20,7 +20,8 @@ use Illuminate\Validation\Validator;
  * Upload a file and attach it to one employee record in one step (no orphan
  * uploads): the photo, an identity document, a certificate or the health
  * register. PDF / JPG / PNG, checked by content, at most
- * induction.files.max_upload_kb. Each category needs the edit right of its
+ * induction.files.max_upload_kb. An identity document takes an optional
+ * `side` (front, the default, or back). Each category needs the edit right of its
  * part (hr.edit, hse.edit, medical.edit) on the employee's project.
  */
 final class StoreFileRequest extends FormRequest
@@ -52,6 +53,10 @@ final class StoreFileRequest extends FormRequest
             'record' => [
                 Rule::requiredIf(in_array($this->input('category'), ['identity_document', 'certificate'], true)),
                 'nullable', 'string', 'ulid',
+            ],
+            'side' => [
+                'nullable', 'string', Rule::in(['front', 'back']),
+                Rule::prohibitedIf($this->input('category') !== FileCategory::IdentityDocument->value),
             ],
         ];
     }
@@ -100,30 +105,11 @@ final class StoreFileRequest extends FormRequest
                 return;
             }
 
-            $column = $category === FileCategory::Photo ? 'photo_file_id' : 'file_id';
-            if ($category === FileCategory::IdentityDocument) {
-                if (! $record instanceof EmployeeIdentityDocument) {
-                    $validator->errors()->add('record', 'Identity document not found.');
-
-                    return;
-                }
-
-                $side = (string) $this->input('side', 'front');
-                if ($side === 'back' && $record->doc_type->value !== 'passport') {
-                    $validator->errors()->add('side', 'Only passport documents support a back image.');
-
-                    return;
-                }
-                if ($record->doc_type->value === 'passport' && ! str_starts_with((string) $this->file('file')?->getMimeType(), 'image/')) {
-                    $validator->errors()->add('file', 'Passport front and back copies must be JPG or PNG images.');
-
-                    return;
-                }
-                if ($side === 'back') {
-                    $column = 'back_file_id';
-                }
-            }
-
+            $column = match (true) {
+                $category === FileCategory::Photo => 'photo_file_id',
+                $this->input('side') === 'back' => 'back_file_id',
+                default => 'file_id',
+            };
             $this->target = new FileAttachment($category, $employee, $record, $column);
         }];
     }

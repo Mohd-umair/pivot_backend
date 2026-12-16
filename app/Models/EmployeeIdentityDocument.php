@@ -34,8 +34,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $expiry_date
  * @property Carbon|null $issue_date
  * @property string|null $provider
- * @property int|null $file_id
- * @property int|null $back_file_id
+ * @property int|null $file_id front side, or the only copy
+ * @property int|null $back_file_id back side (optional)
  * @property Carbon|null $updated_at
  */
 #[Fillable(['employee_id', 'doc_type', 'doc_number', 'provider', 'issue_date', 'expiry_date', 'file_id', 'back_file_id'])]
