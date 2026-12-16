@@ -48,6 +48,7 @@ class DemoDataSeeder extends Seeder
         // login => [role, company-wide?]
         $demoUsers = [
             'hse.admin' => ['HSE Admin', false],
+            'hse.manager' => ['HSE Manager', false],
             'hr' => ['HR', false],
             'nurse' => ['Nurse', false],
             'viewer' => ['Viewer', false],
@@ -71,6 +72,6 @@ class DemoDataSeeder extends Seeder
             ]);
         }
 
-        $this->command?->info('Demo data ready. Demo users: hse.admin|hr|nurse|viewer@demo.local / '.self::DEMO_PASSWORD." (project {$first?->code} only), ho.manager@demo.local (all projects)");
+        $this->command?->info('Demo data ready. Demo users: hse.admin|hse.manager|hr|nurse|viewer@demo.local / '.self::DEMO_PASSWORD." (project {$first?->code} only), ho.manager@demo.local (all projects)");
     }
 }
