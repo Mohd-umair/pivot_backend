@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Menu;
 
+use App\Contracts\Auth\PermissionCatalog;
 use App\Enums\MenuItemType;
 use App\Models\MenuItem;
 use App\Models\User;
 use Closure;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Builds the sidebar menu for one user from the menu_items table.
@@ -37,13 +39,35 @@ final class MenuService
     /** Guards against a bad parent_id loop (A -> B -> A) in hand-edited data. */
     private const int MAX_DEPTH = 10;
 
+    public function __construct(private readonly PermissionCatalog $catalog) {}
+
     /** @return list<MenuNode> */
     public function forUser(User $user): array
     {
-        return self::buildTree(
+        $unknown = [];
+
+        $tree = self::buildTree(
             $this->rows($user->company_id),
-            static fn (string $permission): bool => $user->can($permission),
+            function (string $permission) use ($user, &$unknown): bool {
+                // A key missing from config/permissions.php can never be granted, so the
+                // row stays hidden for everyone, Super Admin included (fails closed).
+                if (! $this->catalog->has($permission)) {
+                    $unknown[$permission] = true;
+
+                    return false;
+                }
+
+                return $user->can($permission);
+            },
         );
+
+        if ($unknown !== []) {
+            Log::warning('Menu items hidden: permission_key not in config/permissions.php', [
+                'keys' => array_keys($unknown),
+            ]);
+        }
+
+        return $tree;
     }
 
     /**
