@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Files;
 
 use App\Enums\FileCategory;
+use App\Enums\IdentityDocumentType;
 use App\Models\Employee;
 use App\Models\EmployeeCertificate;
 use App\Models\EmployeeIdentityDocument;
@@ -12,6 +13,7 @@ use App\Models\HealthRegister;
 use App\Services\Files\FileAttachment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -49,7 +51,6 @@ final class StoreFileRequest extends FormRequest
             ],
             'category' => ['required', 'string', Rule::in(self::CATEGORIES)],
             'employee' => ['required', 'string', 'ulid'],
-            'side' => ['sometimes', 'string', Rule::in(['front', 'back'])],
             'record' => [
                 Rule::requiredIf(in_array($this->input('category'), ['identity_document', 'certificate'], true)),
                 'nullable', 'string', 'ulid',
@@ -80,11 +81,6 @@ final class StoreFileRequest extends FormRequest
             }
 
             $category = FileCategory::from((string) $this->input('category'));
-            if ($category !== FileCategory::IdentityDocument && $this->input('side') === 'back') {
-                $validator->errors()->add('side', 'A back image is only supported for passport documents.');
-
-                return;
-            }
 
             // ProjectScope: an employee outside the user's projects is "not found".
             $employee = Employee::query()->where('public_id', (string) $this->input('employee'))->first();
@@ -105,6 +101,10 @@ final class StoreFileRequest extends FormRequest
                 return;
             }
 
+            if ($record instanceof EmployeeIdentityDocument && ! $this->passportRulesHold($validator, $record)) {
+                return;
+            }
+
             $column = match (true) {
                 $category === FileCategory::Photo => 'photo_file_id',
                 $this->input('side') === 'back' => 'back_file_id',
@@ -122,6 +122,30 @@ final class StoreFileRequest extends FormRequest
     public function target(): FileAttachment
     {
         return $this->target ?? throw new \LogicException('Validated request has no target.');
+    }
+
+    /**
+     * Only a passport has a back side, and both passport sides are page
+     * images (JPG / PNG), not PDFs. Other documents take one copy of any type.
+     */
+    private function passportRulesHold(Validator $validator, EmployeeIdentityDocument $document): bool
+    {
+        $isPassport = $document->doc_type === IdentityDocumentType::Passport;
+
+        if (! $isPassport && $this->input('side') === 'back') {
+            $validator->errors()->add('side', 'A back image is only supported for passport documents.');
+
+            return false;
+        }
+
+        $file = $this->file('file');
+        if ($isPassport && $file instanceof UploadedFile && $file->getMimeType() === 'application/pdf') {
+            $validator->errors()->add('file', 'Upload a JPG or PNG image of the passport page.');
+
+            return false;
+        }
+
+        return true;
     }
 
     private function record(FileCategory $category, Employee $employee): ?Model
