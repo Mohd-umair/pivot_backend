@@ -37,7 +37,7 @@ final class EmployeeDocumentController extends Controller
         Gate::authorize('view', $employee);
 
         return IdentityDocumentResource::collection(
-            $employee->identityDocuments()->with('file')->orderBy('doc_type')->orderByDesc('expiry_date')->get()
+            $employee->identityDocuments()->with(['file', 'backFile'])->orderBy('doc_type')->orderByDesc('expiry_date')->get()
         );
     }
 
