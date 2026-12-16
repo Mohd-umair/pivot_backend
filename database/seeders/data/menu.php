@@ -34,7 +34,7 @@ return [
             ['type' => 'link', 'label' => 'Roles', 'icon' => 'shield_person', 'route' => '/admin/roles', 'permission' => 'roles.manage'],
             ['type' => 'link', 'label' => 'Projects', 'icon' => 'apartment', 'route' => '/admin/projects', 'permission' => 'settings.manage'],
             ['type' => 'group', 'label' => 'Settings', 'icon' => 'settings', 'children' => [
-                ['type' => 'link', 'label' => 'Menu', 'icon' => 'menu', 'route' => '/admin/settings/menu', 'permission' => 'settings.manage'],
+                ['type' => 'link', 'label' => 'Menu', 'icon' => 'menu', 'route' => '/admin/settings/menu', 'permission' => 'menu.manage'],
                 ['type' => 'link', 'label' => 'Document types', 'icon' => 'description', 'route' => '/admin/settings/document-types', 'permission' => 'settings.manage'],
                 ['type' => 'link', 'label' => 'Alert rules', 'icon' => 'notifications', 'route' => '/admin/settings/alert-rules', 'permission' => 'settings.manage'],
             ]],

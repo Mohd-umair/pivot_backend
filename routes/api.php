@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\Admin\AccessOptionsController;
 use App\Http\Controllers\Api\V1\Admin\AlertRuleController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController;
+use App\Http\Controllers\Api\V1\Admin\MenuItemController;
 use App\Http\Controllers\Api\V1\Admin\PermissionController;
 use App\Http\Controllers\Api\V1\Admin\RoleController;
 use App\Http\Controllers\Api\V1\Admin\SettingController;
@@ -227,6 +228,18 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
                 Route::get('alert-rules/preview', [AlertRuleController::class, 'preview'])->name('alert-rules.preview');
                 Route::apiResource('alert-rules', AlertRuleController::class)->except('show');
+            });
+
+            // Menu Manager (Admin > Settings > Menu): edits menu_items rows.
+            Route::middleware('can:menu.manage')->group(function (): void {
+                Route::get('menu-items', [MenuItemController::class, 'index'])->name('menu-items.index');
+                Route::get('menu-items/options', [MenuItemController::class, 'options'])->name('menu-items.options');
+                Route::get('menu-items/trashed', [MenuItemController::class, 'trashed'])->name('menu-items.trashed');
+                Route::put('menu-items/reorder', [MenuItemController::class, 'reorder'])->name('menu-items.reorder');
+                Route::post('menu-items', [MenuItemController::class, 'store'])->name('menu-items.store');
+                Route::put('menu-items/{menuItem}', [MenuItemController::class, 'update'])->whereNumber('menuItem')->name('menu-items.update');
+                Route::delete('menu-items/{menuItem}', [MenuItemController::class, 'destroy'])->whereNumber('menuItem')->name('menu-items.destroy');
+                Route::post('menu-items/{menuItem}/restore', [MenuItemController::class, 'restore'])->whereNumber('menuItem')->name('menu-items.restore');
             });
 
             // Audit viewer (Phase 6): changes and sensitive access.
