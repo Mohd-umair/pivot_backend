@@ -65,7 +65,7 @@ it('uploads an ID copy to the private disk and attaches it', function () {
         ->assertOk()->assertJsonPath('data.0.file.id', $file->public_id)->assertJsonPath('data.0.has_file', true);
 });
 
-it('keeps the front and back of an ID as two copies of one document', function () {
+it('keeps the passport front when its back is replaced or removed, and has no sides for photos', function () {
     $send = fn (string $side) => $this->actingAs($this->hr)->post('/api/v1/files', [
         'file' => UploadedFile::fake()->image("passport-{$side}.jpg"),
         'category' => 'identity_document',
@@ -75,20 +75,17 @@ it('keeps the front and back of an ID as two copies of one document', function (
     ], ['Accept' => 'application/json'])->assertCreated()->json('data.id');
 
     $front = $send('front');
-    $back = $send('back');
+    $send('back');
+    $back = $send('back'); // replace the back
 
-    $this->actingAs($this->hr)->getJson("/api/v1/employees/{$this->worker->public_id}/documents")
-        ->assertOk()
-        ->assertJsonPath('data.0.file.id', $front)
-        ->assertJsonPath('data.0.has_back_file', true)
-        ->assertJsonPath('data.0.back_file.id', $back);
+    $passport = $this->passport->fresh();
+    expect($passport->file_id)->toBe(StoredFile::query()->where('public_id', $front)->value('id'))
+        ->and($passport->back_file_id)->toBe(StoredFile::query()->where('public_id', $back)->value('id'));
 
-    // Removing the back leaves the front in place.
     $this->actingAs($this->hr)->deleteJson("/api/v1/files/{$back}")->assertNoContent();
     $passport = $this->passport->fresh();
     expect($passport->back_file_id)->toBeNull()->and($passport->file_id)->not->toBeNull();
 
-    // Only identity documents have sides.
     $this->actingAs($this->hr)->post('/api/v1/files', [
         'file' => UploadedFile::fake()->image('me.jpg'), 'category' => 'photo', 'employee' => $this->worker->public_id, 'side' => 'back',
     ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors(['side']);
