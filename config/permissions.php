@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+|--------------------------------------------------------------------------
+| Permission catalog
+|--------------------------------------------------------------------------
+| The ONLY code-defined list of access rights. Each permission guards real
+| code, so adding a feature adds its permissions here. Run
+| `php artisan permissions:sync` on deploy to push new ones to the database.
+|
+| Roles are NOT defined here: they are data, created in the Admin UI.
+*/
+
+return [
+    'guard' => 'web',
+
+    'modules' => [
+        'employees' => [
+            'label' => 'Employees',
+            'permissions' => [
+                'employees.view' => ['label' => 'View employees', 'description' => 'See the employee list and basic profile.'],
+                'hr.edit' => ['label' => 'Edit HR part', 'description' => 'Personal, emergency and location data.'],
+                'sensitive.view' => ['label' => 'View sensitive IDs', 'description' => 'Passport, Emirates ID and visa numbers. Every view is logged.'],
+                'import.run' => ['label' => 'Run Excel import', 'description' => 'Upload the HR list and apply it.'],
+            ],
+        ],
+        'hse' => [
+            'label' => 'HSE',
+            'permissions' => [
+                'hse.edit' => ['label' => 'Edit HSE part', 'description' => 'Induction, training, PPE, violations and incidents.'],
+                'qr.manage' => ['label' => 'Manage helmet QR', 'description' => 'Issue, revoke and print helmet tags.'],
+                'qr.scan' => ['label' => 'Scan helmet QR', 'description' => 'See the full emergency card after a scan.'],
+            ],
+        ],
+        'medical' => [
+            'label' => 'Medical',
+            'permissions' => [
+                'medical.view' => ['label' => 'View medical data', 'description' => 'Screenings, diseases and health register. Every view is logged.'],
+                'medical.edit' => ['label' => 'Edit medical data', 'description' => 'Record screenings and diseases.'],
+                'medical.summary' => ['label' => 'Medical summary', 'description' => 'Fitness result and date of the latest screenings only; no notes, diseases or files.'],
+            ],
+        ],
+        'reports' => [
+            'label' => 'Reports',
+            'permissions' => [
+                'reports.export' => ['label' => 'Export reports', 'description' => 'Download employee and compliance lists as Excel.'],
+            ],
+        ],
+        'admin' => [
+            'label' => 'Administration',
+            // Admin rights act on the whole system, so a project-level grant
+            // of these permissions is ignored: only company-wide counts.
+            'company_wide_only' => true,
+            'permissions' => [
+                'users.manage' => ['label' => 'Manage users', 'description' => 'Invite users and assign roles per project.'],
+                'roles.manage' => ['label' => 'Manage roles', 'description' => 'Create roles and edit their permissions.'],
+                'settings.manage' => ['label' => 'Manage settings', 'description' => 'Lookups, alert rules and system settings.'],
+                'audit.view' => ['label' => 'View audit log', 'description' => 'See who changed or viewed what.'],
+            ],
+        ],
+    ],
+];

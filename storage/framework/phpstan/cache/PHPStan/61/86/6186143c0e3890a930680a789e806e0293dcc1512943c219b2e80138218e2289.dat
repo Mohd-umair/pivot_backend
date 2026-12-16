@@ -1,0 +1,1 @@
+O:23:"PHPStan\Cache\CacheItem":2:{s:11:"variableKey";s:74:"v2-0ed640e0f8671507a0d81e54ae3df678e52d3d6827e870a8c7dba29b72282def-8.5.13";s:4:"data";a:3:{s:7:"classes";a:1:{s:44:"illuminate\contracts\routing\responsefactory";b:1;}s:9:"functions";a:0:{}s:9:"constants";a:0:{}}}

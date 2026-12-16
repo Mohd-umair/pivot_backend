@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Hse;
+
+use App\Contracts\Auth\PermissionResolver;
+use App\Models\Project;
+use App\Models\User;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+/**
+ * Query string of the HSE registers (inductions, certificates, incidents):
+ * optional project (must be one the user may view), status, type, text
+ * search and paging. Rows are limited to the user's projects anyway.
+ */
+final class HseListRequest extends FormRequest
+{
+    private ?Project $resolved = null;
+
+    public function authorize(): bool
+    {
+        $user = $this->user();
+        if (! $user instanceof User) {
+            return false;
+        }
+        $permissions = app(PermissionResolver::class)->for($user);
+        $project = $this->project();
+        if ($project === null && $this->filled('project')) {
+            return false; // unknown or deleted project
+        }
+
+        return $project === null ? $permissions->has('employees.view') : $permissions->has('employees.view', $project->id);
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            'project' => ['nullable', 'string', 'ulid'],
+            'status' => ['nullable', 'string', Rule::in(['valid', 'due_soon', 'overdue', 'missing', 'no_expiry'])],
+            'type' => ['nullable', 'string', 'ulid'],
+            'search' => ['nullable', 'string', 'max:100'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:5', 'max:100'],
+        ];
+    }
+
+    public function project(): ?Project
+    {
+        $id = $this->query('project');
+        if (! is_string($id) || $id === '') {
+            return null;
+        }
+
+        return $this->resolved ??= Project::query()->where('public_id', $id)->first();
+    }
+
+    public function status(): ?string
+    {
+        $status = $this->validated('status');
+
+        return is_string($status) ? $status : null;
+    }
+
+    public function search(): ?string
+    {
+        $search = $this->validated('search');
+
+        return is_string($search) && trim($search) !== '' ? trim($search) : null;
+    }
+
+    public function perPage(): int
+    {
+        return (int) ($this->validated('per_page') ?? 25);
+    }
+
+    /** LIKE pattern with the user's wildcards escaped. */
+    public function likePattern(): ?string
+    {
+        $search = $this->search();
+
+        return $search === null ? null : '%'.addcslashes($search, '\\%_').'%';
+    }
+}

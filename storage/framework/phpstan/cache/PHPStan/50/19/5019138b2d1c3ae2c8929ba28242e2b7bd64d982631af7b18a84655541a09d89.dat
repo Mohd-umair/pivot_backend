@@ -1,0 +1,1 @@
+O:23:"PHPStan\Cache\CacheItem":2:{s:11:"variableKey";s:74:"v2-5a67dcd5c45a04146282607c2498e2a42d7bbebb1e8b85e7b9a5aebf64e3b64b-8.5.13";s:4:"data";a:3:{s:7:"classes";a:1:{s:29:"monolog\handler\streamhandler";b:1;}s:9:"functions";a:0:{}s:9:"constants";a:0:{}}}

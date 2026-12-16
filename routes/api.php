@@ -1,0 +1,236 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Api\V1\Admin\AccessOptionsController;
+use App\Http\Controllers\Api\V1\Admin\AlertRuleController;
+use App\Http\Controllers\Api\V1\Admin\AuditLogController;
+use App\Http\Controllers\Api\V1\Admin\PermissionController;
+use App\Http\Controllers\Api\V1\Admin\RoleController;
+use App\Http\Controllers\Api\V1\Admin\SettingController;
+use App\Http\Controllers\Api\V1\Admin\UserAssignmentController;
+use App\Http\Controllers\Api\V1\Admin\UserController;
+use App\Http\Controllers\Api\V1\Auth\AuthController;
+use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\Employees\EmployeeAssignmentController;
+use App\Http\Controllers\Api\V1\Employees\EmployeeContactController;
+use App\Http\Controllers\Api\V1\Employees\EmployeeController;
+use App\Http\Controllers\Api\V1\Employees\EmployeeDocumentController;
+use App\Http\Controllers\Api\V1\Employees\EmployeeHistoryController;
+use App\Http\Controllers\Api\V1\Employees\EmployeeOptionsController;
+use App\Http\Controllers\Api\V1\ExportController;
+use App\Http\Controllers\Api\V1\FileController;
+use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\Hse\CertificateRegisterController;
+use App\Http\Controllers\Api\V1\Hse\EmployeeCertificateController;
+use App\Http\Controllers\Api\V1\Hse\EmployeeInductionController;
+use App\Http\Controllers\Api\V1\Hse\EmployeePpeIssueController;
+use App\Http\Controllers\Api\V1\Hse\EmployeeViolationController;
+use App\Http\Controllers\Api\V1\Hse\HelmetTagController;
+use App\Http\Controllers\Api\V1\Hse\HseOptionsController;
+use App\Http\Controllers\Api\V1\Hse\IncidentController;
+use App\Http\Controllers\Api\V1\Hse\InductionRegisterController;
+use App\Http\Controllers\Api\V1\Imports\ImportController;
+use App\Http\Controllers\Api\V1\Medical\EmployeeDiseaseController;
+use App\Http\Controllers\Api\V1\Medical\EmployeeScreeningController;
+use App\Http\Controllers\Api\V1\Medical\HealthRegisterController;
+use App\Http\Controllers\Api\V1\Medical\MedicalOptionsController;
+use App\Http\Controllers\Api\V1\Medical\MedicalSummaryController;
+use App\Http\Controllers\Api\V1\Medical\MedicalWorklistController;
+use App\Http\Controllers\Api\V1\ProjectController;
+use App\Http\Controllers\Api\V1\ScanController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Versioned JSON API: /api/v1/...
+| Default-deny: everything except health and login requires an active,
+| authenticated user; feature routes add `can:<permission>` on top.
+*/
+
+Route::prefix('v1')->name('api.v1.')->group(function (): void {
+    Route::get('health', HealthController::class)->name('health')->middleware('throttle:api');
+
+    Route::post('auth/login', [AuthController::class, 'login'])
+        ->middleware('throttle:login')
+        ->name('auth.login');
+
+    // Helmet scan: public (a finder without an account sees name, photo, project);
+    // a signed-in user with qr.scan sees the emergency card. Every scan is logged.
+    Route::get('scan/{code}', ScanController::class)
+        ->where('code', '[A-Za-z0-9]{8,40}')
+        ->middleware('throttle:scan')
+        ->name('scan');
+
+    Route::middleware(['auth:sanctum', 'auth.session', 'active', 'password.fresh', 'throttle:api'])->group(function (): void {
+        Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+        Route::get('auth/me', [AuthController::class, 'me'])->name('auth.me');
+        Route::put('auth/password', [AuthController::class, 'changePassword'])->name('auth.password');
+
+        Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
+
+        Route::get('dashboard/summary', [DashboardController::class, 'summary'])->name('dashboard.summary');
+        Route::get('dashboard/alerts', [DashboardController::class, 'alerts'])->name('dashboard.alerts');
+
+        /*
+        | Employees (HR part). employees.view is the entry ticket; ProjectScope limits
+        | rows to the user's projects and policies check hr.edit / sensitive.view per
+        | employee. Child records resolve only under their own employee (scopeBindings).
+        */
+        Route::middleware('can:employees.view')->group(function (): void {
+            Route::get('employees/options', EmployeeOptionsController::class)->name('employees.options');
+            Route::post('employees/transfers', [EmployeeAssignmentController::class, 'bulk'])->name('employees.transfers');
+            Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
+            Route::post('employees', [EmployeeController::class, 'store'])->name('employees.store');
+            Route::get('employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
+            Route::patch('employees/{employee}/hr', [EmployeeController::class, 'updateHr'])->name('employees.hr');
+            Route::delete('employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
+            Route::get('employees/{employee}/history', EmployeeHistoryController::class)->name('employees.history');
+
+            Route::scopeBindings()->group(function (): void {
+                Route::get('employees/{employee}/documents', [EmployeeDocumentController::class, 'index'])->name('employees.documents.index');
+                Route::post('employees/{employee}/documents', [EmployeeDocumentController::class, 'store'])->name('employees.documents.store');
+                Route::patch('employees/{employee}/documents/{identityDocument}', [EmployeeDocumentController::class, 'update'])->name('employees.documents.update');
+                Route::delete('employees/{employee}/documents/{identityDocument}', [EmployeeDocumentController::class, 'destroy'])->name('employees.documents.destroy');
+                Route::post('employees/{employee}/documents/{identityDocument}/reveal', [EmployeeDocumentController::class, 'reveal'])
+                    ->middleware('throttle:sensitive')
+                    ->name('employees.documents.reveal');
+
+                Route::get('employees/{employee}/emergency-contacts', [EmployeeContactController::class, 'index'])->name('employees.contacts.index');
+                Route::post('employees/{employee}/emergency-contacts', [EmployeeContactController::class, 'store'])->name('employees.contacts.store');
+                Route::patch('employees/{employee}/emergency-contacts/{emergencyContact}', [EmployeeContactController::class, 'update'])->name('employees.contacts.update');
+                Route::delete('employees/{employee}/emergency-contacts/{emergencyContact}', [EmployeeContactController::class, 'destroy'])->name('employees.contacts.destroy');
+
+                Route::get('employees/{employee}/assignments', [EmployeeAssignmentController::class, 'index'])->name('employees.assignments.index');
+                Route::post('employees/{employee}/assignments', [EmployeeAssignmentController::class, 'store'])->name('employees.assignments.store');
+
+                // HSE part of one worker: reading needs employees.view, writing hse.edit on the worker's project.
+                foreach ([
+                    'inductions' => [EmployeeInductionController::class, 'induction'],
+                    'certificates' => [EmployeeCertificateController::class, 'certificate'],
+                    'ppe-issues' => [EmployeePpeIssueController::class, 'ppeIssue'],
+                    'violations' => [EmployeeViolationController::class, 'violation'],
+                ] as $path => [$controller, $param]) {
+                    Route::get("employees/{employee}/{$path}", [$controller, 'index'])->name("employees.{$path}.index");
+                    Route::post("employees/{employee}/{$path}", [$controller, 'store'])->name("employees.{$path}.store");
+                    Route::patch("employees/{employee}/{$path}/{{$param}}", [$controller, 'update'])->name("employees.{$path}.update");
+                    Route::delete("employees/{employee}/{$path}/{{$param}}", [$controller, 'destroy'])->name("employees.{$path}.destroy");
+                }
+                Route::get('employees/{employee}/incidents', [IncidentController::class, 'forEmployee'])->name('employees.incidents.index');
+
+                // Fitness results only (medical.summary or medical.view, checked per employee).
+                Route::get('employees/{employee}/medical-summary', MedicalSummaryController::class)->name('employees.medical-summary');
+
+                /*
+                | Medical part (Phase 4): own endpoints, never mixed into the employee
+                | resource. Reads need medical.view on the worker's project and are
+                | logged; writes medical.edit.
+                */
+                Route::middleware('can:medical.view')->group(function (): void {
+                    foreach ([
+                        'screenings' => [EmployeeScreeningController::class, 'medicalScreening'],
+                        'diseases' => [EmployeeDiseaseController::class, 'disease'],
+                    ] as $path => [$controller, $param]) {
+                        Route::get("employees/{employee}/{$path}", [$controller, 'index'])->name("employees.{$path}.index");
+                        Route::post("employees/{employee}/{$path}", [$controller, 'store'])->name("employees.{$path}.store");
+                        Route::patch("employees/{employee}/{$path}/{{$param}}", [$controller, 'update'])->name("employees.{$path}.update");
+                        Route::delete("employees/{employee}/{$path}/{{$param}}", [$controller, 'destroy'])->name("employees.{$path}.destroy");
+                    }
+                    Route::get('employees/{employee}/health-register', [HealthRegisterController::class, 'show'])->name('employees.health-register.show');
+                    Route::put('employees/{employee}/health-register', [HealthRegisterController::class, 'update'])->name('employees.health-register.update');
+                });
+            });
+
+            Route::middleware('can:medical.view')->group(function (): void {
+                Route::get('medical/options', MedicalOptionsController::class)->name('medical.options');
+                Route::get('medical/worklist', MedicalWorklistController::class)->name('medical.worklist');
+            });
+
+            /*
+            | Attachments (Phase 4). Private disk, no public URLs: upload attaches
+            | to one record; download checks that record's right and is logged.
+            */
+            Route::post('files', [FileController::class, 'store'])->middleware('throttle:uploads')->name('files.store');
+            Route::get('files/{file}', [FileController::class, 'show'])->name('files.show');
+            Route::delete('files/{file}', [FileController::class, 'destroy'])->name('files.destroy');
+
+            /*
+            | HSE registers (Phase 3). Rows are limited to the user's projects;
+            | writing checks hse.edit on the project in the request / policy.
+            */
+            Route::get('hse/options', HseOptionsController::class)->name('hse.options');
+            Route::get('inductions/register', [InductionRegisterController::class, 'index'])->name('inductions.register');
+            Route::post('inductions/sessions', [InductionRegisterController::class, 'session'])->name('inductions.sessions');
+            Route::get('certificates', [CertificateRegisterController::class, 'index'])->name('certificates.index');
+            Route::apiResource('incidents', IncidentController::class);
+
+            /*
+            | Helmet QR (Phase 5). qr.manage on some project opens the door;
+            | each worker is checked against their own project (manageQr).
+            */
+            Route::middleware('can:qr.manage')->group(function (): void {
+                Route::post('employees/{employee}/helmet-tag', [HelmetTagController::class, 'issue'])->name('employees.helmet-tag.issue');
+                Route::delete('employees/{employee}/helmet-tag', [HelmetTagController::class, 'revoke'])->name('employees.helmet-tag.revoke');
+                Route::post('helmet-tags/print', [HelmetTagController::class, 'print'])->name('helmet-tags.print');
+            });
+
+            /*
+            | Excel exports (Phase 6) with the employee list's filters. Rows are
+            | limited to projects where the user holds reports.export; each
+            | export is logged in sensitive_access_logs.
+            */
+            Route::middleware(['can:reports.export', 'throttle:exports'])->group(function (): void {
+                Route::get('exports/employees.xlsx', [ExportController::class, 'employees'])->name('exports.employees');
+                Route::get('exports/compliance.xlsx', [ExportController::class, 'compliance'])->name('exports.compliance');
+            });
+        });
+
+        /*
+        | Excel import. The HR file spans every project, so running it needs
+        | import.run company-wide (ImportPolicy), not just on one project.
+        */
+        Route::middleware('can:import.run')->group(function (): void {
+            Route::get('imports', [ImportController::class, 'index'])->name('imports.index');
+            Route::post('imports', [ImportController::class, 'store'])->middleware('throttle:uploads')->name('imports.store');
+            Route::get('imports/{importBatch}', [ImportController::class, 'show'])->name('imports.show');
+            Route::post('imports/{importBatch}/analyse', [ImportController::class, 'analyse'])->name('imports.analyse');
+            Route::post('imports/{importBatch}/confirm', [ImportController::class, 'confirm'])->name('imports.confirm');
+            Route::get('imports/{importBatch}/errors', [ImportController::class, 'errors'])->name('imports.errors');
+        });
+        Route::prefix('admin')->name('admin.')->group(function (): void {
+            Route::middleware('can:roles.manage')->group(function (): void {
+                Route::get('permissions', PermissionController::class)->name('permissions.index');
+                Route::post('roles/{role}/clone', [RoleController::class, 'clone'])->name('roles.clone');
+                Route::apiResource('roles', RoleController::class);
+            });
+
+            Route::middleware('can:users.manage')->group(function (): void {
+                Route::get('access-options', AccessOptionsController::class)->name('access-options');
+                Route::apiResource('users', UserController::class)->except('destroy');
+                Route::post('users/{user}/status', [UserController::class, 'status'])->name('users.status');
+                Route::post('users/{user}/password-reset', [UserController::class, 'resetPassword'])->name('users.password-reset');
+                Route::post('users/{user}/unlock', [UserController::class, 'unlock'])->name('users.unlock');
+
+                Route::scopeBindings()->group(function (): void {
+                    Route::post('users/{user}/assignments', [UserAssignmentController::class, 'store'])->name('users.assignments.store');
+                    Route::patch('users/{user}/assignments/{roleAssignment}', [UserAssignmentController::class, 'update'])->name('users.assignments.update');
+                    Route::delete('users/{user}/assignments/{roleAssignment}', [UserAssignmentController::class, 'destroy'])->name('users.assignments.destroy');
+                });
+            });
+
+            // Business settings and alert rules (Phase 6).
+            Route::middleware('can:settings.manage')->group(function (): void {
+                Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
+                Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+                Route::get('alert-rules/preview', [AlertRuleController::class, 'preview'])->name('alert-rules.preview');
+                Route::apiResource('alert-rules', AlertRuleController::class)->except('show');
+            });
+
+            // Audit viewer (Phase 6): changes and sensitive access.
+            Route::middleware('can:audit.view')->group(function (): void {
+                Route::get('audit-logs/options', [AuditLogController::class, 'options'])->name('audit-logs.options');
+                Route::get('audit-logs/activity', [AuditLogController::class, 'activity'])->name('audit-logs.activity');
+                Route::get('audit-logs/access', [AuditLogController::class, 'access'])->name('audit-logs.access');
+            });
+        });
+    });
+});

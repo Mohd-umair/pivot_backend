@@ -1,0 +1,1 @@
+O:23:"PHPStan\Cache\CacheItem":2:{s:11:"variableKey";s:74:"v2-a9edb256596cb78307de8b99cb3235e6e642e2534d4b3c84940e24c9a8c4d48a-8.5.13";s:4:"data";a:3:{s:7:"classes";a:1:{s:46:"illuminate\contracts\validation\validationrule";b:1;}s:9:"functions";a:0:{}s:9:"constants";a:0:{}}}

@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\V1\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\CloneRoleRequest;
+use App\Http\Requests\Admin\StoreRoleRequest;
+use App\Http\Requests\Admin\UpdateRoleRequest;
+use App\Http\Resources\RoleResource;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\Auth\RoleService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+
+/**
+ * Dynamic roles. Route group is protected by can:roles.manage.
+ */
+final class RoleController extends Controller
+{
+    public function __construct(private readonly RoleService $roles) {}
+
+    public function index(): AnonymousResourceCollection
+    {
+        $roles = Role::query()->with('permissions:id,name')->withCount('assignments')->orderBy('name')->get();
+
+        return RoleResource::collection($roles);
+    }
+
+    public function show(Role $role): RoleResource
+    {
+        return new RoleResource($role->load('permissions:id,name')->loadCount('assignments'));
+    }
+
+    public function store(StoreRoleRequest $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        /** @var list<string> $permissions */
+        $permissions = $request->validated('permissions', []);
+        /** @var array{name: string, description?: string|null, colour?: string|null, is_active?: bool} $data */
+        $data = $request->safe()->except('permissions');
+
+        $role = $this->roles->create($user, $data, $permissions, $user->company_id);
+
+        return (new RoleResource($role->load('permissions:id,name')))->response()->setStatusCode(201);
+    }
+
+    public function update(UpdateRoleRequest $request, Role $role): RoleResource
+    {
+        /** @var User $user */
+        $user = $request->user();
+        /** @var list<string>|null $permissions */
+        $permissions = $request->has('permissions') ? $request->validated('permissions', []) : null;
+        /** @var array{name?: string, description?: string|null, colour?: string|null, is_active?: bool} $data */
+        $data = $request->safe()->except('permissions');
+
+        return new RoleResource($this->roles->update($user, $role, $data, $permissions)->load('permissions:id,name'));
+    }
+
+    public function clone(CloneRoleRequest $request, Role $role): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        /** @var string $name */
+        $name = $request->validated('name');
+
+        return (new RoleResource($this->roles->clone($user, $role, $name)->load('permissions:id,name')))
+            ->response()->setStatusCode(201);
+    }
+
+    public function destroy(Role $role): Response
+    {
+        $this->roles->delete($role);
+
+        return response()->noContent();
+    }
+}

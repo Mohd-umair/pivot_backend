@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+| Starting roles from the Build Plan matrix. Seeded ONCE (skipped if a role
+| with the same name exists); afterwards they are ordinary roles edited in
+| the Admin UI. The system role is the only one code treats specially, and
+| it is identified by is_system, never by name.
+|
+| HSE Manager "medical: summary only" from the plan is medical.summary:
+| fitness results and dates, never notes, diseases or files.
+*/
+
+return [
+    [
+        'name' => 'Super Admin',
+        'description' => 'IT. Full access to everything, including users, roles and settings.',
+        'colour' => '#0B2A4A',
+        'is_system' => true,
+        'permissions' => '*',
+    ],
+    [
+        'name' => 'HO Database Manager',
+        'description' => 'HSE Head Office. Edits and verifies all data and sees all alerts.',
+        'colour' => '#1A4F8B',
+        'permissions' => [
+            'employees.view', 'hr.edit', 'sensitive.view', 'hse.edit', 'medical.view', 'medical.edit',
+            'qr.manage', 'qr.scan', 'import.run', 'reports.export', 'audit.view',
+        ],
+    ],
+    [
+        'name' => 'HR',
+        'description' => 'Maintains the HR part: personal, emergency and location data.',
+        'colour' => '#5E35B1',
+        'permissions' => ['employees.view', 'hr.edit', 'sensitive.view', 'import.run'],
+    ],
+    [
+        'name' => 'HSE Admin',
+        'description' => 'Project HSE: induction, training, PPE, violations, incidents and helmet QR.',
+        'colour' => '#F5A400',
+        'permissions' => ['employees.view', 'sensitive.view', 'hse.edit', 'qr.manage', 'qr.scan'],
+    ],
+    [
+        'name' => 'HSE Manager',
+        'description' => 'Approves the HSE part and sees project alerts.',
+        'colour' => '#E65100',
+        'permissions' => ['employees.view', 'sensitive.view', 'hse.edit', 'medical.summary', 'qr.manage', 'qr.scan', 'reports.export'],
+    ],
+    [
+        'name' => 'Nurse',
+        'description' => 'Male Nurse / Medical: maintains the Medical part.',
+        'colour' => '#1E8E3E',
+        'permissions' => ['employees.view', 'medical.view', 'medical.edit', 'qr.scan'],
+    ],
+    [
+        'name' => 'Viewer',
+        'description' => 'Read-only; sees the emergency card when scanning a helmet.',
+        'colour' => '#80868B',
+        'permissions' => ['employees.view', 'qr.scan'],
+    ],
+];
