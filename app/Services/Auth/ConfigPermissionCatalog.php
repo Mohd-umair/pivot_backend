@@ -9,7 +9,7 @@ use App\Contracts\Auth\PermissionCatalog;
 /**
  * Reads the permission catalog from config/permissions.php.
  *
- * @phpstan-type ModuleConfig array{label: string, company_wide_only?: bool, permissions: array<string, array{label: string, description: string}>}
+ * @phpstan-type ModuleConfig array{label: string, company_wide_only?: bool, permissions: array<string, array{label: string, description: string, includes?: list<string>}>}
  */
 final class ConfigPermissionCatalog implements PermissionCatalog
 {
@@ -49,6 +49,31 @@ final class ConfigPermissionCatalog implements PermissionCatalog
         }
 
         return $keys;
+    }
+
+    public function expand(string $permission): array
+    {
+        $includes = [];
+        foreach ($this->config['modules'] ?? [] as $module) {
+            foreach ($module['permissions'] as $key => $meta) {
+                $includes[$key] = $meta['includes'] ?? [];
+            }
+        }
+
+        $out = [];
+        $todo = [$permission];
+        while ($todo !== []) {
+            $next = array_pop($todo);
+            if (in_array($next, $out, true)) {
+                continue; // already expanded (also stops a cycle)
+            }
+            $out[] = $next;
+            foreach ($includes[$next] ?? [] as $included) {
+                $todo[] = $included;
+            }
+        }
+
+        return $out;
     }
 
     public function grouped(): array

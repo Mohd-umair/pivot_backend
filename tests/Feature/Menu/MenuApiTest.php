@@ -43,11 +43,20 @@ it('shows the full tree, nested groups included, to a holder of every permission
 });
 
 it('hides items the user lacks and drops sections and groups left empty', function () {
-    $response = $this->actingAs(userWith(['employees.view']))->getJson('/api/v1/me/menu')->assertOk();
+    $response = $this->actingAs(userWith(['employees.view', 'hse.view']))->getJson('/api/v1/me/menu')->assertOk();
 
     expect(menuLabels($response->json('data')))->toBe([
         'Dashboard',
         ['RECORDS' => ['Employees', 'Inductions', 'Certificates', 'Incidents']],
+    ]);
+});
+
+it('shows the medical team no HSE links', function () {
+    $response = $this->actingAs(userWith(['employees.view', 'medical.view']))->getJson('/api/v1/me/menu')->assertOk();
+
+    expect(menuLabels($response->json('data')))->toBe([
+        'Dashboard',
+        ['RECORDS' => ['Employees', 'Medical']],
     ]);
 });
 

@@ -89,11 +89,11 @@ it('refuses to record HSE data for a worker without a project', function () {
 
 /* ---------- list, delete, permissions ---------- */
 
-it('lists a worker\'s inductions newest first for viewers', function () {
+it('lists a worker\'s inductions newest first for HSE viewers', function () {
     Induction::factory()->conductedOn('2026-01-05')->create(['employee_id' => $this->worker->id, 'project_id' => $this->p1->id]);
     Induction::factory()->conductedOn('2026-07-05')->create(['employee_id' => $this->worker->id, 'project_id' => $this->p1->id]);
 
-    $this->actingAs(userWith(['employees.view'], $this->p1))
+    $this->actingAs(userWith(['employees.view', 'hse.view'], $this->p1))
         ->getJson(inductionUrl($this->worker))
         ->assertOk()
         ->assertJsonCount(2, 'data')
@@ -187,4 +187,32 @@ it('needs hse.edit on the session project', function () {
             'employees' => [$this->worker->public_id],
         ])
         ->assertForbidden();
+});
+
+it('hides the HSE part from users without hse.view (e.g. the medical team)', function () {
+    $nurse = userWith(['employees.view', 'medical.view', 'medical.edit'], $this->p1);
+
+    $this->actingAs($nurse)->getJson(inductionUrl($this->worker))->assertForbidden();
+    $this->actingAs($nurse)->getJson('/api/v1/inductions/register')->assertForbidden();
+    $this->actingAs($nurse)->getJson("/api/v1/employees/{$this->worker->public_id}")
+        ->assertOk()
+        ->assertJsonPath('data.abilities.hse_view', false);
+});
+
+it('lets hse.edit read the HSE part without a separate hse.view', function () {
+    $this->actingAs($this->hse)->getJson(inductionUrl($this->worker))->assertOk();
+    $this->actingAs($this->hse)->getJson("/api/v1/employees/{$this->worker->public_id}")
+        ->assertJsonPath('data.abilities.hse_view', true);
+});
+
+it('limits the induction register to projects with hse.view', function () {
+    $user = activeUser();
+    assignRole($user, makeRole(['employees.view'], 'Viewer everywhere'));
+    assignRole($user, makeRole(['hse.view'], 'HSE reader'), $this->p1);
+
+    $ids = collect($this->actingAs($user)->getJson('/api/v1/inductions/register')->assertOk()->json('data'))
+        ->pluck('employee.id')->all();
+
+    expect($ids)->toContain($this->worker->public_id)
+        ->not->toContain($this->other->public_id);
 });

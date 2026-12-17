@@ -109,7 +109,7 @@ it('lists incidents on the user\'s projects only, with filters', function () {
     $this->postJson('/api/v1/incidents', incidentPayload($this->p1, [['employee' => $this->crew[1]->public_id]], ['occurred_at' => '2026-12-10T08:00', 'description' => 'Scaffold']))->assertCreated();
     $theirs = $this->postJson('/api/v1/incidents', incidentPayload($this->p2, [['employee' => $this->other->public_id]]))->assertCreated()->json('data.id');
 
-    $viewer = userWith(['employees.view'], $this->p1);
+    $viewer = userWith(['employees.view', 'hse.view'], $this->p1);
     $this->actingAs($viewer)->getJson('/api/v1/incidents')
         ->assertOk()
         ->assertJsonCount(2, 'data')

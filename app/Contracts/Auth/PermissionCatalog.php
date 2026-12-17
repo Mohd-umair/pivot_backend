@@ -20,6 +20,14 @@ interface PermissionCatalog
     public function keys(): array;
 
     /**
+     * The permission itself plus every permission it includes (catalog
+     * `includes`, followed transitively), e.g. hse.edit -> [hse.edit, hse.view].
+     *
+     * @return list<string>
+     */
+    public function expand(string $permission): array;
+
+    /**
      * @return list<array{module: string, label: string, company_wide_only: bool, permissions: list<array{key: string, label: string, description: string}>}>
      */
     public function grouped(): array;

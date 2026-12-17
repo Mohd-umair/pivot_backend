@@ -29,6 +29,15 @@ it('scopes permissions to the assigned project', function () {
         ->and($user->can('hse.edit'))->toBeTrue(); // "anywhere" (menus)
 });
 
+it('grants what a permission includes (hse.edit includes hse.view), on the same project only', function () {
+    $user = activeUser();
+    [$p1, $p2] = Project::factory()->count(2)->create(['company_id' => pivotCompany()->id]);
+    assignRole($user, makeRole(['employees.view', 'hse.edit']), $p1);
+
+    expect($user->can('hse.view', $p1))->toBeTrue()
+        ->and($user->can('hse.view', $p2))->toBeFalse();
+});
+
 it('stops granting access when an assignment expires', function () {
     $user = activeUser();
     assignRole($user, makeRole(['employees.view']), null, '2020-01-01', now('Asia/Dubai')->subDay()->toDateString());

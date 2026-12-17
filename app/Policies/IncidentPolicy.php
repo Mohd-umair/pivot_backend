@@ -9,7 +9,7 @@ use App\Models\Incident;
 use App\Models\User;
 
 /**
- * Incidents belong to a project: anyone who may view employees there may read
+ * Incidents belong to a project: hse.view there (hse.edit includes it) reads
  * them; hse.edit on that project is needed to record, change or delete one.
  */
 final readonly class IncidentPolicy
@@ -18,7 +18,7 @@ final readonly class IncidentPolicy
 
     public function view(User $user, Incident $incident): bool
     {
-        return $this->permissions->for($user)->has('employees.view', $incident->project_id);
+        return $this->permissions->for($user)->has('hse.view', $incident->project_id);
     }
 
     public function update(User $user, Incident $incident): bool

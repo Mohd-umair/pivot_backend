@@ -22,7 +22,7 @@ final class EmployeeViolationController extends Controller
 
     public function index(Employee $employee): AnonymousResourceCollection
     {
-        Gate::authorize('view', $employee);
+        Gate::authorize('viewHse', $employee);
 
         return ViolationResource::collection(
             $employee->violations()->with(['project:id,public_id,code,name', 'violationType'])

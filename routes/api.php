@@ -108,7 +108,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('employees/{employee}/assignments', [EmployeeAssignmentController::class, 'index'])->name('employees.assignments.index');
                 Route::post('employees/{employee}/assignments', [EmployeeAssignmentController::class, 'store'])->name('employees.assignments.store');
 
-                // HSE part of one worker: reading needs employees.view, writing hse.edit on the worker's project.
+                // HSE part of one worker: reading needs hse.view, writing hse.edit on the worker's project (policy checks).
                 foreach ([
                     'inductions' => [EmployeeInductionController::class, 'induction'],
                     'certificates' => [EmployeeCertificateController::class, 'certificate'],

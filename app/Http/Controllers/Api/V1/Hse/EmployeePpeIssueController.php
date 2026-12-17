@@ -22,7 +22,7 @@ final class EmployeePpeIssueController extends Controller
 
     public function index(Employee $employee): AnonymousResourceCollection
     {
-        Gate::authorize('view', $employee);
+        Gate::authorize('viewHse', $employee);
 
         return PpeIssueResource::collection(
             $employee->ppeIssues()->with(['project:id,public_id,code,name', 'items.item'])

@@ -49,7 +49,7 @@ beforeEach(function () {
 
     EmployeeIdentityDocument::factory()->create(['employee_id' => $this->day31->id, 'doc_type' => IdentityDocumentType::Passport, 'expiry_date' => '2027-01-10']);
 
-    $this->viewer = userWith(['employees.view'], $this->p1);
+    $this->viewer = userWith(['employees.view', 'hse.view'], $this->p1);
 });
 
 it('counts the induction register by status on the user\'s projects', function () {

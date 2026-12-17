@@ -75,12 +75,14 @@ final class CertificateRegisterController extends Controller
         $like = $request->likePattern();
         $type = $request->validated('type');
         $project = $request->project();
+        $hseProjects = $request->hseProjectIds();
 
         return ComplianceService::latestCertificates(EmployeeCertificate::query())
             ->when(is_string($type), fn (Builder $q) => $q->whereHas('certificateType', fn (Builder $t) => $t->where('public_id', $type)))
             // whereHas applies Employee's ProjectScope: only the user's projects.
             ->whereHas('employee', fn (Builder $e) => $e
                 ->where('status', EmployeeStatus::Active)
+                ->when($hseProjects !== null, fn (Builder $q) => $q->whereIn('current_project_id', $hseProjects ?? []))
                 ->when($project, fn (Builder $q, Project $p) => $q->where('current_project_id', $p->id))
                 ->when($like !== null, fn (Builder $q) => $q->where(fn (Builder $w) => $w
                     ->where('full_name', 'like', $like)

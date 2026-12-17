@@ -48,7 +48,7 @@ final class IncidentController extends Controller
 
         $query = Incident::query()
             ->whereIn('project_id', Project::query()
-                ->accessible($this->permissions->for($user)->projectIdsWith('employees.view'))
+                ->accessible($this->permissions->for($user)->projectIdsWith('hse.view'))
                 ->select('id'))
             ->when($request->project(), fn (Builder $q, Project $p) => $q->where('project_id', $p->id))
             ->when(is_string($type), fn (Builder $q) => $q->whereHas('incidentType', fn (Builder $t) => $t->where('public_id', $type)))
@@ -70,7 +70,7 @@ final class IncidentController extends Controller
     /** Incidents a worker was involved in (profile tab). */
     public function forEmployee(Employee $employee): AnonymousResourceCollection
     {
-        Gate::authorize('view', $employee);
+        Gate::authorize('viewHse', $employee);
 
         return IncidentResource::collection(
             Incident::query()
