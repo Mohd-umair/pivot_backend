@@ -114,6 +114,29 @@ return [
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
 
+        /*
+        | AXOLON ERP (Microsoft SQL Server). READ-ONLY source for employee data:
+        | the DB user only has SELECT rights, and the app never writes here.
+        | Needs the pdo_sqlsrv PHP extension + Microsoft ODBC Driver 18.
+        | ODBC 18 encrypts by default; set ERP_DB_TRUST_SERVER_CERTIFICATE=true
+        | only when the server uses a self-signed certificate (internal LAN).
+        | Check with: php artisan erp:check
+        */
+        'erp' => [
+            'driver' => 'sqlsrv',
+            'host' => env('ERP_DB_HOST'),
+            'port' => env('ERP_DB_PORT', '1433'),
+            'database' => env('ERP_DB_DATABASE') ?: null, // empty = the login's default DB
+            'username' => env('ERP_DB_USERNAME'),
+            'password' => env('ERP_DB_PASSWORD'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'encrypt' => env('ERP_DB_ENCRYPT', 'yes'),
+            'trust_server_certificate' => env('ERP_DB_TRUST_SERVER_CERTIFICATE', 'false'),
+            'login_timeout' => (int) env('ERP_DB_LOGIN_TIMEOUT', 10),
+        ],
+
     ],
 
     /*
