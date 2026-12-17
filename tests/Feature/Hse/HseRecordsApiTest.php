@@ -93,7 +93,7 @@ it('marks only the latest certificate of each type as current', function () {
     EmployeeCertificate::factory()->create(['employee_id' => $this->worker->id, 'certificate_type_id' => $this->rigger->id, 'expires_on' => '2025-03-01']);
     EmployeeCertificate::factory()->create(['employee_id' => $this->worker->id, 'certificate_type_id' => $this->rigger->id, 'expires_on' => '2027-03-01']);
 
-    $rows = $this->actingAs(userWith(['employees.view'], $this->p1))
+    $rows = $this->actingAs(userWith(['employees.view', 'hse.view'], $this->p1))
         ->getJson(hseUrl($this->worker, 'certificates'))
         ->assertOk()
         ->json('data');
@@ -164,8 +164,14 @@ it('defaults the warning level from the violation type', function () {
 });
 
 it('keeps HSE records read-only without hse.edit', function (string $kind) {
-    $this->actingAs(userWith(['employees.view'], $this->p1))
+    $this->actingAs(userWith(['employees.view', 'hse.view'], $this->p1))
         ->postJson(hseUrl($this->worker, $kind), [])
         ->assertForbidden();
     $this->getJson(hseUrl($this->worker, $kind))->assertOk();
 })->with(['certificates', 'ppe-issues', 'violations']);
+
+it('hides HSE records without hse.view', function (string $kind) {
+    $this->actingAs(userWith(['employees.view', 'medical.view'], $this->p1))
+        ->getJson(hseUrl($this->worker, $kind))
+        ->assertForbidden();
+})->with(['certificates', 'ppe-issues', 'violations', 'incidents']);

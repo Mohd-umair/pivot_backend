@@ -15,14 +15,14 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
-/** Inductions of one worker, newest first. Reading needs employees.view, writing hse.edit. */
+/** Inductions of one worker, newest first. Reading needs hse.view, writing hse.edit. */
 final class EmployeeInductionController extends Controller
 {
     public function __construct(private readonly InductionService $inductions) {}
 
     public function index(Employee $employee): AnonymousResourceCollection
     {
-        Gate::authorize('view', $employee);
+        Gate::authorize('viewHse', $employee);
 
         return InductionResource::collection(
             $employee->inductions()->with('project:id,public_id,code,name')

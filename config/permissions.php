@@ -29,7 +29,9 @@ return [
         'hse' => [
             'label' => 'HSE',
             'permissions' => [
-                'hse.edit' => ['label' => 'Edit HSE part', 'description' => 'Induction, training, PPE, violations and incidents.'],
+                'hse.view' => ['label' => 'View HSE part', 'description' => 'See induction, training, PPE, violations and incidents (read only). Without it the profile and the menu leave them out.'],
+                // `includes`: holding this permission also grants those (you cannot edit what you cannot see).
+                'hse.edit' => ['label' => 'Edit HSE part', 'description' => 'Induction, training, PPE, violations and incidents. Includes View HSE part.', 'includes' => ['hse.view']],
                 'qr.manage' => ['label' => 'Manage helmet QR', 'description' => 'Issue, revoke and print helmet tags.'],
                 'qr.scan' => ['label' => 'Scan helmet QR', 'description' => 'See the full emergency card after a scan.'],
             ],

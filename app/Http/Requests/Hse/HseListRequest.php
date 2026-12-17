@@ -12,8 +12,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Query string of the HSE registers (inductions, certificates, incidents):
- * optional project (must be one the user may view), status, type, text
- * search and paging. Rows are limited to the user's projects anyway.
+ * optional project (must be one where the user holds hse.view), status, type,
+ * text search and paging. Rows are limited to projects with hse.view.
  */
 final class HseListRequest extends FormRequest
 {
@@ -31,7 +31,7 @@ final class HseListRequest extends FormRequest
             return false; // unknown or deleted project
         }
 
-        return $project === null ? $permissions->has('employees.view') : $permissions->has('employees.view', $project->id);
+        return $project === null ? $permissions->has('hse.view') : $permissions->has('hse.view', $project->id);
     }
 
     /** @return array<string, mixed> */
@@ -47,6 +47,21 @@ final class HseListRequest extends FormRequest
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:5', 'max:100'],
         ];
+    }
+
+    /**
+     * Project ids whose HSE data the user may read (null = all). Rows are also
+     * limited by ProjectScope (employees.view), so both must hold.
+     *
+     * @return list<int>|null
+     */
+    public function hseProjectIds(): ?array
+    {
+        $user = $this->user();
+
+        return $user instanceof User
+            ? app(PermissionResolver::class)->for($user)->projectIdsWith('hse.view')
+            : [];
     }
 
     public function project(): ?Project

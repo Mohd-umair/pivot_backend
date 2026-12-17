@@ -42,6 +42,12 @@ final readonly class EmployeePolicy
         return $this->holds($user, 'hr.edit', $project->id);
     }
 
+    /** Read the HSE part: inductions, certificates, PPE, violations, incidents (hse.edit includes it). */
+    public function viewHse(User $user, Employee $employee): bool
+    {
+        return $this->holds($user, 'hse.view', $employee->current_project_id);
+    }
+
     /** HSE part: inductions, certificates, PPE, violations (on the employee's current project). */
     public function editHse(User $user, Employee $employee): bool
     {

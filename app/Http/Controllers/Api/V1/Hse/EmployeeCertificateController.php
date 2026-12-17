@@ -24,7 +24,7 @@ final class EmployeeCertificateController extends Controller
 
     public function index(Employee $employee): JsonResponse
     {
-        Gate::authorize('view', $employee);
+        Gate::authorize('viewHse', $employee);
 
         $rows = $employee->certificates()->with(['certificateType', 'file'])->get()
             ->sortBy([

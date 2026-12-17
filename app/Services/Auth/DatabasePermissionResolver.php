@@ -43,6 +43,7 @@ final readonly class DatabasePermissionResolver implements PermissionResolver
 
             /** @var list<string> $names */
             $names = $assignment->role->permissions->pluck('name')->all();
+            $names = $this->withIncluded($names);
 
             if ($assignment->project_id === null) {
                 $companyWide = [...$companyWide, ...$names];
@@ -68,6 +69,24 @@ final readonly class DatabasePermissionResolver implements PermissionResolver
             ->all();
 
         return new EffectivePermissions($companyWide, $byProject, $projects);
+    }
+
+    /**
+     * A permission brings the ones it includes (hse.edit -> hse.view).
+     *
+     * @param  list<string>  $names
+     * @return list<string>
+     */
+    private function withIncluded(array $names): array
+    {
+        $out = [];
+        foreach ($names as $name) {
+            foreach ($this->catalog->expand($name) as $included) {
+                $out[] = $included;
+            }
+        }
+
+        return $out;
     }
 
     public function forget(User|int $user): void {}
