@@ -26,7 +26,7 @@ return [
         ['path' => '/incidents', 'label' => 'Incidents'],
         ['path' => '/incidents/new', 'label' => 'Incidents: report incident'],
         ['path' => '/medical', 'label' => 'Medical'],
-        ['path' => '/qr', 'label' => 'QR & Stickers'],
+        ['path' => '/qr-stickers', 'label' => 'QR & Stickers'],
         ['path' => '/scan', 'label' => 'Scan helmet'],
         ['path' => '/import', 'label' => 'Import'],
         ['path' => '/reports', 'label' => 'Reports'],

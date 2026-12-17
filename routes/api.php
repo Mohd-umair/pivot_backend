@@ -180,6 +180,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             | each worker is checked against their own project (manageQr).
             */
             Route::middleware('can:qr.manage')->group(function (): void {
+                Route::get('helmet-tags', [HelmetTagController::class, 'index'])->name('helmet-tags.index');
+                Route::get('helmet-tags/summary', [HelmetTagController::class, 'summary'])->name('helmet-tags.summary');
+                Route::get('helmet-tags/ids', [HelmetTagController::class, 'ids'])->name('helmet-tags.ids');
                 Route::post('employees/{employee}/helmet-tag', [HelmetTagController::class, 'issue'])->name('employees.helmet-tag.issue');
                 Route::delete('employees/{employee}/helmet-tag', [HelmetTagController::class, 'revoke'])->name('employees.helmet-tag.revoke');
                 Route::post('helmet-tags/print', [HelmetTagController::class, 'print'])->name('helmet-tags.print');

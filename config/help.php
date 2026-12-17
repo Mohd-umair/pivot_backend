@@ -140,12 +140,14 @@ return [
 
         'qr' => [
             'title' => 'QR & stickers',
-            'route' => '/qr',
-            'intro' => 'Helmet QR tags for your workers.',
+            'route' => '/qr-stickers',
+            'intro' => 'Helmet QR tags and sticker sheets for the workers on your projects.',
             'actions' => [
-                ['text' => 'See which workers have a helmet tag and which do not.', 'permission' => 'qr.manage'],
-                ['text' => 'Issue, reissue or revoke tags.', 'permission' => 'qr.manage'],
-                ['text' => 'Print stickers as a PDF.', 'permission' => 'qr.manage'],
+                ['text' => 'See how many workers have no tag, a tag not printed yet, or a printed tag.', 'permission' => 'qr.manage'],
+                ['text' => 'Filter by tag state, search by name, employee no or tag code, and include workers who left.', 'permission' => 'qr.manage'],
+                ['text' => 'Tick workers, or "Select all" that match (up to 180), to build a sticker sheet.', 'permission' => 'qr.manage'],
+                ['text' => 'Preview the A4 sticker sheet, or download it as a PDF to print (this marks the tags as printed).', 'permission' => 'qr.manage'],
+                ['text' => 'Issue a tag, give a new code when a helmet is lost, or revoke a tag.', 'permission' => 'qr.manage'],
             ],
         ],
 
