@@ -29,6 +29,7 @@ use App\Services\Auth\ConfigPermissionCatalog;
 use App\Services\Auth\DatabasePermissionResolver;
 use App\Services\Auth\LoginService;
 use App\Services\Dashboard\EmployeeDashboardSummaryProvider;
+use App\Services\Help\HelpCatalog;
 use App\Services\Qr\EndroidQrCodeGenerator;
 use App\Services\Security\HmacBlindIndexer;
 use App\Services\Settings\CachedDatabaseSettingsRepository;
@@ -52,6 +53,13 @@ final class DomainServiceProvider extends ServiceProvider
             $config = config('permissions', []);
 
             return new ConfigPermissionCatalog($config);
+        });
+
+        $this->app->singleton(HelpCatalog::class, static function (): HelpCatalog {
+            /** @var array{pages?: array<string, array<string, mixed>>} $config */
+            $config = config('help', []);
+
+            return new HelpCatalog($config);
         });
 
         // Scoped = one instance per request (safe under Octane / queues).

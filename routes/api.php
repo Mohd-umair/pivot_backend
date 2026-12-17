@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\V1\Employees\EmployeeOptionsController;
 use App\Http\Controllers\Api\V1\ExportController;
 use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\HelpController;
 use App\Http\Controllers\Api\V1\Hse\CertificateRegisterController;
 use App\Http\Controllers\Api\V1\Hse\EmployeeCertificateController;
 use App\Http\Controllers\Api\V1\Hse\EmployeeInductionController;
@@ -70,6 +71,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         // Sidebar menu from the menu_items table, filtered by the user's permissions.
         Route::get('me/menu', MenuController::class)->name('me.menu');
+
+        // In-app help: what the user can do, per page and overall (config/help.php).
+        Route::get('me/help', [HelpController::class, 'index'])->name('me.help');
+        Route::get('me/help/{page}', [HelpController::class, 'show'])
+            ->where('page', '[a-z0-9.\-]{1,60}')
+            ->name('me.help.page');
 
         Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
 
