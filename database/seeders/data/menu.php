@@ -22,7 +22,7 @@ return [
     ]],
 
     ['type' => 'section', 'label' => 'TOOLS', 'children' => [
-        ['type' => 'link', 'label' => 'QR & Stickers', 'icon' => 'qr_code_2', 'route' => '/helmet-tags', 'permission' => 'qr.manage'],
+        ['type' => 'link', 'label' => 'QR & Stickers', 'icon' => 'qr_code_2', 'route' => '/qr-stickers', 'permission' => 'qr.manage'],
         ['type' => 'link', 'label' => 'Scan helmet', 'icon' => 'qr_code_scanner', 'route' => '/scan', 'permission' => 'qr.scan'],
         ['type' => 'link', 'label' => 'Import', 'icon' => 'upload_file', 'route' => '/imports', 'permission' => 'import.run'],
         ['type' => 'link', 'label' => 'Reports', 'icon' => 'bar_chart', 'route' => '/reports', 'permission' => 'reports.export'],

@@ -275,3 +275,52 @@ it('refuses to print workers outside the user qr.manage projects', function () {
         'employee_ids' => ['01ARZ3NDEKTSV4RRFFQ69G5FAV'], 'mode' => 'print',
     ])->assertUnprocessable()->assertJsonValidationErrors('employee_ids');
 });
+
+/* ---------- QR & Stickers page ---------- */
+
+it('lists only workers on the user qr.manage projects, each with the active tag', function () {
+    Employee::factory()->onProject($this->p2)->create();
+    $user = activeUser();
+    assignRole($user, makeRole(['employees.view'], 'Viewer'));
+    assignRole($user, makeRole(['qr.manage'], 'Qr'), $this->p1);
+
+    $this->actingAs($user)->getJson('/api/v1/helmet-tags')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $this->worker->public_id)
+        ->assertJsonPath('data.0.helmet_tag.printed_at', null);
+
+    $this->actingAs(userWith(['employees.view'], $this->p1))->getJson('/api/v1/helmet-tags')->assertForbidden();
+});
+
+it('counts workers per tag state, ignoring the tag filter', function () {
+    Employee::factory()->onProject($this->p1)->create(); // no tag
+    $printed = Employee::factory()->onProject($this->p1)->create();
+    app(HelmetTagIssuer::class)->ensureActiveTag($printed)->update(['printed_at' => CarbonImmutable::now()]);
+    Employee::factory()->onProject($this->p1)->create(['status' => 'left']); // no tag, left
+    $manager = userWith(['employees.view', 'qr.manage'], $this->p1);
+
+    $this->actingAs($manager)->getJson('/api/v1/helmet-tags/summary?tag=printed')
+        ->assertOk()
+        ->assertExactJson(['data' => ['total' => 4, 'none' => 2, 'unprinted' => 1, 'printed' => 1]]);
+
+    $this->actingAs($manager)->getJson('/api/v1/helmet-tags/summary?status[]=active&status[]=on_leave')
+        ->assertOk()
+        ->assertJsonPath('data.total', 3)
+        ->assertJsonPath('data.none', 1);
+});
+
+it('gives the ids of every matching worker for select all, capped at one print run', function () {
+    $noTag = Employee::factory()->onProject($this->p1)->create(['employee_no' => 'PE-1002']);
+    $manager = userWith(['employees.view', 'qr.manage'], $this->p1);
+
+    $this->actingAs($manager)->getJson('/api/v1/helmet-tags/ids?tag=none')
+        ->assertOk()
+        ->assertExactJson(['data' => ['ids' => [$noTag->public_id], 'total' => 1, 'limit' => 180]]);
+
+    $this->actingAs($manager)->getJson('/api/v1/helmet-tags/ids')
+        ->assertOk()
+        ->assertJsonPath('data.ids', [$this->worker->public_id, $noTag->public_id]);
+
+    $this->actingAs($manager)->getJson('/api/v1/helmet-tags/ids?tag=lost')->assertUnprocessable();
+});
