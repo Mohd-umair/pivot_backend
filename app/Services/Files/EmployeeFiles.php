@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Files;
 
 use App\Enums\FileCategory;
+use App\Enums\IdentityDocumentType;
+use App\Exceptions\DomainRuleViolation;
 use App\Models\Employee;
 use App\Models\EmployeeCertificate;
 use App\Models\EmployeeIdentityDocument;
@@ -72,8 +74,17 @@ final readonly class EmployeeFiles
         });
     }
 
+    /**
+     * A passport needs both its front and back images, so a side can be
+     * replaced (attach) but never removed on its own.
+     */
     public function detach(FileAttachment $target, StoredFile $file): void
     {
+        if ($target->record instanceof EmployeeIdentityDocument
+            && $target->record->doc_type === IdentityDocumentType::Passport) {
+            throw new DomainRuleViolation('Passport front and back images are required. Upload a new image to replace this one instead.');
+        }
+
         DB::transaction(function () use ($target, $file): void {
             $target->record->forceFill([$target->column => null])->save();
             $file->delete();

@@ -65,7 +65,7 @@ it('uploads an ID copy to the private disk and attaches it', function () {
         ->assertOk()->assertJsonPath('data.0.file.id', $file->public_id)->assertJsonPath('data.0.has_file', true);
 });
 
-it('keeps the passport front when its back is replaced or removed, and has no sides for photos', function () {
+it('keeps the passport front when its back is replaced, and has no sides for photos', function () {
     $send = fn (string $side) => $this->actingAs($this->hr)->post('/api/v1/files', [
         'file' => UploadedFile::fake()->image("passport-{$side}.jpg"),
         'category' => 'identity_document',
@@ -82,9 +82,12 @@ it('keeps the passport front when its back is replaced or removed, and has no si
     expect($passport->file_id)->toBe(StoredFile::query()->where('public_id', $front)->value('id'))
         ->and($passport->back_file_id)->toBe(StoredFile::query()->where('public_id', $back)->value('id'));
 
-    $this->actingAs($this->hr)->deleteJson("/api/v1/files/{$back}")->assertNoContent();
+    // Both passport images are mandatory: a side can be replaced, never removed.
+    $this->actingAs($this->hr)->deleteJson("/api/v1/files/{$back}")
+        ->assertUnprocessable()->assertJsonPath('message', 'Passport front and back images are required. Upload a new image to replace this one instead.');
+    $this->actingAs($this->hr)->deleteJson("/api/v1/files/{$front}")->assertUnprocessable();
     $passport = $this->passport->fresh();
-    expect($passport->back_file_id)->toBeNull()->and($passport->file_id)->not->toBeNull();
+    expect($passport->back_file_id)->not->toBeNull()->and($passport->file_id)->not->toBeNull();
 
     $this->actingAs($this->hr)->post('/api/v1/files', [
         'file' => UploadedFile::fake()->image('me.jpg'), 'category' => 'photo', 'employee' => $this->worker->public_id, 'side' => 'back',
@@ -122,8 +125,8 @@ it('stores passport front and back images in separate slots and rejects passport
     $this->actingAs($this->hr)->getJson("/api/v1/employees/{$this->worker->public_id}/documents")
         ->assertOk()->assertJsonPath('data.1.file.id', $front)->assertJsonPath('data.1.back_file.id', $back);
     $this->actingAs($this->hr)->get("/api/v1/files/{$back}")->assertOk();
-    $this->actingAs($this->hr)->deleteJson("/api/v1/files/{$back}")->assertNoContent();
-    expect($this->passport->fresh()->back_file_id)->toBeNull();
+    $this->actingAs($this->hr)->getJson("/api/v1/employees/{$this->worker->public_id}/documents")
+        ->assertJsonPath('data.1.has_front_file', true)->assertJsonPath('data.1.has_back_file', true);
 
     $this->actingAs($this->hr)->post('/api/v1/files', [...$base, 'file' => pdfUpload()], ['Accept' => 'application/json'])
         ->assertUnprocessable()->assertJsonValidationErrors(['file']);

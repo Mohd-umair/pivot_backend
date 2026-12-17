@@ -74,6 +74,7 @@ return [
                 ['text' => 'Copy the helmet tag code, or click it to open the scan card.', 'permission' => 'employees.view'],
                 ['text' => 'Edit personal details, photo and emergency contacts.', 'permission' => 'hr.edit'],
                 ['text' => 'Add, update and remove ID documents (passport, Emirates ID, visa).', 'permission' => 'hr.edit'],
+                ['text' => 'A passport needs both front and back images; you can replace an image but not remove it.', 'permission' => 'hr.edit'],
                 ['text' => 'Transfer the employee to another project (Transfer on Project assignments, or the more menu at the top).', 'permission' => 'hr.edit'],
                 ['text' => 'Delete the employee record.', 'permission' => 'hr.edit'],
                 ['text' => 'Show full passport, Emirates ID and visa numbers (every view is logged).', 'permission' => 'sensitive.view'],
