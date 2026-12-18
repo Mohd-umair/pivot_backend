@@ -39,6 +39,30 @@ it('gives every page a title, an intro and at least one action with text', funct
     }
 });
 
+it('explains every action step by step', function () {
+    foreach (config('help.pages') as $key => $page) {
+        foreach ($page['actions'] as $action) {
+            $steps = $action['steps'] ?? [];
+            expect($steps)->toBeArray()->not->toBe([], "{$key}: \"{$action['text']}\" has no steps");
+            foreach ($steps as $step) {
+                expect($step)->toBeString()->not->toBe('', "{$key}: empty step");
+            }
+            if (array_key_exists('result', $action)) {
+                expect($action['result'])->toBeString()->not->toBe('', "{$key}: empty result");
+            }
+        }
+    }
+});
+
+it('returns the steps and the result of each action', function () {
+    $data = $this->actingAs(userWith(['employees.view']))->getJson('/api/v1/me/help/employees')->assertOk()->json('data');
+    $find = $data['page']['actions'][0];
+
+    expect($find['steps'])->toBe(config('help.pages.employees.actions.0.steps'))
+        ->and($find['result'])->toBe(config('help.pages.employees.actions.0.result'))
+        ->and(collect($data['page']['actions'])->firstWhere('text', 'Show or hide columns.')['result'])->toBeNull();
+});
+
 it('covers every permission in the catalog somewhere', function () {
     $used = app(HelpCatalog::class)->permissionsUsed();
     $missing = array_values(array_diff(app(PermissionCatalog::class)->keys(), $used));
@@ -61,8 +85,11 @@ it('shows only the actions the user can do on the page', function () {
     $data = $this->actingAs($user)->getJson('/api/v1/me/help/employees')->assertOk()->json('data');
 
     expect(helpTexts($data))->toBe([
-        'Search by employee number, name or helmet tag, and filter the list.',
-        'Open an employee to see their profile.',
+        'Find an employee.',
+        'Filter the list.',
+        'Open an employee\'s profile.',
+        'Save your favourite filters as a view.',
+        'Show or hide columns.',
     ]);
 });
 
@@ -75,7 +102,7 @@ it('merges two roles without duplicates and names every role that grants a line'
     $actions = collect($data['page']['actions'])->keyBy('text');
 
     expect(helpTexts($data))->toBe(array_values(array_unique(helpTexts($data))))
-        ->and($actions['Open an employee to see their profile.']['roles'])->toHaveCount(2)
+        ->and($actions['Open an employee\'s profile.']['roles'])->toHaveCount(2)
         ->and(array_column($actions['Add a new employee.']['roles'], 'name'))->toBe(['Clerk'])
         ->and(array_column($actions['Download the list as Excel.']['roles'], 'name'))->toBe(['Reporter'])
         ->and(array_column($data['roles'], 'name'))->toBe(['Clerk', 'Reporter'])

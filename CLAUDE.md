@@ -17,8 +17,12 @@ They tell the signed-in user what THEY can do, built from their permissions by
 - A renamed or removed permission: fix every help action that names it (a test
   fails if help names a permission the catalog does not have).
 
-Help text is plain English for site staff, one short sentence per action, and
-never shows "HR / HSE / Medical" labels. Only list what a user CAN do; the API
+Help text is plain English for site staff and never shows "HR / HSE / Medical"
+labels. Each action is a short heading (`text`) plus `steps`: numbered how-to
+lines written for someone who has never used the app (where to click, using the
+button names exactly as they read on screen, what to type), and an optional
+`result` (what they see when it worked). A test fails if an action has no steps.
+When a button is renamed or moved, fix the steps that name it. Only list what a user CAN do; the API
 leaves out what they cannot.
 
 Tests: `tests/Feature/Help/HelpApiTest.php`.

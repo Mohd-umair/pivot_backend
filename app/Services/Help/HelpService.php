@@ -101,6 +101,8 @@ final readonly class HelpService
 
             $actions[] = [
                 'text' => $action['text'],
+                'steps' => $action['steps'],
+                'result' => $action['result'],
                 'roles' => array_map(static fn (array $r): array => [
                     'id' => $r['id'],
                     'name' => $r['name'],
