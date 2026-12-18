@@ -17,7 +17,11 @@ declare(strict_types=1);
 | `data.help` key, which must be one of the keys below.
 |
 | Page:   key => [title, route, intro, actions]
-| Action: text      what the user can do, in plain words
+| Action: text      what the user can do: a short heading in plain words
+|         steps      the how-to for someone who has never used the app:
+|                    one instruction per line, in order, naming the exact
+|                    button or menu as it reads on screen (required)
+|         result     what the user sees when it worked (optional)
 |         permission one key, or a list (any one is enough); omit it for
 |                    something every signed-in user can do
 |         company_wide (optional) true when the action needs the permission
@@ -26,6 +30,9 @@ declare(strict_types=1);
 |
 | Order: pages appear in the global help in this order.
 | Wording: plain English, no "HR / HSE / Medical" labels (manager's rule).
+|          Write steps for a reader who knows nothing about the app: say
+|          where to click ("the Edit button at the top right"), what to type,
+|          and what happens next. One short sentence per step.
 */
 
 return [
@@ -33,213 +40,829 @@ return [
         'dashboard' => [
             'title' => 'Dashboard',
             'route' => '/dashboard',
-            'intro' => 'Your start page: totals and what needs attention on your projects.',
+            'intro' => 'Your start page. It shows totals for your projects and the workers who need something done first. Open it any time with Dashboard at the top of the left menu.',
             'actions' => [
-                ['text' => 'See your active employees, the Labour / Staff mix, and ID documents that are expired or expiring.', 'permission' => 'employees.view'],
-                ['text' => 'See "Needs action": the most urgent workers first, with a Review button that opens their profile.', 'permission' => 'employees.view'],
-                ['text' => 'Pick one project in the top bar to narrow every figure on the page.', 'permission' => 'employees.view'],
-                ['text' => 'See induction compliance (the share of workers whose induction is valid or due soon), marked On track at 90% or more, Needs attention from 60%, and Critical below 60%.', 'permission' => 'hse.view'],
-                ['text' => 'See refreshers due soon or overdue and certificates expiring, and a warning when workers have no induction recorded.', 'permission' => 'hse.view'],
-                ['text' => 'See compliance by project as a table or a chart; the largest 8 projects show first, "View all projects" shows the rest.', 'permission' => 'hse.view'],
-                ['text' => 'Open the list of workers with no induction ("See who\'s missing" or "View employees").', 'permission' => 'hse.view'],
-                ['text' => 'Record an induction for workers (Record induction).', 'permission' => 'hse.edit'],
-                ['text' => 'Download the compliance report as Excel (Export report).', 'permission' => 'reports.export'],
-                ['text' => 'Import the HR Excel file from the warning banner (Import records).', 'permission' => 'import.run', 'company_wide' => true],
+                [
+                    'text' => 'See your workforce at a glance.',
+                    'steps' => [
+                        'Click Dashboard in the left menu.',
+                        'The tiles at the top show how many employees are active and how many ID documents are expired or expiring.',
+                        'The Workforce mix card shows how many of them are Labour and how many are Staff.',
+                    ],
+                    'permission' => 'employees.view',
+                ],
+                [
+                    'text' => 'Deal with the most urgent workers first (Needs action).',
+                    'steps' => [
+                        'Find the Needs action card on the Dashboard.',
+                        'Workers are listed with the most urgent at the top, with the date that is due or past.',
+                        'Click Review next to a worker to open their profile and fix what is missing.',
+                        'Click "View all" under a group to see the full list.',
+                    ],
+                    'permission' => 'employees.view',
+                ],
+                [
+                    'text' => 'See the figures for one project only.',
+                    'steps' => [
+                        'Click the "All my projects" box in the top bar.',
+                        'Choose the project you want.',
+                        'To see everything again, choose "All my projects".',
+                    ],
+                    'result' => 'Every number and list on the page now counts that project only.',
+                    'permission' => 'employees.view',
+                ],
+                [
+                    'text' => 'Check induction compliance.',
+                    'steps' => [
+                        'Look at the Induction compliance card on the Dashboard.',
+                        'The percentage is the share of active workers whose induction is valid or due soon.',
+                        'It says On track at 90% or more, Needs attention from 60%, and Critical below 60%.',
+                    ],
+                    'permission' => 'hse.view',
+                ],
+                [
+                    'text' => 'See refreshers, certificates and missing inductions.',
+                    'steps' => [
+                        'Look at the tiles at the top of the Dashboard: Refresher due soon, Refresher overdue and Certificates expiring.',
+                        'If some workers have no induction at all, a yellow warning bar appears at the top of the page.',
+                    ],
+                    'permission' => 'hse.view',
+                ],
+                [
+                    'text' => 'Compare your projects.',
+                    'steps' => [
+                        'Scroll down to the Compliance by project card.',
+                        'Click Table or Chart at the top right of the card to switch the view.',
+                        'The 8 largest projects show first. Click "View all projects" to see the rest.',
+                    ],
+                    'permission' => 'hse.view',
+                ],
+                [
+                    'text' => 'Find the workers who have no induction.',
+                    'steps' => [
+                        'On the Induction compliance card, click "See who\'s missing".',
+                        'Or, in the yellow warning bar, click View employees.',
+                    ],
+                    'result' => 'The list of those workers opens, already filtered.',
+                    'permission' => 'hse.view',
+                ],
+                [
+                    'text' => 'Record an induction.',
+                    'steps' => [
+                        'Click Record induction at the top right of the Dashboard.',
+                        'The induction register opens with the workers who have no induction.',
+                        'Tick the workers who attended, then click Record attendance (see the help on that page).',
+                    ],
+                    'permission' => 'hse.edit',
+                ],
+                [
+                    'text' => 'Download the compliance report.',
+                    'steps' => [
+                        'Click Export report at the top right of the Dashboard.',
+                        'Wait a moment while it says Preparing.',
+                    ],
+                    'result' => 'An Excel file is saved to your Downloads folder.',
+                    'permission' => 'reports.export',
+                ],
+                [
+                    'text' => 'Import the HR Excel file.',
+                    'steps' => [
+                        'When the yellow warning bar shows, click Import records in it.',
+                        'Or click Import in the left menu.',
+                        'Follow the steps on the Import page (see the help there).',
+                    ],
+                    'permission' => 'import.run',
+                    'company_wide' => true,
+                ],
             ],
         ],
 
         'employees' => [
             'title' => 'Employees',
             'route' => '/employees',
-            'intro' => 'The list of workers and staff on your projects.',
+            'intro' => 'The list of all workers and staff on your projects. Open it with Employees in the left menu.',
             'actions' => [
-                ['text' => 'Search by employee number, name or helmet tag, and filter the list.', 'permission' => 'employees.view'],
-                ['text' => 'Open an employee to see their profile.', 'permission' => 'employees.view'],
-                ['text' => 'See induction status in the list.', 'permission' => 'hse.view'],
-                ['text' => 'Add a new employee.', 'permission' => 'hr.edit'],
-                ['text' => 'Select employees and transfer them to another project.', 'permission' => 'hr.edit'],
-                ['text' => 'Download the list as Excel.', 'permission' => 'reports.export'],
-                ['text' => 'Import the HR Excel file.', 'permission' => 'import.run', 'company_wide' => true],
+                [
+                    'text' => 'Find an employee.',
+                    'steps' => [
+                        'Click the search box at the top of the list ("Name, employee no or tag code").',
+                        'Type part of the name, the employee number (for example 10017) or the helmet tag code.',
+                        'Wait a moment. The list updates by itself, you do not need to press Enter.',
+                    ],
+                    'result' => 'Only matching employees stay in the list. Empty the box to see everyone again.',
+                    'permission' => 'employees.view',
+                ],
+                [
+                    'text' => 'Filter the list.',
+                    'steps' => [
+                        'Use the boxes next to the search: Project, Position, Contract and Status.',
+                        'Click a box and tick one or more options.',
+                        'Each filter shows as a small tag above the list. Click its x to remove it, or Clear all to remove them all.',
+                    ],
+                    'result' => 'The list, and the count under the page title, show only the matching employees.',
+                    'permission' => 'employees.view',
+                ],
+                [
+                    'text' => 'Open an employee\'s profile.',
+                    'steps' => [
+                        'Click anywhere on the employee\'s row.',
+                        'Or click the eye icon in the Actions column on the right.',
+                    ],
+                    'result' => 'Their full profile opens. Use your browser\'s Back button to return to the list.',
+                    'permission' => 'employees.view',
+                ],
+                [
+                    'text' => 'Save your favourite filters as a view.',
+                    'steps' => [
+                        'Set the filters, sorting and columns the way you like.',
+                        'Click Views above the list, then "Save current view".',
+                        'Type a name for it and save.',
+                        'Next time, click Views and pick that name. The x next to a name deletes it.',
+                    ],
+                    'result' => 'The list comes back exactly as you saved it.',
+                    'permission' => 'employees.view',
+                ],
+                [
+                    'text' => 'Show or hide columns.',
+                    'steps' => [
+                        'Click Columns above the list.',
+                        'Tick a column to show it, or untick it to hide it.',
+                        'Click anywhere outside the menu to close it.',
+                    ],
+                    'permission' => 'employees.view',
+                ],
+                [
+                    'text' => 'See induction status in the list.',
+                    'steps' => [
+                        'Look at the Induction column: Valid, Due soon, Overdue or Missing.',
+                        'To list only one status, use the Induction box next to the search.',
+                    ],
+                    'permission' => 'hse.view',
+                ],
+                [
+                    'text' => 'Add a new employee.',
+                    'steps' => [
+                        'Click Add employee at the top right of the page.',
+                        'Fill in the form, one step at a time, and click Next after each step.',
+                        'On the last step, click Add employee.',
+                    ],
+                    'result' => 'The new employee\'s profile opens and they appear in the list.',
+                    'permission' => 'hr.edit',
+                ],
+                [
+                    'text' => 'Edit or delete an employee.',
+                    'steps' => [
+                        'Find the employee in the list.',
+                        'Click the pencil icon in the Actions column to edit, or the bin icon to delete.',
+                        'To delete, confirm in the box that appears.',
+                    ],
+                    'permission' => 'hr.edit',
+                ],
+                [
+                    'text' => 'Move employees to another project (transfer).',
+                    'steps' => [
+                        'Tick the box at the left of each employee you want to move.',
+                        'A bar appears showing how many are selected. Click Transfer in it.',
+                        'Choose the new project and the transfer date. Add a reason if you like.',
+                        'Click Transfer.',
+                    ],
+                    'result' => 'The employees move to the new project, and the move is kept in their project history.',
+                    'permission' => 'hr.edit',
+                ],
+                [
+                    'text' => 'Download the list as Excel.',
+                    'steps' => [
+                        'Set the filters first if you want only some employees.',
+                        'Click Export at the top right of the page.',
+                    ],
+                    'result' => 'An Excel file with every row that matches your filters is saved to your Downloads folder.',
+                    'permission' => 'reports.export',
+                ],
+                [
+                    'text' => 'Import the HR Excel file.',
+                    'steps' => [
+                        'Click Import at the top right of the page.',
+                        'Follow the steps on the Import page (see the help there).',
+                    ],
+                    'permission' => 'import.run',
+                    'company_wide' => true,
+                ],
             ],
         ],
 
         'employees.profile' => [
             'title' => 'Employee profile',
             'route' => '/employees/:id',
-            'intro' => 'Everything about one employee on a single page.',
+            'intro' => 'Everything about one employee on a single page. Open it by clicking an employee in the Employees list, or by searching in the top bar.',
             'actions' => [
-                ['text' => 'See the employee at a glance: compliance, emergency contact and helmet tag, then personal details, emergency contacts, project history and change history.', 'permission' => 'employees.view'],
-                ['text' => 'Click a part in the "Profile incomplete" strip to jump to what is still missing.', 'permission' => 'employees.view'],
-                ['text' => 'Open or fold the lower sections; the page remembers your choice.', 'permission' => 'employees.view'],
-                ['text' => 'Copy the helmet tag code, or click it to open the scan card.', 'permission' => 'employees.view'],
-                ['text' => 'Edit personal details, photo and emergency contacts.', 'permission' => 'hr.edit'],
-                ['text' => 'Add, update and remove ID documents (passport, Emirates ID, visa).', 'permission' => 'hr.edit'],
-                ['text' => 'A passport needs both front and back images; you can replace an image but not remove it.', 'permission' => 'hr.edit'],
-                ['text' => 'Transfer the employee to another project (Transfer on Project assignments, or the more menu at the top).', 'permission' => 'hr.edit'],
-                ['text' => 'Delete the employee record.', 'permission' => 'hr.edit'],
-                ['text' => 'Show full passport, Emirates ID and visa numbers (every view is logged).', 'permission' => 'sensitive.view'],
-                ['text' => 'See induction, training, certificates, PPE, violations and incidents.', 'permission' => 'hse.view'],
-                ['text' => 'Record and update induction, training, certificates, PPE and violations.', 'permission' => 'hse.edit'],
-                ['text' => 'Issue, reissue or revoke the helmet QR tag, and print it.', 'permission' => 'qr.manage'],
-                ['text' => 'See the fitness result and date of the latest screenings.', 'permission' => ['medical.summary', 'medical.view']],
-                ['text' => 'See screenings, diseases and the health register (every view is logged).', 'permission' => 'medical.view'],
-                ['text' => 'Record screenings, diseases and health register details.', 'permission' => 'medical.edit'],
+                [
+                    'text' => 'Read the employee\'s record.',
+                    'steps' => [
+                        'The top of the page shows the name, employee number, project and photo.',
+                        'On the right: Compliance (are their documents and training in date) and In an emergency (blood group and contact).',
+                        'Scroll down for Employment, Personal details, ID documents and Change history.',
+                    ],
+                    'permission' => 'employees.view',
+                ],
+                [
+                    'text' => 'Fill in what is missing.',
+                    'steps' => [
+                        'If the record is not complete, a yellow bar says "Profile incomplete. Still to fill in".',
+                        'Click a part name in that bar.',
+                    ],
+                    'result' => 'The page jumps to that section so you can fill it in.',
+                    'permission' => 'employees.view',
+                ],
+                [
+                    'text' => 'Open or fold a section.',
+                    'steps' => [
+                        'Click the title of a lower section (for example Change history) to open or fold it.',
+                    ],
+                    'result' => 'The page remembers your choice next time.',
+                    'permission' => 'employees.view',
+                ],
+                [
+                    'text' => 'Use the helmet tag code.',
+                    'steps' => [
+                        'Find the Helmet tag card.',
+                        'Click the copy icon to copy the code.',
+                        'Click the code itself to open the emergency card that a helmet scan shows.',
+                    ],
+                    'permission' => 'employees.view',
+                ],
+                [
+                    'text' => 'Change personal details, photo or emergency contacts.',
+                    'steps' => [
+                        'To change details, click Edit at the top right, change the fields, and click Save changes on the last step.',
+                        'To change the photo, drop a picture on the photo box, or click it and choose a file.',
+                        'To add a contact, click Add contact in Emergency contacts. Use the pencil or bin icon on a row to edit or remove it.',
+                        'Tick "Primary contact" for the person to show on the helmet emergency card.',
+                    ],
+                    'permission' => 'hr.edit',
+                ],
+                [
+                    'text' => 'Add or update ID documents (passport, Emirates ID, visa).',
+                    'steps' => [
+                        'Open the ID documents section and click Add document.',
+                        'Choose the document type, then type the number, issue date and expiry date.',
+                        'Drop the scan in the upload box, or click the box and choose the file.',
+                        'Click Save. Use the pencil or bin icon on a row to change or remove a document.',
+                    ],
+                    'permission' => 'hr.edit',
+                ],
+                [
+                    'text' => 'Passport images: front and back.',
+                    'steps' => [
+                        'A passport needs two images: the front side and the back side.',
+                        'To change an image, open the passport with the pencil icon and drop the new image on that side.',
+                        'An image can be replaced but not removed.',
+                    ],
+                    'permission' => 'hr.edit',
+                ],
+                [
+                    'text' => 'Move the employee to another project (transfer).',
+                    'steps' => [
+                        'Click the three dots at the top right, then "Transfer to another project".',
+                        'Or click Transfer in the Project assignments section.',
+                        'Choose the new project and the date, add a reason if you like, and click Transfer.',
+                    ],
+                    'result' => 'The old assignment ends the day before, and the new one starts on the date you chose.',
+                    'permission' => 'hr.edit',
+                ],
+                [
+                    'text' => 'Delete the employee.',
+                    'steps' => [
+                        'Click the three dots at the top right, then Delete employee.',
+                        'Confirm in the box that appears.',
+                    ],
+                    'permission' => 'hr.edit',
+                ],
+                [
+                    'text' => 'See full passport, Emirates ID and visa numbers.',
+                    'steps' => [
+                        'Numbers are hidden (only the last digits show).',
+                        'In the ID documents section, click the eye icon next to a number to show it in full.',
+                        'Click it again to hide it. Every time you show a number, it is recorded.',
+                    ],
+                    'permission' => 'sensitive.view',
+                ],
+                [
+                    'text' => 'See induction, training, certificates, PPE, violations and incidents.',
+                    'steps' => [
+                        'Scroll down to the Induction & training section and click its title to open it.',
+                        'Each part (inductions, certificates, PPE, violations, incidents) lists what has been recorded.',
+                    ],
+                    'permission' => 'hse.view',
+                ],
+                [
+                    'text' => 'Record induction, certificates, PPE or a violation.',
+                    'steps' => [
+                        'Open the Induction & training section.',
+                        'Click the button of the part you want: Record induction, Add certificate, Issue PPE or Record violation.',
+                        'Fill in the box that opens and click Save.',
+                        'To change a record, click the pencil icon on its row.',
+                    ],
+                    'permission' => 'hse.edit',
+                ],
+                [
+                    'text' => 'Issue, replace or print the helmet QR tag.',
+                    'steps' => [
+                        'Find the Helmet tag card.',
+                        'No tag yet: click Issue tag.',
+                        'To print: click Print tag.',
+                        'Helmet lost: click the three dots on the card, then "New code (helmet lost)". To stop a tag working, choose Revoke tag.',
+                    ],
+                    'permission' => 'qr.manage',
+                ],
+                [
+                    'text' => 'See whether the employee is fit to work.',
+                    'steps' => [
+                        'Scroll down to the Health section and click its title to open it.',
+                        'It shows the latest fitness result and date for each screening.',
+                    ],
+                    'permission' => ['medical.summary', 'medical.view'],
+                ],
+                [
+                    'text' => 'Read the medical record.',
+                    'steps' => [
+                        'Open the Health section.',
+                        'It lists screenings, diseases and the health register.',
+                        'Opening this section is recorded, because the data is confidential.',
+                    ],
+                    'permission' => 'medical.view',
+                ],
+                [
+                    'text' => 'Record screenings, diseases and the health register.',
+                    'steps' => [
+                        'Open the Health section.',
+                        'Click Record screening, Add disease, or Open register (Edit if it already exists).',
+                        'Fill in the box that opens and click Save.',
+                        'To change a row, click its pencil icon.',
+                    ],
+                    'permission' => 'medical.edit',
+                ],
             ],
         ],
 
         'employees.form' => [
             'title' => 'Add or edit employee',
             'route' => '/employees/new',
-            'intro' => 'A step-by-step form for one employee.',
+            'intro' => 'A form in four steps for one employee. Open it with Add employee on the Employees page, or Edit on a profile.',
             'actions' => [
-                ['text' => 'Add a new employee to a project you look after.', 'permission' => 'hr.edit'],
-                ['text' => 'Change an employee\'s personal, job and location details.', 'permission' => 'hr.edit'],
+                [
+                    'text' => 'Add a new employee.',
+                    'steps' => [
+                        'Step 1, Personal details: type the employee number, full name, contract type and other details. Fields marked * are required.',
+                        'Step 2, Identity documents: add the passport (front and back images) and Emirates ID.',
+                        'Step 3, Emergency contacts: add at least one person to call (you can skip this).',
+                        'Step 4, Assignment: choose the project, joining date and position.',
+                        'Click Next after each step, and Add employee on the last one.',
+                    ],
+                    'result' => 'The employee is saved and their profile opens.',
+                    'permission' => 'hr.edit',
+                ],
+                [
+                    'text' => 'Change an employee\'s details.',
+                    'steps' => [
+                        'Open the employee\'s profile and click Edit at the top right.',
+                        'Go to the step you need with Next and Back, and change the fields.',
+                        'Click Save changes on the last step.',
+                        'The employee number cannot be changed. To change the project, use Transfer on the profile.',
+                    ],
+                    'permission' => 'hr.edit',
+                ],
             ],
         ],
 
         'import' => [
             'title' => 'Import HR list',
             'route' => '/import',
-            'intro' => 'Bring the HR Excel file into the system.',
+            'intro' => 'Brings the HR Excel file into the system. Nothing is saved until you click Start import. Open it with Import in the left menu.',
             'actions' => [
-                ['text' => 'Upload the Excel file and check it before anything changes.', 'permission' => 'import.run', 'company_wide' => true],
-                ['text' => 'See the new, changed and wrong rows, and download the errors.', 'permission' => 'import.run', 'company_wide' => true],
-                ['text' => 'Apply the import, and see earlier imports.', 'permission' => 'import.run', 'company_wide' => true],
+                [
+                    'text' => 'Upload the Excel file and check it.',
+                    'steps' => [
+                        'Drop the HR .xlsx file on the upload box, or click the box and choose the file.',
+                        'Wait while the system reads every row. Large files take about a minute.',
+                        'Check the Column mapping: each field shows which column of your file it was matched to. Fix any that are wrong and click "Re-check with this mapping".',
+                    ],
+                    'permission' => 'import.run',
+                    'company_wide' => true,
+                ],
+                [
+                    'text' => 'Review new, changed and wrong rows.',
+                    'steps' => [
+                        'The boxes at the top show how many rows are valid, have problems, are new employees and are updates.',
+                        'New lookups lists projects and positions that are not in the system yet.',
+                        'Problems lists rows that will be skipped. You can download all of them after the import.',
+                        'Click Continue when it looks right, or "Choose another file" to start again.',
+                    ],
+                    'permission' => 'import.run',
+                    'company_wide' => true,
+                ],
+                [
+                    'text' => 'Run the import.',
+                    'steps' => [
+                        'On the Ready to import screen, tick whether to create the new projects and positions.',
+                        'Click Start import and wait for the progress bar to finish.',
+                        'If some rows failed, click "Download error report" to get them as Excel, fix them, and import the file again (that is safe).',
+                        'Earlier imports are listed under Recent imports.',
+                    ],
+                    'result' => 'New employees are added and existing ones are updated. A changed project is recorded as a transfer.',
+                    'permission' => 'import.run',
+                    'company_wide' => true,
+                ],
             ],
         ],
 
         'inductions' => [
             'title' => 'Induction register',
             'route' => '/inductions',
-            'intro' => 'Who has done the site induction, and who is due.',
+            'intro' => 'Who has done the site induction, and who is due a refresher. Open it with Inductions in the left menu.',
             'actions' => [
-                ['text' => 'See the induction register and filter it by status and date.', 'permission' => 'hse.view'],
-                ['text' => 'Record attendance for an induction session (many workers at once).', 'permission' => 'hse.edit'],
+                [
+                    'text' => 'See who is in date and who is due.',
+                    'steps' => [
+                        'Click a status at the top: Valid, Due soon, Overdue or Missing.',
+                        'Type a name or employee number in the search box to find one worker.',
+                        'Each row shows the last induction date and when the next refresher is due.',
+                    ],
+                    'permission' => 'hse.view',
+                ],
+                [
+                    'text' => 'Record an induction session for many workers at once.',
+                    'steps' => [
+                        'Tick the box next to each worker who attended. The box in the heading ticks the whole page.',
+                        'Click Record attendance at the top right.',
+                        'Choose the project, the induction type and the date. Add who conducted it if you like.',
+                        'Click "Record for" (it shows how many workers).',
+                    ],
+                    'result' => 'Each worker gets the induction and their next refresher date is worked out for you.',
+                    'permission' => 'hse.edit',
+                ],
             ],
         ],
 
         'certificates' => [
             'title' => 'Certificates',
             'route' => '/certificates',
-            'intro' => 'Training certificates of your workers and when they expire.',
+            'intro' => 'Training certificates of your workers and when they expire. Open it with Certificates in the left menu.',
             'actions' => [
-                ['text' => 'See all certificates and find the ones expiring soon or expired.', 'permission' => 'hse.view'],
-                ['text' => 'Add or renew a certificate from the employee\'s profile.', 'permission' => 'hse.edit'],
+                [
+                    'text' => 'Find certificates that are expiring or expired.',
+                    'steps' => [
+                        'Click a status at the top, for example Due soon or Overdue.',
+                        'Use the Certificate type box to see one kind only.',
+                        'Type a name or employee number in the search box to find one worker.',
+                    ],
+                    'permission' => 'hse.view',
+                ],
+                [
+                    'text' => 'Add or renew a certificate.',
+                    'steps' => [
+                        'Open the worker\'s profile (click their name).',
+                        'Open the Induction & training section and click Add certificate.',
+                        'Choose the certificate, type the dates, drop the scan in the upload box, and click Save.',
+                    ],
+                    'permission' => 'hse.edit',
+                ],
             ],
         ],
 
         'incidents' => [
             'title' => 'Incidents',
             'route' => '/incidents',
-            'intro' => 'Accidents, near misses and other site incidents.',
+            'intro' => 'Accidents, near misses and other site incidents. Open it with Incidents in the left menu.',
             'actions' => [
-                ['text' => 'See the incidents and open one to read it.', 'permission' => 'hse.view'],
-                ['text' => 'Report a new incident.', 'permission' => 'hse.edit'],
-                ['text' => 'Update, close or delete an incident.', 'permission' => 'hse.edit'],
+                [
+                    'text' => 'Find and read an incident.',
+                    'steps' => [
+                        'Use the Incident type box and the From and To dates to narrow the list.',
+                        'Or type a report number, a word from the description, or a worker\'s name in the search box.',
+                        'Click the report number to open the incident.',
+                    ],
+                    'permission' => 'hse.view',
+                ],
+                [
+                    'text' => 'Report a new incident.',
+                    'steps' => [
+                        'Click Report incident at the top right.',
+                        'Choose the project, the incident type and the date and time, and describe what happened.',
+                        'Under Workers involved, type at least 2 letters of a name and pick the worker. Set their injury and lost days.',
+                        'Leave Report no empty to number it automatically, and click Save incident.',
+                    ],
+                    'permission' => 'hse.edit',
+                ],
+                [
+                    'text' => 'Change or delete an incident.',
+                    'steps' => [
+                        'Open the incident from the list.',
+                        'Change what you need and click Save changes.',
+                        'To delete it, click Delete at the top right and confirm.',
+                    ],
+                    'permission' => 'hse.edit',
+                ],
             ],
         ],
 
         'qr' => [
             'title' => 'QR & stickers',
             'route' => '/qr-stickers',
-            'intro' => 'Helmet QR tags and sticker sheets for the workers on your projects.',
+            'intro' => 'Helmet QR tags and the sticker sheets you print for them. Open it with QR & Stickers in the left menu.',
             'actions' => [
-                ['text' => 'See how many workers have no tag, a tag not printed yet, or a printed tag.', 'permission' => 'qr.manage'],
-                ['text' => 'Filter by tag state, search by name, employee no or tag code, and include workers who left.', 'permission' => 'qr.manage'],
-                ['text' => 'Tick workers, or "Select all" that match (up to 180), to build a sticker sheet.', 'permission' => 'qr.manage'],
-                ['text' => 'Preview the A4 sticker sheet, or download it as a PDF to print (this marks the tags as printed).', 'permission' => 'qr.manage'],
-                ['text' => 'Issue a tag, give a new code when a helmet is lost, or revoke a tag.', 'permission' => 'qr.manage'],
+                [
+                    'text' => 'See who needs a tag or a sticker.',
+                    'steps' => [
+                        'Click a Tag state at the top: No tag, Not printed or Printed.',
+                        'If a bar says some tags are not printed yet, click Show them.',
+                    ],
+                    'permission' => 'qr.manage',
+                ],
+                [
+                    'text' => 'Find a worker.',
+                    'steps' => [
+                        'Type a name, employee number or tag code in the search box.',
+                        'Tick "Include workers who left" to see them too.',
+                    ],
+                    'permission' => 'qr.manage',
+                ],
+                [
+                    'text' => 'Choose whose stickers to print.',
+                    'steps' => [
+                        'Tick the box next to each worker. The box in the heading ticks the whole page.',
+                        'Or click "Select all" above the list to tick every matching worker (up to 180 at a time).',
+                        'The line above the list shows how many are ticked and how many A4 sheets that makes (18 stickers per sheet).',
+                    ],
+                    'permission' => 'qr.manage',
+                ],
+                [
+                    'text' => 'Print the sticker sheet.',
+                    'steps' => [
+                        'Click Preview sheet to check it on screen.',
+                        'Click Download PDF and print the file on A4 sticker paper.',
+                    ],
+                    'result' => 'Those tags are marked as printed.',
+                    'permission' => 'qr.manage',
+                ],
+                [
+                    'text' => 'Issue, replace or revoke a tag.',
+                    'steps' => [
+                        'Worker with no tag: click Issue tag on their row.',
+                        'Helmet lost: click the three dots on the row, then "New code (helmet lost)".',
+                        'To stop a tag working, click the three dots, then Revoke tag.',
+                    ],
+                    'permission' => 'qr.manage',
+                ],
             ],
         ],
 
         'scan' => [
             'title' => 'Scan helmet',
             'route' => '/scan',
-            'intro' => 'Scan a helmet QR tag with the phone camera.',
+            'intro' => 'Scan a worker\'s helmet QR tag with your phone camera to see their emergency card.',
             'actions' => [
-                ['text' => 'Scan a helmet and see the full emergency card (contacts, blood group).', 'permission' => 'qr.scan'],
+                [
+                    'text' => 'Scan a helmet.',
+                    'steps' => [
+                        'Click Scan helmet in the left menu. Allow the camera if your phone asks.',
+                        'Point the camera at the QR sticker on the helmet and hold still.',
+                        'If the camera does not work, type the tag code under "Or type the tag code" and click Open.',
+                    ],
+                    'result' => 'The emergency card opens: blood group, medical alert, who to call (tap to call), induction and certificates.',
+                    'permission' => 'qr.scan',
+                ],
             ],
         ],
 
         'medical' => [
             'title' => 'Medical worklist',
             'route' => '/medical',
-            'intro' => 'Workers whose medical screenings are due or missing.',
+            'intro' => 'Workers who are waiting for a medical screening. Open it with Medical in the left menu.',
             'actions' => [
-                ['text' => 'See the worklist and filter it.', 'permission' => 'medical.view'],
-                ['text' => 'Record a screening straight from the list.', 'permission' => 'medical.edit'],
+                [
+                    'text' => 'See who is waiting for a screening.',
+                    'steps' => [
+                        'At the top, click Pre-employment (new joiners) or Post-induction (after their induction).',
+                        'Type a name or employee number in the search box to find one worker.',
+                    ],
+                    'permission' => 'medical.view',
+                ],
+                [
+                    'text' => 'Record a screening.',
+                    'steps' => [
+                        'Click Record on the worker\'s row.',
+                        'Type the date, choose the result, and add observations if needed.',
+                        'Click Save.',
+                    ],
+                    'result' => 'The worker leaves the worklist.',
+                    'permission' => 'medical.edit',
+                ],
             ],
         ],
 
         'reports' => [
             'title' => 'Reports',
             'route' => '/reports',
-            'intro' => 'Excel downloads for your projects.',
+            'intro' => 'Excel downloads for your projects. Open it with Reports in the left menu. Every download is recorded.',
             'actions' => [
-                ['text' => 'Download the employee list as Excel (with the list\'s filters).', 'permission' => 'reports.export'],
-                ['text' => 'Download the compliance report as Excel.', 'permission' => 'reports.export'],
+                [
+                    'text' => 'Download the employee list.',
+                    'steps' => [
+                        'Set the filters at the top if you want only some employees (leave a filter empty for all).',
+                        'On the Employee list card, click Download Excel.',
+                    ],
+                    'result' => 'The Excel file is saved to your Downloads folder.',
+                    'permission' => 'reports.export',
+                ],
+                [
+                    'text' => 'Download the compliance report.',
+                    'steps' => [
+                        'Set the filters at the top if you need to.',
+                        'On the Compliance report card, click Download Excel.',
+                    ],
+                    'result' => 'The Excel file is saved to your Downloads folder.',
+                    'permission' => 'reports.export',
+                ],
             ],
         ],
 
         'admin.users' => [
             'title' => 'Users',
             'route' => '/admin/users',
-            'intro' => 'Who can sign in, and what they can do on which projects.',
+            'intro' => 'Who can sign in, and what they can do on which projects. Open it with Admin, then Users, in the left menu.',
             'actions' => [
-                ['text' => 'Add a user and give them a one-time password.', 'permission' => 'users.manage'],
-                ['text' => 'Grant or remove a role on all projects or on one project, with start and end dates.', 'permission' => 'users.manage'],
-                ['text' => 'Deactivate or reactivate a user, reset their password, or unlock them.', 'permission' => 'users.manage'],
+                [
+                    'text' => 'Add a user.',
+                    'steps' => [
+                        'Click Add user at the top right.',
+                        'Type their full name and work email, and click Create user.',
+                        'Copy the one-time password that appears and send it to them privately.',
+                    ],
+                    'result' => 'They must choose a new password the first time they sign in.',
+                    'permission' => 'users.manage',
+                ],
+                [
+                    'text' => 'Give a user a role, or take it away.',
+                    'steps' => [
+                        'Click the user in the list.',
+                        'Click Grant role, choose the role, and choose All projects or One project.',
+                        'Set start and end dates if it is only for a while, and click Grant role.',
+                        'To change the dates or remove a role, use the icons on its row.',
+                    ],
+                    'permission' => 'users.manage',
+                ],
+                [
+                    'text' => 'Block, reset or unlock a user.',
+                    'steps' => [
+                        'Click the user in the list and find Sign-in & security.',
+                        'Deactivate stops them signing in at once (their roles are kept). Reactivate lets them in again.',
+                        'Reset gives them a new one-time password.',
+                        'Unlock appears when they typed a wrong password too many times.',
+                    ],
+                    'permission' => 'users.manage',
+                ],
             ],
         ],
 
         'admin.roles' => [
             'title' => 'Roles',
             'route' => '/admin/roles',
-            'intro' => 'Roles are named sets of permissions that you give to users.',
+            'intro' => 'A role is a named set of permissions that you give to users. Open it with Admin, then Roles, in the left menu.',
             'actions' => [
-                ['text' => 'Create, clone and edit roles and choose their permissions.', 'permission' => 'roles.manage'],
-                ['text' => 'Preview what a role will see, and deactivate or delete a role.', 'permission' => 'roles.manage'],
+                [
+                    'text' => 'Create or change a role.',
+                    'steps' => [
+                        'Click New role, or click the three dots on a role and choose Edit (or Clone to start from a copy).',
+                        'Type the role name and a short description.',
+                        'Tick the permissions the role should have. Use the search box to find one.',
+                        'Click Create role (or Save changes).',
+                    ],
+                    'permission' => 'roles.manage',
+                ],
+                [
+                    'text' => 'Check, pause or delete a role.',
+                    'steps' => [
+                        'Open the role and click "View as role" to see the menu and actions a user with it would get.',
+                        'On the Roles list, click the three dots and choose Deactivate to pause it, or Delete to remove it.',
+                    ],
+                    'permission' => 'roles.manage',
+                ],
             ],
         ],
 
         'admin.settings' => [
             'title' => 'Settings',
             'route' => '/admin/settings',
-            'intro' => 'System settings and alert rules.',
+            'intro' => 'Compliance limits and the daily alert emails. Open it with Admin, then Settings, in the left menu.',
             'actions' => [
-                ['text' => 'Change the system settings.', 'permission' => 'settings.manage'],
-                ['text' => 'Create and edit alert rules, and preview who they would warn.', 'permission' => 'settings.manage'],
+                [
+                    'text' => 'Change the compliance limits.',
+                    'steps' => [
+                        'Change the numbers under Compliance thresholds (each shows its default).',
+                        'Click Save settings.',
+                    ],
+                    'result' => 'Every status, the Dashboard and the alerts use the new numbers.',
+                    'permission' => 'settings.manage',
+                ],
+                [
+                    'text' => 'Set up alert emails.',
+                    'steps' => [
+                        'Under Alert rules, click New rule.',
+                        'Choose the alert, how many days ahead to look, and which roles receive it. Click Add rule.',
+                        'Click Preview today to see who would get an email today.',
+                        'Use the three dots on a rule to edit or delete it.',
+                    ],
+                    'result' => 'Emails go out every morning at 07:00.',
+                    'permission' => 'settings.manage',
+                ],
             ],
         ],
 
         'admin.menu' => [
             'title' => 'Sidebar menu',
             'route' => '/admin/settings/menu',
-            'intro' => 'The items in the left sidebar.',
+            'intro' => 'The items in the left menu. Open it with Admin, then Settings, then Menu.',
             'actions' => [
-                ['text' => 'Add, edit, reorder and delete sidebar items.', 'permission' => 'menu.manage'],
-                ['text' => 'Restore deleted items.', 'permission' => 'menu.manage'],
+                [
+                    'text' => 'Add, change, move or delete a menu item.',
+                    'steps' => [
+                        'Click Add section or Add item at the top.',
+                        'Click an item in the tree to edit it on the right: label, icon, page and who can see it. Click Save.',
+                        'Drag the handle on the left of an item to move it, or use the up and down arrows.',
+                        'To remove an item, open it and click Delete.',
+                    ],
+                    'permission' => 'menu.manage',
+                ],
+                [
+                    'text' => 'Bring back a deleted item.',
+                    'steps' => [
+                        'Scroll down to Deleted items.',
+                        'Click Restore on the item.',
+                    ],
+                    'permission' => 'menu.manage',
+                ],
             ],
         ],
 
         'admin.audit' => [
             'title' => 'Audit log',
             'route' => '/admin/audit',
-            'intro' => 'A record of who changed or viewed what.',
+            'intro' => 'A record of who changed or viewed what. Open it with Admin, then Audit log, in the left menu.',
             'actions' => [
-                ['text' => 'See every change: who, when, and old and new values.', 'permission' => 'audit.view'],
-                ['text' => 'See who viewed sensitive data (ID numbers, medical records, exports).', 'permission' => 'audit.view'],
+                [
+                    'text' => 'See who changed what.',
+                    'steps' => [
+                        'Click Changes at the top.',
+                        'Narrow it with Area, Action, User and the From and To dates, or search an employee name or number.',
+                        'Each row shows who, when, and the old and new values.',
+                    ],
+                    'permission' => 'audit.view',
+                ],
+                [
+                    'text' => 'See who looked at sensitive data.',
+                    'steps' => [
+                        'Click Sensitive access at the top.',
+                        'It lists who showed ID numbers, opened medical records, scanned helmets or downloaded reports.',
+                    ],
+                    'permission' => 'audit.view',
+                ],
             ],
         ],
 
         'account' => [
             'title' => 'My account',
             'route' => '/change-password',
-            'intro' => 'Your own sign-in.',
+            'intro' => 'Your own sign-in and screen settings.',
             'actions' => [
-                ['text' => 'Change your password.'],
-                ['text' => 'Pick a project in the top bar to see only that project.'],
-                ['text' => 'Switch between light and dark mode.'],
+                [
+                    'text' => 'Change your password.',
+                    'steps' => [
+                        'Click your name at the top right, then Change password.',
+                        'Type your current password, then the new one twice.',
+                        'Use at least 12 characters with upper and lower case, a number and a symbol. Click Save new password.',
+                    ],
+                ],
+                [
+                    'text' => 'Work on one project only.',
+                    'steps' => [
+                        'Click the "All my projects" box in the top bar and choose a project.',
+                        'Pages then show that project only. Choose "All my projects" to go back.',
+                    ],
+                ],
+                [
+                    'text' => 'Switch between light and dark mode.',
+                    'steps' => [
+                        'Click the moon (or sun) icon in the top bar.',
+                    ],
+                ],
+                [
+                    'text' => 'Get help.',
+                    'steps' => [
+                        'Click the (?) next to any page title to see what you can do on that page.',
+                        'Click the (?) in the top bar to see everything you can do, and search it.',
+                        'Click a line to open its steps.',
+                    ],
+                ],
             ],
         ],
     ],

@@ -6,9 +6,10 @@ namespace App\Services\Help;
 
 /**
  * The help pages of config/help.php, normalised: every action's
- * `permission` becomes a list (empty = every signed-in user).
+ * `permission` becomes a list (empty = every signed-in user), and its
+ * `steps` a list of strings (the how-to shown when the line is opened).
  *
- * @phpstan-type HelpAction array{text: string, permissions: list<string>, company_wide: bool}
+ * @phpstan-type HelpAction array{text: string, steps: list<string>, result: string|null, permissions: list<string>, company_wide: bool}
  * @phpstan-type HelpPage array{key: string, title: string, route: string|null, intro: string, actions: list<HelpAction>}
  */
 final readonly class HelpCatalog
@@ -26,6 +27,8 @@ final readonly class HelpCatalog
                 $permission = $action['permission'] ?? [];
                 $actions[] = [
                     'text' => (string) $action['text'],
+                    'steps' => array_values(array_map('strval', (array) ($action['steps'] ?? []))),
+                    'result' => isset($action['result']) ? (string) $action['result'] : null,
                     'permissions' => array_values(array_map('strval', (array) $permission)),
                     'company_wide' => (bool) ($action['company_wide'] ?? false),
                 ];
