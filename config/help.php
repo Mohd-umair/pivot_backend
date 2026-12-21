@@ -826,7 +826,7 @@ return [
                         'Click Give PPE at the top right.',
                         'Choose the Project. Type the Company: pick it from the list, or type a new name to add it.',
                         'Type the Worker name and the ID / tally no.',
-                        'Check the Date and the Reason ("Issued to subcontractor" is chosen for you). If the company pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
+                        'Check the Date and the Reason ("Issued to subcontractor" is chosen for you). If the subcontractor is charged for it, type the Deduction amount (AED) or leave it empty for the usual amount.',
                         'Choose each Item, its Colour / size and the Qty. Click Add item for more lines.',
                         'Click Save.',
                     ],
