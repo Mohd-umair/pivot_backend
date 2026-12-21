@@ -30,6 +30,7 @@ return [
 
     ['type' => 'section', 'label' => 'PPE', 'children' => [
         ['type' => 'link', 'label' => 'PPE items', 'icon' => 'inventory_2', 'route' => '/ppe/settings', 'permission' => 'ppe.settings'],
+        ['type' => 'link', 'label' => 'PPE reasons', 'icon' => 'rule', 'route' => '/ppe/reasons', 'permission' => 'ppe.settings'],
     ]],
 
     ['type' => 'section', 'label' => 'ADMINISTRATION', 'children' => [

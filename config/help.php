@@ -809,6 +809,44 @@ return [
             ],
         ],
 
+        'ppe.reasons' => [
+            'title' => 'PPE reasons',
+            'route' => '/ppe/reasons',
+            'intro' => 'Why PPE is given to a worker (first issue, damaged, missing...) and whether the worker pays for it. Open it with PPE, then PPE reasons, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'Add a reason.',
+                    'steps' => [
+                        'Click New reason at the top right.',
+                        'Type the reason, for example "Damaged".',
+                        'Turn on Worker pays if the cost is taken from the worker\'s salary.',
+                        'If the worker always pays the same amount, type it in Deduction amount (AED). Leave it empty to type the amount each time PPE is given.',
+                        'Click Save.',
+                    ],
+                    'result' => 'The reason is offered when giving PPE.',
+                    'permission' => 'ppe.settings',
+                ],
+                [
+                    'text' => 'Change a reason or its deduction.',
+                    'steps' => [
+                        'Find the reason in the list, click the three dots on its row, then Edit.',
+                        'Change the name, Worker pays or Deduction amount (AED).',
+                        'Click Save.',
+                    ],
+                    'result' => 'PPE given from now on uses the new values. PPE already given keeps the amount it had.',
+                    'permission' => 'ppe.settings',
+                ],
+                [
+                    'text' => 'Stop using a reason.',
+                    'steps' => [
+                        'Turn off Active on the reason\'s row, or use the three dots on the row and click Delete.',
+                    ],
+                    'result' => 'It is no longer offered when giving PPE. Past records still show it.',
+                    'permission' => 'ppe.settings',
+                ],
+            ],
+        ],
+
         'admin.settings' => [
             'title' => 'Settings',
             'route' => '/admin/settings',

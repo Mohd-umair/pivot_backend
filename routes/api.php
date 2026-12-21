@@ -43,6 +43,7 @@ use App\Http\Controllers\Api\V1\Medical\MedicalWorklistController;
 use App\Http\Controllers\Api\V1\Ppe\PpeImportController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemVariantController;
+use App\Http\Controllers\Api\V1\Ppe\PpeReasonController;
 
 use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\ProjectController;
@@ -223,6 +224,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::post('items', [PpeItemController::class, 'store'])->name('items.store');
             Route::patch('items/{ppeItem}', [PpeItemController::class, 'update'])->name('items.update');
             Route::delete('items/{ppeItem}', [PpeItemController::class, 'destroy'])->name('items.destroy');
+
+            // Why PPE is given and whether the worker pays (deduction).
+            Route::get('reasons', [PpeReasonController::class, 'index'])->name('reasons.index');
+            Route::post('reasons', [PpeReasonController::class, 'store'])->name('reasons.store');
+            Route::patch('reasons/{ppeReason}', [PpeReasonController::class, 'update'])->name('reasons.update');
+            Route::delete('reasons/{ppeReason}', [PpeReasonController::class, 'destroy'])->name('reasons.destroy');
 
             // Excel import of items and ERP codes, with column mapping: upload -> analyse (preview) -> confirm.
             Route::post('imports', [PpeImportController::class, 'store'])->middleware('throttle:uploads')->name('imports.store');
