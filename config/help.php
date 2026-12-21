@@ -807,6 +807,42 @@ return [
             ],
         ],
 
+        'ppe.subcontractors' => [
+            'title' => 'Subcontractor PPE',
+            'route' => '/ppe/subcontractors',
+            'intro' => 'PPE given to subcontractor workers, who are not in the employee list. It counts in the project\'s stock and the PPE register, but has no expiry alerts. Open it with PPE, then Subcontractor PPE, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'See PPE given to subcontractor workers.',
+                    'steps' => [
+                        'To see one project only, click the "All my projects" box in the top bar and choose the project.',
+                        'Type a company, a worker\'s name or an ID in the "Search company, name or ID" box.',
+                    ],
+                    'permission' => ['ppe.view', 'hse.view'],
+                ],
+                [
+                    'text' => 'Give PPE to a subcontractor worker.',
+                    'steps' => [
+                        'Click Give PPE at the top right.',
+                        'Choose the Project. Type the Company: pick it from the list, or type a new name to add it.',
+                        'Type the Worker name and the ID / tally no.',
+                        'Check the Date and the Reason ("Issued to subcontractor" is chosen for you). If the company pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
+                        'Choose each Item, its Colour / size and the Qty. Click Add item for more lines.',
+                        'Click Save.',
+                    ],
+                    'result' => 'The PPE appears in the list, in the PPE register and in the project\'s stock.',
+                    'permission' => ['ppe.issue', 'hse.edit'],
+                ],
+                [
+                    'text' => 'Change or delete subcontractor PPE.',
+                    'steps' => [
+                        'In the list, click the pencil icon on the row to change it, or the bin icon to delete it.',
+                    ],
+                    'permission' => ['ppe.issue', 'hse.edit'],
+                ],
+            ],
+        ],
+
         'ppe.register' => [
             'title' => 'PPE register',
             'route' => '/ppe/register',
@@ -818,6 +854,7 @@ return [
                         'Type a worker\'s name or employee number in the "Search name or employee no" box.',
                         'To see one project only, click the "All my projects" box in the top bar and choose the project.',
                         'To narrow the list, choose an Item or a Reason, or pick dates in From and To.',
+                        'In Workers, choose Our employees or Subcontractors to see only one group.',
                         'Tick Only deductions to see only PPE the workers pay for.',
                         'Click Clear filters to see everything again.',
                     ],

@@ -37,6 +37,7 @@ final class PpeAllotmentListRequest extends FormRequest
     {
         return [
             'project' => [$this->routeIs('api.v1.ppe.stock') ? 'required' : 'nullable', 'string', 'ulid'],
+            'search' => ['nullable', 'string', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:5', 'max:100'],
         ];
@@ -55,6 +56,14 @@ final class PpeAllotmentListRequest extends FormRequest
         }
 
         return $this->resolved ??= Project::query()->where('public_id', $id)->first();
+    }
+
+    /** LIKE pattern with the user's wildcards escaped, or null. */
+    public function likePattern(): ?string
+    {
+        $search = trim((string) $this->validated('search'));
+
+        return $search === '' ? null : '%'.addcslashes($search, '\\%_').'%';
     }
 
     public function perPage(): int

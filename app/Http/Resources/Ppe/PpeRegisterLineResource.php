@@ -33,6 +33,12 @@ final class PpeRegisterLineResource extends JsonResource
                 'full_name' => $employee->full_name,
                 'position' => $employee->position?->title,
             ],
+            // A subcontractor worker (employee is null then).
+            'subcontractor' => $issue->subcontractor === null ? null : [
+                'name' => $issue->subcontractor->name,
+                'worker_name' => $issue->worker_name,
+                'worker_id_no' => $issue->worker_id_no,
+            ],
             'item' => HseRefs::lookup($line->item),
             'variant' => $line->variant?->label(),
             'erp_item_code' => $line->variant?->erp_item_code,

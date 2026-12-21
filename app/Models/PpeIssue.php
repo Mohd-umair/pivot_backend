@@ -31,7 +31,7 @@ use Illuminate\Support\Carbon;
  * @property-read Project $project
  * @property-read Collection<int, PpeIssueItem> $items
  */
-#[Fillable(['employee_id', 'project_id', 'issue_type', 'issued_on', 'ppe_reason_id', 'deduction_amount', 'remarks'])]
+#[Fillable(['employee_id', 'subcontractor_id', 'worker_name', 'worker_id_no', 'project_id', 'issue_type', 'issued_on', 'ppe_reason_id', 'deduction_amount', 'remarks'])]
 class PpeIssue extends Model
 {
     use AuditsChanges, HasPublicId, SoftDeletes, TracksAuthor;
@@ -61,6 +61,12 @@ class PpeIssue extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
+    }
+
+    /** Set for a subcontractor worker's PPE (then employee is null). @return BelongsTo<Subcontractor, $this> */
+    public function subcontractor(): BelongsTo
+    {
+        return $this->belongsTo(Subcontractor::class)->withTrashed();
     }
 
     /** @return BelongsTo<Project, $this> */

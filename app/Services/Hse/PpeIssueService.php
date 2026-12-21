@@ -11,6 +11,7 @@ use App\Models\PpeIssueItem;
 use App\Models\PpeItem;
 use App\Models\PpeItemVariant;
 use App\Models\PpeReason;
+use App\Models\Subcontractor;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -29,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class PpeIssueService
 {
-    private const ISSUE_FIELDS = ['issue_type', 'issued_on', 'ppe_reason_id', 'deduction_amount', 'remarks'];
+    private const ISSUE_FIELDS = ['issue_type', 'issued_on', 'ppe_reason_id', 'deduction_amount', 'remarks', 'worker_name', 'worker_id_no'];
 
     /** @param PpeData $data */
     public function issue(Employee $employee, array $data): PpeIssue
@@ -46,11 +47,36 @@ final readonly class PpeIssueService
         });
     }
 
+    /**
+     * PPE for a subcontractor worker (not in the employee list) on a project.
+     * The company is found by name, or added. No employee, so no expiry alerts.
+     *
+     * @param  PpeData&array{subcontractor: string, worker_name: string, worker_id_no?: string|null}  $data
+     */
+    public function issueToSubcontractor(int $projectId, array $data): PpeIssue
+    {
+        return DB::transaction(function () use ($projectId, $data): PpeIssue {
+            $issue = PpeIssue::query()->create([
+                ...$this->issueValues($data, null),
+                'employee_id' => null,
+                'subcontractor_id' => Subcontractor::named($data['subcontractor'])->id,
+                'project_id' => $projectId,
+            ]);
+            $this->syncItems($issue, $data['items']);
+
+            return $issue;
+        });
+    }
+
     /** @param array<string, mixed> $data validated subset of PpeData */
     public function update(PpeIssue $issue, array $data): PpeIssue
     {
         return DB::transaction(function () use ($issue, $data): PpeIssue {
-            $issue->update($this->issueValues($data, $issue));
+            $values = $this->issueValues($data, $issue);
+            if ($issue->employee_id === null && isset($data['subcontractor']) && is_string($data['subcontractor'])) {
+                $values['subcontractor_id'] = Subcontractor::named($data['subcontractor'])->id;
+            }
+            $issue->update($values);
             if (isset($data['items']) && is_array($data['items'])) {
                 /** @var list<PpeLine> $items */
                 $items = $data['items'];
