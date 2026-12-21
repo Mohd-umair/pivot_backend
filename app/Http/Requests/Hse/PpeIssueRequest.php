@@ -30,6 +30,10 @@ final class PpeIssueRequest extends HseRecordRequest
             'items.*.item' => ['required', 'string', self::lookup('ppe_items')],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:50'],
             'items.*.size' => ['nullable', 'string', 'max:20'],
+            'items.*.variant' => ['nullable', 'string', Rule::exists('ppe_item_variants', 'public_id')->whereNull('deleted_at')->where('is_active', true)],
+            'reason' => ['sometimes', 'nullable', 'string', self::lookup('ppe_reasons')],
+            'deduction_amount' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999.99', 'decimal:0,2'],
+            'remarks' => ['sometimes', 'nullable', 'string', 'max:255'],
         ];
     }
 
@@ -45,13 +49,17 @@ final class PpeIssueRequest extends HseRecordRequest
         $data = $this->validated();
         if (isset($data['items']) && is_array($data['items'])) {
             $ids = DB::table('ppe_items')->pluck('id', 'public_id');
+            $variants = DB::table('ppe_item_variants')
+                ->whereIn('public_id', array_filter(array_column($data['items'], 'variant')))
+                ->pluck('id', 'public_id');
             $data['items'] = array_values(array_map(static fn (array $line): array => [
                 'ppe_item_id' => (int) $ids[$line['item']],
+                'ppe_item_variant_id' => isset($line['variant']) && is_string($line['variant']) ? (int) $variants[$line['variant']] : null,
                 'qty' => (int) $line['qty'],
                 'size' => isset($line['size']) && is_string($line['size']) ? $line['size'] : null,
             ], $data['items']));
         }
 
-        return $data;
+        return self::resolveLookups($data, ['reason' => ['ppe_reasons', 'ppe_reason_id']]);
     }
 }
