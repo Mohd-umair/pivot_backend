@@ -49,6 +49,8 @@ return [
     'alerts' => [
         'daily_at' => env('ALERTS_DAILY_AT', '07:00'), // Asia/Dubai
         'max_items_per_section' => (int) env('ALERTS_MAX_ITEMS_PER_SECTION', 50),
+        // In-app alerts (the bell) older than this are deleted every night.
+        'keep_in_app_days' => (int) env('ALERTS_KEEP_IN_APP_DAYS', 60),
     ],
 
     // The site form the PPE register's Excel file copies (header block).

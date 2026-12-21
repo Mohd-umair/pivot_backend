@@ -1116,6 +1116,17 @@ return [
                     ],
                 ],
                 [
+                    'text' => 'See your alerts (the bell).',
+                    'steps' => [
+                        'Click the bell in the top bar.',
+                        'A red number on the bell shows how many new alerts you have.',
+                        'Each alert lists the workers who need something, for example PPE that is expiring.',
+                        'Click a worker to open their profile.',
+                        'Click Mark all as read to clear the number.',
+                    ],
+                    'result' => 'New alerts come every morning, if one of your roles receives them (set under Admin, Settings, Alert rules).',
+                ],
+                [
                     'text' => 'Switch between light and dark mode.',
                     'steps' => [
                         'Click the moon (or sun) icon in the top bar.',

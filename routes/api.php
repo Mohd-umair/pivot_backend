@@ -49,6 +49,7 @@ use App\Http\Controllers\Api\V1\Ppe\PpeReasonController;
 use App\Http\Controllers\Api\V1\Ppe\PpeRegisterController;
 use App\Http\Controllers\Api\V1\Ppe\SubcontractorPpeIssueController;
 
+use App\Http\Controllers\Api\V1\Me\NotificationController;
 use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\ScanController;
@@ -86,6 +87,13 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         // In-app help: what the user can do, per page and overall (config/help.php).
         Route::get('me/help', [HelpController::class, 'index'])->name('me.help');
         Route::get('me/help/{page}', [HelpController::class, 'show'])->where('page', '[a-z0-9.\-]{1,60}')->name('me.help.page');
+
+        // The bell: the user's own in-app alerts (database notifications).
+        Route::get('me/notifications', [NotificationController::class, 'index'])->name('me.notifications.index');
+        Route::get('me/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('me.notifications.unread-count');
+        Route::post('me/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('me.notifications.read-all');
+        Route::post('me/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+            ->whereUuid('notification')->name('me.notifications.read');
         Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
         Route::get('dashboard/summary', [DashboardController::class, 'summary'])->name('dashboard.summary');
         Route::get('dashboard/alerts', [DashboardController::class, 'alerts'])->name('dashboard.alerts');
