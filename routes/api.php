@@ -40,6 +40,7 @@ use App\Http\Controllers\Api\V1\Medical\MedicalOptionsController;
 use App\Http\Controllers\Api\V1\Medical\MedicalSummaryController;
 use App\Http\Controllers\Api\V1\Medical\MedicalWorklistController;
 
+use App\Http\Controllers\Api\V1\Ppe\PpeImportController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemVariantController;
 
@@ -222,6 +223,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::post('items', [PpeItemController::class, 'store'])->name('items.store');
             Route::patch('items/{ppeItem}', [PpeItemController::class, 'update'])->name('items.update');
             Route::delete('items/{ppeItem}', [PpeItemController::class, 'destroy'])->name('items.destroy');
+
+            // Excel import of items and ERP codes, with column mapping: upload -> analyse (preview) -> confirm.
+            Route::post('imports', [PpeImportController::class, 'store'])->middleware('throttle:uploads')->name('imports.store');
+            Route::get('imports/{importBatch}', [PpeImportController::class, 'show'])->name('imports.show');
+            Route::post('imports/{importBatch}/analyse', [PpeImportController::class, 'analyse'])->name('imports.analyse');
+            Route::post('imports/{importBatch}/confirm', [PpeImportController::class, 'confirm'])->name('imports.confirm');
 
             Route::scopeBindings()->group(function (): void {
                 Route::post('items/{ppeItem}/variants', [PpeItemVariantController::class, 'store'])->name('items.variants.store');
