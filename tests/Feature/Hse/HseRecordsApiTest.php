@@ -109,7 +109,7 @@ it('issues PPE and merges duplicate lines', function () {
 
     $this->actingAs($this->hse)
         ->postJson(hseUrl($this->worker, 'ppe-issues'), [
-            'issue_type' => 'new',
+            'issue_type' => 'new', 'reason' => ppeReasonId(),
             'issued_on' => '2026-12-10',
             'items' => [
                 ['item' => $helmet->public_id, 'qty' => 1],
@@ -126,7 +126,7 @@ it('removes and restores PPE lines on update', function () {
     [$helmet, $boots] = [PpeItem::query()->firstOrFail(), PpeItem::query()->skip(1)->firstOrFail()];
     $id = $this->actingAs($this->hse)
         ->postJson(hseUrl($this->worker, 'ppe-issues'), [
-            'issue_type' => 'new', 'issued_on' => '2026-12-10',
+            'issue_type' => 'new', 'reason' => ppeReasonId(), 'issued_on' => '2026-12-10',
             'items' => [['item' => $helmet->public_id, 'qty' => 1], ['item' => $boots->public_id, 'qty' => 1]],
         ])->json('data.id');
 
@@ -181,7 +181,7 @@ it('hides HSE records without hse.view', function (string $kind) {
 it('lets the PPE role see and give PPE on its own project only', function () {
     $helmet = PpeItem::query()->firstOrFail();
     $officer = userWith(['employees.view', 'ppe.issue'], $this->p1);
-    $payload = ['issue_type' => 'new', 'issued_on' => '2026-12-10', 'items' => [['item' => $helmet->public_id, 'qty' => 1]]];
+    $payload = ['issue_type' => 'new', 'reason' => ppeReasonId(), 'issued_on' => '2026-12-10', 'items' => [['item' => $helmet->public_id, 'qty' => 1]]];
 
     $this->actingAs($officer)->postJson(hseUrl($this->worker, 'ppe-issues'), $payload)->assertCreated();
     $this->getJson(hseUrl($this->worker, 'ppe-issues'))->assertOk()->assertJsonCount(1, 'data');

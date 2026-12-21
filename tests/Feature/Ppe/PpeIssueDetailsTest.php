@@ -26,6 +26,7 @@ function ppeIssue(array $extra = []): array
 {
     return [
         'issue_type' => 'new',
+        'reason' => ppeReasonId(),
         'issued_on' => '2026-12-10',
         'items' => [
             ['item' => test()->shoes->public_id, 'variant' => test()->shoe42->public_id, 'qty' => 1],
@@ -69,7 +70,7 @@ it('copies the reason\'s deduction, or the amount typed', function () {
         ->assertJsonPath('data.reason.name', 'Damaged')
         ->assertJsonPath('data.deduction_amount', 50); // JSON sends 50.0 as 50
 
-    $id = $this->postJson($this->url, ppeIssue(['reason' => $damaged->public_id, 'deduction_amount' => 35.5, 'remarks' => 'Torn sole']))
+    $id = $this->postJson($this->url, ppeIssue(['reason' => $damaged->public_id, 'deduction_amount' => 35.5, 'remarks' => 'Torn sole', 'give_anyway' => true]))
         ->assertCreated()
         ->assertJsonPath('data.deduction_amount', 35.5)
         ->assertJsonPath('data.remarks', 'Torn sole')

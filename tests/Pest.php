@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Contracts\Auth\PermissionCatalog;
 use App\Models\Company;
+use App\Models\PpeReason;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
@@ -80,4 +81,10 @@ function userWith(array $permissions, ?Project $project = null): User
     assignRole($user, makeRole($permissions, 'Role '.uniqid()), $project);
 
     return $user;
+}
+
+/** Public id of a seeded PPE reason (the migration seeds them). */
+function ppeReasonId(string $name = 'First issue'): string
+{
+    return (string) PpeReason::query()->where('name', $name)->value('public_id');
 }

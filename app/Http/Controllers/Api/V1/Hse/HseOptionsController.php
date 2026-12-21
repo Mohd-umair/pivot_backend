@@ -10,6 +10,8 @@ use App\Models\CertificateType;
 use App\Models\IncidentType;
 use App\Models\InjuryType;
 use App\Models\PpeItem;
+use App\Models\PpeItemVariant;
+use App\Models\PpeReason;
 use App\Models\ViolationType;
 use Illuminate\Http\JsonResponse;
 
@@ -44,7 +46,27 @@ final class HseOptionsController extends Controller
                 ])->values()->all(),
             'incident_types' => $named(IncidentType::class),
             'injury_types' => $named(InjuryType::class),
-            'ppe_items' => $named(PpeItem::class),
+            // In settings order, with validity and active variants (colour, size, labour/staff).
+            'ppe_items' => PpeItem::query()->where('is_active', true)
+                ->with(['variants' => fn ($q) => $q->where('is_active', true)->orderBy('category')->orderBy('colour')->orderBy('size')])
+                ->orderBy('sort_order')->orderBy('name')->get()
+                ->map(static fn (PpeItem $i): array => [
+                    'id' => $i->public_id,
+                    'name' => $i->name,
+                    'validity_days' => $i->validity_days,
+                    'variants' => $i->variants->map(static fn (PpeItemVariant $v): array => [
+                        'id' => $v->public_id,
+                        'label' => $v->label(),
+                        'size' => $v->size,
+                    ])->values()->all(),
+                ])->values()->all(),
+            'ppe_reasons' => PpeReason::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
+                ->map(static fn (PpeReason $r): array => [
+                    'id' => $r->public_id,
+                    'name' => $r->name,
+                    'deducts' => $r->deducts,
+                    'deduction_amount' => $r->deduction_amount === null ? null : (float) $r->deduction_amount,
+                ])->values()->all(),
             'refresher_months' => max(1, $settings->integer('refresher_months', 6)),
             'due_soon_days' => max(0, $settings->integer('due_soon_days', 30)),
         ]]);
