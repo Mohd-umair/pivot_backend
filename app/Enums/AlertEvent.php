@@ -15,6 +15,7 @@ enum AlertEvent: string
     case RefresherOverdue = 'refresher_overdue';
     case CertificateExpiry = 'certificate_expiry';
     case IdExpiry = 'id_expiry';
+    case PpeExpiry = 'ppe_expiry';
 
     public function label(): string
     {
@@ -23,6 +24,7 @@ enum AlertEvent: string
             self::RefresherOverdue => 'Induction refresher overdue',
             self::CertificateExpiry => 'Certificates expiring or expired',
             self::IdExpiry => 'IDs expiring or expired',
+            self::PpeExpiry => 'PPE expiring or expired',
         };
     }
 
@@ -32,7 +34,7 @@ enum AlertEvent: string
         return match ($this) {
             self::RefresherDue => "Refresher due within the next {$daysBefore} days.",
             self::RefresherOverdue => 'Refresher date already passed.',
-            self::CertificateExpiry, self::IdExpiry => "Expiring within the next {$daysBefore} days, or already expired.",
+            self::CertificateExpiry, self::IdExpiry, self::PpeExpiry => "Expiring within the next {$daysBefore} days, or already expired.",
         };
     }
 
@@ -40,5 +42,11 @@ enum AlertEvent: string
     public function usesDaysBefore(): bool
     {
         return $this !== self::RefresherOverdue;
+    }
+
+    /** The section of the employee profile the digest links to (?section=), if any. */
+    public function profileSection(): ?string
+    {
+        return $this === self::PpeExpiry ? 'ppe' : null;
     }
 }
