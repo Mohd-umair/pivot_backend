@@ -19,7 +19,7 @@ use Illuminate\Validation\Validator;
  * pays for needs an amount (typed, or the reason's usual one); an item the
  * worker still holds well within its validity needs give_anyway.
  */
-final class PpeIssueRequest extends HseRecordRequest
+class PpeIssueRequest extends HseRecordRequest
 {
     /** The PPE role (ppe.issue) may give PPE without the rest of the HSE part. */
     public function authorize(): bool
@@ -71,7 +71,7 @@ final class PpeIssueRequest extends HseRecordRequest
     }
 
     /** The worker pays but no amount is known: ask for one. */
-    private function checkDeduction(Validator $validator): void
+    protected function checkDeduction(Validator $validator): void
     {
         $reasonId = $this->input('reason');
         if (! is_string($reasonId) || $this->filled('deduction_amount')) {

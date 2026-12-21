@@ -8,6 +8,7 @@ use App\Contracts\Auth\PermissionResolver;
 use App\Models\Employee;
 use App\Models\PpeIssue;
 use App\Models\PpeIssueItem;
+use App\Models\Subcontractor;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -18,7 +19,9 @@ use Illuminate\Database\Eloquent\Builder;
  * Rows are limited to issues on projects where the user holds ppe.view or
  * hse.view, and to workers the user may see (ProjectScope: employees.view).
  *
- * @phpstan-type RegisterFilters array{project_id?: int|null, item_id?: int|null, reason_id?: int|null, from?: string|null, to?: string|null, search?: string|null, deductions_only?: bool}
+ * Subcontractor workers' PPE (no employee) is listed too, on the same project rules.
+ *
+ * @phpstan-type RegisterFilters array{project_id?: int|null, item_id?: int|null, reason_id?: int|null, from?: string|null, to?: string|null, search?: string|null, deductions_only?: bool, workers?: string|null}
  */
 final readonly class PpeRegister
 {
@@ -38,6 +41,14 @@ final readonly class PpeRegister
         }
 
         return false;
+    }
+
+    /** May the user give PPE on this project (ppe.issue, or hse.edit)? */
+    public function canIssue(User $user, int $projectId): bool
+    {
+        $permissions = $this->permissions->for($user);
+
+        return $permissions->has('ppe.issue', $projectId) || $permissions->has('hse.edit', $projectId);
     }
 
     /**
@@ -76,6 +87,7 @@ final readonly class PpeRegister
                 'issue.project',
                 'issue.reason',
                 'issue.employee.position',
+                'issue.subcontractor',
                 'item',
                 'variant',
             ])
@@ -124,7 +136,15 @@ final readonly class PpeRegister
             ->join('ppe_issues', 'ppe_issues.id', '=', 'ppe_issue_items.ppe_issue_id')
             ->whereNull('ppe_issues.deleted_at')
             ->when($projectIds !== null, fn (Builder $q) => $q->whereIn('ppe_issues.project_id', $projectIds))
-            ->whereIn('ppe_issues.employee_id', $workers)
+            // Employees the user may see, and subcontractor workers (no employee).
+            ->where(fn (Builder $who) => $who
+                ->when(($filters['workers'] ?? null) !== 'subcontractors', fn (Builder $q) => $q->orWhereIn('ppe_issues.employee_id', $workers))
+                ->when(($filters['workers'] ?? null) !== 'employees', fn (Builder $q) => $q->orWhere(fn (Builder $sub) => $sub
+                    ->whereNull('ppe_issues.employee_id')
+                    ->when($like !== null, fn (Builder $s) => $s->where(fn (Builder $w) => $w
+                        ->where('ppe_issues.worker_name', 'like', $like)
+                        ->orWhere('ppe_issues.worker_id_no', 'like', $like)
+                        ->orWhereIn('ppe_issues.subcontractor_id', Subcontractor::withTrashed()->where('name', 'like', $like)->select('id')))))))
             ->when($filters['project_id'] ?? null, fn (Builder $q, int $id) => $q->where('ppe_issues.project_id', $id))
             ->when($filters['item_id'] ?? null, fn (Builder $q, int $id) => $q->where('ppe_issue_items.ppe_item_id', $id))
             ->when($filters['reason_id'] ?? null, fn (Builder $q, int $id) => $q->where('ppe_issues.ppe_reason_id', $id))

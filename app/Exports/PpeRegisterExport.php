@@ -48,9 +48,9 @@ final readonly class PpeRegisterExport implements FromGenerator, WithColumnForma
             yield [
                 $issue->project?->code,
                 $issue->project?->name,
-                $employee?->employee_no,
-                $employee?->position?->title,
-                $employee?->full_name,
+                $employee?->employee_no ?? $issue->worker_id_no,
+                $employee?->position?->title ?? ($issue->subcontractor !== null ? 'Subcontractor: '.$issue->subcontractor->name : null),
+                $employee?->full_name ?? $issue->worker_name,
                 SheetLayout::date($issue->issued_on),
                 PpeRegisterRow::description($line),
                 $line->qty,
