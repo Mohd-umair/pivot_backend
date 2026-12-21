@@ -770,7 +770,44 @@ return [
                 ],
             ],
         ],
-                'ppe.settings' => [
+
+        'ppe.issue' => [
+            'title' => 'Issue PPE',
+            'route' => '/ppe/issue',
+            'intro' => 'Give PPE to a worker and see what they already have and when it expires. Open it with PPE, then Issue PPE, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'Find a worker and check their PPE.',
+                    'steps' => [
+                        'Click in Find worker and type at least 2 letters of the name, or the employee number.',
+                        'Click the worker in the list.',
+                        'The table shows each PPE item: Valid, Due soon, Expired or Never given, when it was last given, the colour / size and Valid until.',
+                    ],
+                    'result' => 'Red and yellow badges next to the name count the expired and due-soon items.',
+                    'permission' => ['ppe.issue', 'hse.edit'],
+                ],
+                [
+                    'text' => 'Give PPE to the worker.',
+                    'steps' => [
+                        'Find the worker, then click Issue PPE on the PPE issued card below the table.',
+                        'Choose the issue type, the date and the Reason. If the worker pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
+                        'Choose each item, its Colour / size and the quantity. Click Add item for more lines.',
+                        'Click Save. If an item is still valid, tick Give anyway and click Save again only if the worker really needs a new one.',
+                    ],
+                    'result' => 'The table updates: the items you gave show Valid with their new Valid until date.',
+                    'permission' => ['ppe.issue', 'hse.edit'],
+                ],
+                [
+                    'text' => 'Change or delete a PPE record.',
+                    'steps' => [
+                        'Find the worker. Under PPE issued, click the pencil icon on the row to change it, or the bin icon to delete it.',
+                    ],
+                    'permission' => ['ppe.issue', 'hse.edit'],
+                ],
+            ],
+        ],
+
+        'ppe.settings' => [
             'title' => 'PPE items',
             'route' => '/ppe/settings',
             'intro' => 'The list of PPE that can be given to workers, with colours, sizes, ERP item codes and how long each item lasts. Open it with PPE, then PPE items, in the left menu.',
