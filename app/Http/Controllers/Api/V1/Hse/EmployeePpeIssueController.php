@@ -25,7 +25,7 @@ final class EmployeePpeIssueController extends Controller
         Gate::authorize('viewPpe', $employee);
 
         return PpeIssueResource::collection(
-            $employee->ppeIssues()->with(['project:id,public_id,code,name', 'items.item'])
+            $employee->ppeIssues()->with(['project:id,public_id,code,name', 'reason', 'items.item', 'items.variant'])
                 ->orderByDesc('issued_on')->orderByDesc('id')->get()
         );
     }
@@ -36,12 +36,12 @@ final class EmployeePpeIssueController extends Controller
         $data = $request->payload();
         $issue = $this->ppe->issue($employee, $data);
 
-        return (new PpeIssueResource($issue->load(['project', 'items.item'])))->response()->setStatusCode(201);
+        return (new PpeIssueResource($issue->load(['project', 'reason', 'items.item', 'items.variant'])))->response()->setStatusCode(201);
     }
 
     public function update(PpeIssueRequest $request, Employee $employee, PpeIssue $ppeIssue): PpeIssueResource
     {
-        return new PpeIssueResource($this->ppe->update($ppeIssue, $request->payload())->load(['project', 'items.item']));
+        return new PpeIssueResource($this->ppe->update($ppeIssue, $request->payload())->load(['project', 'reason', 'items.item', 'items.variant']));
     }
 
     public function destroy(Employee $employee, PpeIssue $ppeIssue): Response
