@@ -54,6 +54,12 @@ return [
         'permissions' => ['employees.view', 'ppe.issue', 'qr.scan'],
     ],
     [
+        'name' => 'PPE Store Keeper',
+        'description' => 'Central store: sends PPE to projects, keeps the PPE item list and sees every project\'s stock.',
+        'colour' => '#6D4C41',
+        'permissions' => ['employees.view', 'ppe.allot', 'ppe.settings'],
+    ],
+    [
         'name' => 'Nurse',
         'description' => 'Male Nurse / Medical: maintains the Medical part.',
         'colour' => '#1E8E3E',
