@@ -51,6 +51,14 @@ return [
         'max_items_per_section' => (int) env('ALERTS_MAX_ITEMS_PER_SECTION', 50),
     ],
 
+    // The site form the PPE register's Excel file copies (header block).
+    'ppe_register' => [
+        'title' => 'Site PPE Register Summary',
+        'document_no' => env('PPE_REGISTER_DOCUMENT_NO', 'PR-029-01-F02'),
+        'issue_date' => env('PPE_REGISTER_ISSUE_DATE', '28-Sep-2020'),
+        'revision' => env('PPE_REGISTER_REVISION', '3'),
+    ],
+
     // Excel import of the HR list (sheet name and layout of the source file).
     'imports' => [
         'disk' => env('IMPORTS_DISK', 'local'), // private disk: never web-accessible

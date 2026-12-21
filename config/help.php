@@ -807,6 +807,43 @@ return [
             ],
         ],
 
+        'ppe.register' => [
+            'title' => 'PPE register',
+            'route' => '/ppe/register',
+            'intro' => 'Every PPE item given to workers, newest first, like the site\'s PPE register. Open it with PPE, then PPE register, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'Find PPE given to workers.',
+                    'steps' => [
+                        'Type a worker\'s name or employee number in the "Search name or employee no" box.',
+                        'To see one project only, click the "All my projects" box in the top bar and choose the project.',
+                        'To narrow the list, choose an Item or a Reason, or pick dates in From and To.',
+                        'Tick Only deductions to see only PPE the workers pay for.',
+                        'Click Clear filters to see everything again.',
+                    ],
+                    'result' => 'The line above the table shows how many items, pieces and deductions (AED) match.',
+                    'permission' => ['ppe.view', 'hse.view'],
+                ],
+                [
+                    'text' => 'Download the register as Excel.',
+                    'steps' => [
+                        'Set the filters you want, for example your project and this month\'s dates.',
+                        'Click Download Excel at the top right.',
+                    ],
+                    'result' => 'You get the Site PPE Register Summary (PR-029-01-F02) with the rows that match your filters.',
+                    'permission' => ['ppe.view', 'hse.view'],
+                ],
+                [
+                    'text' => 'Open a worker\'s PPE.',
+                    'steps' => [
+                        'Click the worker\'s name in the list.',
+                    ],
+                    'result' => 'Their profile opens at the PPE section, where you can see and give PPE.',
+                    'permission' => ['ppe.view', 'hse.view'],
+                ],
+            ],
+        ],
+
         'ppe.settings' => [
             'title' => 'PPE items',
             'route' => '/ppe/settings',

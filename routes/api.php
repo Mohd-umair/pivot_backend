@@ -45,6 +45,7 @@ use App\Http\Controllers\Api\V1\Ppe\PpeImportController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemVariantController;
 use App\Http\Controllers\Api\V1\Ppe\PpeReasonController;
+use App\Http\Controllers\Api\V1\Ppe\PpeRegisterController;
 
 use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\ProjectController;
@@ -218,6 +219,14 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::post('imports/{importBatch}/confirm', [ImportController::class, 'confirm'])->name('imports.confirm');
             Route::get('imports/{importBatch}/errors', [ImportController::class, 'errors'])->name('imports.errors');
         });
+
+        /*
+        | PPE register: every item given, on projects where the user holds
+        | ppe.view or hse.view (checked by PpeRegisterRequest). The Excel file
+        | follows the site form PR-029-01-F02 and is logged like other exports.
+        */
+        Route::get('ppe/register', [PpeRegisterController::class, 'index'])->name('ppe.register.index');
+        Route::get('ppe/register.xlsx', [PpeRegisterController::class, 'export'])->middleware('throttle:exports')->name('ppe.register.export');
 
         /*
         | PPE settings: items and their variants (colour, size, labour/staff, ERP code).
