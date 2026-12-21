@@ -47,6 +47,7 @@ use App\Http\Controllers\Api\V1\Ppe\PpeItemController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemVariantController;
 use App\Http\Controllers\Api\V1\Ppe\PpeReasonController;
 use App\Http\Controllers\Api\V1\Ppe\PpeRegisterController;
+use App\Http\Controllers\Api\V1\Ppe\SubcontractorPpeIssueController;
 
 use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\ProjectController;
@@ -234,6 +235,16 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         | (allotted - given). Reading: ppe.view or hse.view on the project
         | (PpeAllotmentListRequest). Writing: ppe.allot, company-wide only.
         */
+        /*
+        | PPE for subcontractor workers (company + worker name / ID, no employee).
+        | Reading: ppe.view or hse.view; writing: ppe.issue or hse.edit, on the project.
+        */
+        Route::get('ppe/subcontractor-issues', [SubcontractorPpeIssueController::class, 'index'])->name('ppe.subcontractor-issues.index');
+        Route::get('ppe/subcontractors', [SubcontractorPpeIssueController::class, 'companies'])->name('ppe.subcontractors.index');
+        Route::post('ppe/subcontractor-issues', [SubcontractorPpeIssueController::class, 'store'])->name('ppe.subcontractor-issues.store');
+        Route::patch('ppe/subcontractor-issues/{ppeIssue}', [SubcontractorPpeIssueController::class, 'update'])->name('ppe.subcontractor-issues.update');
+        Route::delete('ppe/subcontractor-issues/{ppeIssue}', [SubcontractorPpeIssueController::class, 'destroy'])->name('ppe.subcontractor-issues.destroy');
+
         Route::get('ppe/allotments', [PpeAllotmentController::class, 'index'])->name('ppe.allotments.index');
         Route::get('ppe/stock', [PpeAllotmentController::class, 'stock'])->name('ppe.stock');
         Route::middleware('can:ppe.allot')->group(function (): void {

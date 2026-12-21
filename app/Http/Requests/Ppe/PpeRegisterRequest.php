@@ -47,6 +47,7 @@ final class PpeRegisterRequest extends FormRequest
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'search' => ['nullable', 'string', 'max:100'],
             'deductions_only' => ['nullable', 'boolean'],
+            'workers' => ['nullable', 'string', 'in:employees,subcontractors'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:5', 'max:100'],
         ];
@@ -68,6 +69,7 @@ final class PpeRegisterRequest extends FormRequest
             'to' => is_string($to) ? $to : null,
             'search' => is_string($search) ? $search : null,
             'deductions_only' => $this->boolean('deductions_only'),
+            'workers' => is_string($this->validated('workers')) ? (string) $this->validated('workers') : null,
         ];
     }
 
