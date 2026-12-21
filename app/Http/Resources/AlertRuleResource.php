@@ -28,6 +28,7 @@ final class AlertRuleResource extends JsonResource
             'event_label' => $rule->event->label(),
             'days_before' => $rule->days_before,
             'channel' => $rule->channel->value,
+            'channel_label' => $rule->channel->label(),
             'recipients' => array_values(array_filter(array_map(function (int $id) use ($roles): ?array {
                 $role = $roles->get($id);
 
