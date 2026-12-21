@@ -376,11 +376,13 @@ return [
                     'text' => 'Give PPE to the worker.',
                     'steps' => [
                         'Open the PPE section and click Issue PPE.',
-                        'Choose the issue type and the date.',
-                        'Choose each item, the quantity and the size. Click Add item for more lines.',
-                        'Click Save. To change a record, click the pencil icon on its row.',
+                        'Choose the issue type, the date and the Reason (for example First issue or Damaged).',
+                        'If the worker pays for it, a Deduction amount (AED) box appears: type the amount, or leave it empty to use the usual amount shown.',
+                        'Choose each item, its Colour / size (or type the Size) and the quantity. Click Add item for more lines.',
+                        'Click Save. If an item is still valid, a message says until when: tick Give anyway and click Save again only if the worker really needs a new one.',
+                        'To change a record, click the pencil icon on its row.',
                     ],
-                    'result' => 'The PPE appears in the list.',
+                    'result' => 'The PPE appears in the list with its reason, and what the worker pays if anything.',
                     'permission' => ['ppe.issue', 'hse.edit'],
                 ],
                 [
