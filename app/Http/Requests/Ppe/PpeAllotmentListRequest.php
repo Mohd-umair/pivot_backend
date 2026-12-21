@@ -36,7 +36,7 @@ final class PpeAllotmentListRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'project' => [$this->routeIs('ppe.stock') ? 'required' : 'nullable', 'string', 'ulid'],
+            'project' => [$this->routeIs('api.v1.ppe.stock') ? 'required' : 'nullable', 'string', 'ulid'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:5', 'max:100'],
         ];
