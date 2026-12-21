@@ -1018,7 +1018,7 @@ return [
         'admin.settings' => [
             'title' => 'Settings',
             'route' => '/admin/settings',
-            'intro' => 'Compliance limits and the daily alert emails. Open it with Admin, then Settings, in the left menu.',
+            'intro' => 'Compliance limits and the daily alerts (email or in the app). Open it with Admin, then Settings, in the left menu.',
             'actions' => [
                 [
                     'text' => 'Change the compliance limits.',
@@ -1030,14 +1030,15 @@ return [
                     'permission' => 'settings.manage',
                 ],
                 [
-                    'text' => 'Set up alert emails.',
+                    'text' => 'Set up alerts (email or in the app).',
                     'steps' => [
                         'Under Alert rules, click New rule.',
-                        'Choose the alert (for example PPE expiring or expired), how many days ahead to look, and which roles receive it. Click Add rule.',
-                        'Click Preview today to see who would get an email today.',
+                        'Choose the alert (for example PPE expiring or expired), how many days ahead to look, and which roles receive it.',
+                        'Under Channel, choose Email or In the app. For both, add one rule of each. Click Add rule.',
+                        'Click Preview today to see who would get an alert today.',
                         'Use the three dots on a rule to edit or delete it.',
                     ],
-                    'result' => 'Emails go out every morning at 07:00.',
+                    'result' => 'Alerts go out every morning at 07:00.',
                     'permission' => 'settings.manage',
                 ],
             ],
