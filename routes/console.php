@@ -22,3 +22,4 @@ Schedule::command('alerts:daily')
 // Housekeeping: failed jobs older than 30 days, expired API tokens.
 Schedule::command('queue:prune-failed', ['--hours' => 720])->dailyAt('03:30')->timezone($timezone);
 Schedule::command('sanctum:prune-expired', ['--hours' => 24])->dailyAt('03:40')->timezone($timezone);
+Schedule::command('notifications:prune')->dailyAt('03:50')->timezone($timezone);
