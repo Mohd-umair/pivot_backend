@@ -38,7 +38,7 @@ it('lists the user\'s own alerts, newest first, with the unread count', function
         ->and($response->json('meta.unread_count'))->toBe(2)
         ->and($response->json('data.0.type'))->toBe('alert_digest')
         ->and($response->json('data.0.read_at'))->toBeNull()
-        ->and($response->json('data.0.data.sections.0.items.0.path'))->toBe('/employees/01ABC?section=ppe');
+        ->and($response->json('data.0.content.sections.0.items.0.path'))->toBe('/employees/01ABC?section=ppe');
 
     $this->getJson('/api/v1/me/notifications/unread-count')->assertOk()->assertJsonPath('data.unread_count', 2);
 });
