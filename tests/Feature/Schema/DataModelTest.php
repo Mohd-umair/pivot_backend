@@ -34,7 +34,7 @@ it('seeds the starting lookups, nationalities and alert rules idempotently', fun
         ->and(CertificateType::query()->whereNull('validity_months')->count())->toBe(21)
         ->and(Nationality::query()->count())->toBe(249)
         ->and(Nationality::query()->where('iso2', 'AE')->value('name'))->toBe('United Arab Emirates')
-        ->and(AlertRule::query()->count())->toBe(5); // one per AlertEvent, PPE expiry included
+        ->and(AlertRule::query()->count())->toBe(10); // one per AlertEvent and AlertChannel (email, in the app)
 });
 
 it('encrypts identity numbers at rest and finds them by blind index in any format', function () {

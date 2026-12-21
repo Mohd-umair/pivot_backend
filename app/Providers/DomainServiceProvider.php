@@ -22,6 +22,7 @@ use App\Policies\EmployeePolicy;
 use App\Policies\ImportBatchPolicy;
 use App\Policies\UserPolicy;
 use App\Services\Alerts\DigestChannels;
+use App\Services\Alerts\InAppDigestChannel;
 use App\Services\Alerts\MailDigestChannel;
 use App\Services\Audit\DatabaseSensitiveAccessLogger;
 use App\Services\Auth\CachedPermissionResolver;
@@ -78,7 +79,7 @@ final class DomainServiceProvider extends ServiceProvider
 
         // Alert delivery channels. A new channel (WhatsApp, SMS, Teams) is one more
         // DigestChannel implementation tagged here, plus its AlertChannel case.
-        $this->app->tag([MailDigestChannel::class], DigestChannel::class);
+        $this->app->tag([MailDigestChannel::class, InAppDigestChannel::class], DigestChannel::class);
         $this->app->singleton(DigestChannels::class, static fn (Application $app): DigestChannels => new DigestChannels($app->tagged(DigestChannel::class)));
 
         $this->app->scoped(LoginService::class, static fn (Application $app): LoginService => new LoginService(

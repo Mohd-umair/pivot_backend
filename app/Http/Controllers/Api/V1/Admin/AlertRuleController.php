@@ -33,7 +33,7 @@ final class AlertRuleController extends Controller
             'events' => array_map(fn (AlertEvent $e): array => [
                 'value' => $e->value, 'label' => $e->label(), 'uses_days_before' => $e->usesDaysBefore(),
             ], AlertEvent::cases()),
-            'channels' => array_map(fn (AlertChannel $c): array => ['value' => $c->value, 'label' => ucfirst($c->value)], AlertChannel::cases()),
+            'channels' => array_map(fn (AlertChannel $c): array => ['value' => $c->value, 'label' => $c->label()], AlertChannel::cases()),
             'roles' => Role::query()->orderBy('name')->get()->map(fn (Role $r): array => [
                 'id' => $r->public_id, 'name' => $r->name, 'colour' => $r->colour, 'is_active' => $r->is_active,
             ])->values(),
@@ -75,6 +75,7 @@ final class AlertRuleController extends Controller
         return response()->json(['data' => array_map(fn (array $p): array => [
             'recipient' => ['id' => $p['user']->public_id, 'name' => $p['user']->name, 'email' => $p['user']->email],
             'channel' => $p['channel']->value,
+            'channel_label' => $p['channel']->label(),
             'scope' => $p['digest']->scope,
             'counts' => $p['digest']->counts(),
             'total' => $p['digest']->total(),

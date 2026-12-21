@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Enums\AlertChannel;
 use App\Enums\AlertEvent;
 use App\Models\AlertRule;
 use App\Models\Company;
@@ -13,9 +14,10 @@ use Illuminate\Database\Seeder;
 /**
  * Default alert rules from the Build Plan (Phase 6 sends them): refresher,
  * certificate and ID expiry, 30 days ahead, to the HSE roles; PPE expiry to
- * the PPE roles and the site HSE admin. Recipients are stored as role ids;
- * the role NAMES below are seed data only, never code logic. Created once
- * per event (re-running adds only missing ones); admins edit them in the UI.
+ * the PPE roles and the site HSE admin, each by email and in the app (bell).
+ * Recipients are stored as role ids; the role NAMES below are seed data only,
+ * never code logic. Created once per event and channel (re-running adds only
+ * missing ones); admins edit them in the UI.
  */
 class AlertRuleSeeder extends Seeder
 {
@@ -38,15 +40,16 @@ class AlertRuleSeeder extends Seeder
                 ->whereIn('name', $event === AlertEvent::PpeExpiry ? self::PPE_RECIPIENT_ROLES : self::RECIPIENT_ROLES)
                 ->orderBy('id')->pluck('id')->values()->all();
 
-            AlertRule::withTrashed()->firstOrCreate(
-                ['company_id' => $companyId, 'event' => $event->value],
-                [
-                    'days_before' => $event === AlertEvent::RefresherOverdue ? 0 : $dueSoonDays,
-                    'channel' => 'mail',
-                    'recipient_role_ids' => $recipients,
-                    'is_active' => true,
-                ],
-            );
+            foreach (AlertChannel::cases() as $channel) {
+                AlertRule::withTrashed()->firstOrCreate(
+                    ['company_id' => $companyId, 'event' => $event->value, 'channel' => $channel->value],
+                    [
+                        'days_before' => $event === AlertEvent::RefresherOverdue ? 0 : $dueSoonDays,
+                        'recipient_role_ids' => $recipients,
+                        'is_active' => true,
+                    ],
+                );
+            }
         }
     }
 }
