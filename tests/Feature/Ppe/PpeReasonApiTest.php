@@ -30,7 +30,7 @@ it('adds a reason at the end and changes its deduction', function () {
     $id = $this->actingAs($this->admin)
         ->postJson('/api/v1/ppe/reasons', ['name' => 'Lost on site', 'deducts' => true, 'deduction_amount' => 50])
         ->assertCreated()
-        ->assertJsonPath('data.deduction_amount', 50.0)
+        ->assertJsonPath('data.deduction_amount', 50) // JSON sends 50.0 as 50
         ->json('data.id');
 
     $reason = PpeReason::query()->where('public_id', $id)->firstOrFail();
