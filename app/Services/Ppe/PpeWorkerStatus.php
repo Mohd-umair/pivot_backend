@@ -9,6 +9,7 @@ use App\Models\Employee;
 use App\Models\PpeIssueItem;
 use App\Models\PpeItem;
 use App\Services\Compliance\ComplianceWindow;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
@@ -60,6 +61,50 @@ final readonly class PpeWorkerStatus
                 'times_given' => $given->count(),
             ];
         })->all());
+    }
+
+    /**
+     * Of these items, the ones the worker still holds beyond the due-soon
+     * window on $issuedOn: giving them again is early (a warning, not a ban).
+     *
+     * @param  list<int>  $itemIds
+     * @return array<int, PpeIssueItem> item id => latest line
+     */
+    public function stillValid(Employee $employee, array $itemIds, string $issuedOn): array
+    {
+        $limit = CarbonImmutable::parse($issuedOn)->addDays($this->window->dueSoonDays() + 1)->toDateString();
+        $held = [];
+        foreach ($this->latestLines($employee, $itemIds) as $itemId => $line) {
+            if ($line->expires_on !== null && $line->expires_on->toDateString() >= $limit) {
+                $held[$itemId] = $line;
+            }
+        }
+
+        return $held;
+    }
+
+    /**
+     * Newest line (not returned, issue not deleted) per item.
+     *
+     * @param  list<int>|null  $itemIds  null = every item
+     * @return array<int, PpeIssueItem>
+     */
+    private function latestLines(Employee $employee, ?array $itemIds): array
+    {
+        return PpeIssueItem::query()
+            ->select('ppe_issue_items.*')
+            ->join('ppe_issues', 'ppe_issues.id', '=', 'ppe_issue_items.ppe_issue_id')
+            ->where('ppe_issues.employee_id', $employee->id)
+            ->whereNull('ppe_issues.deleted_at')
+            ->whereNull('ppe_issue_items.returned_on')
+            ->when($itemIds !== null, fn ($q) => $q->whereIn('ppe_issue_items.ppe_item_id', $itemIds))
+            ->with('issue')
+            ->orderByDesc('ppe_issues.issued_on')
+            ->orderByDesc('ppe_issues.id')
+            ->get()
+            ->unique('ppe_item_id')
+            ->keyBy('ppe_item_id')
+            ->all();
     }
 
     private function status(?PpeIssueItem $last): ComplianceStatus

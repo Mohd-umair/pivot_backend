@@ -26,6 +26,7 @@ function giveStatusPpe(string $date, array $items): void
 {
     test()->actingAs(test()->officer)->postJson('/api/v1/employees/'.test()->worker->public_id.'/ppe-issues', [
         'issue_type' => 'new',
+        'reason' => ppeReasonId(),
         'issued_on' => $date,
         'items' => array_map(fn (PpeItem $i) => ['item' => $i->public_id, 'qty' => 1], $items),
     ])->assertCreated();
