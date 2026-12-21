@@ -10,6 +10,7 @@ use App\Enums\IdentityDocumentType;
 use App\Models\EmployeeCertificate;
 use App\Models\EmployeeCompliance;
 use App\Models\EmployeeIdentityDocument;
+use App\Models\PpeIssueItem;
 use App\Models\Scopes\ProjectScope;
 use App\Services\Compliance\ComplianceService;
 use Carbon\CarbonImmutable;
@@ -25,6 +26,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  *  - refresher_overdue:  next refresher due before today
  *  - certificate_expiry: latest certificate per type expiring by today + days_before (expired included)
  *  - id_expiry:          latest ID per type expiring by today + days_before (expired included)
+ *  - ppe_expiry:         latest PPE line per item a worker holds (not returned, item active)
+ *                        expiring by today + days_before (expired included). Subcontractor
+ *                        workers are not employees, so their PPE never shows here.
  *
  * Only active employees; ID numbers are never read (no decryption).
  *
@@ -45,6 +49,7 @@ final readonly class AlertItemFinder
                 ->where('c.next_refresher_due', '<', $from)->get(),
             AlertEvent::CertificateExpiry => $this->certificates($companyId, $until)->get(),
             AlertEvent::IdExpiry => $this->identityDocuments($companyId, $until)->get(),
+            AlertEvent::PpeExpiry => $this->ppe($companyId, $until)->get(),
         };
 
         $items = [];
@@ -112,6 +117,38 @@ final readonly class AlertItemFinder
         return $this->withEmployee($query, 'employee_identity_documents.employee_id', $companyId)
             ->selectRaw('employee_identity_documents.expiry_date AS due_on, employee_identity_documents.doc_type AS label')
             ->orderBy('employee_identity_documents.expiry_date')->orderBy('e.employee_no');
+    }
+
+    private function ppe(int $companyId, string $until): QueryBuilder
+    {
+        // Same "latest line per item" rule as the worker's PPE status: a newer
+        // issue of the item (not returned) hides the older one.
+        $query = PpeIssueItem::query()
+            ->whereNull('ppe_issue_items.returned_on')
+            ->whereNotNull('ppe_issue_items.expires_on')
+            ->where('ppe_issue_items.expires_on', '<', $until)
+            ->toBase()
+            ->join('ppe_issues as i', 'i.id', '=', 'ppe_issue_items.ppe_issue_id')
+            ->join('ppe_items as t', 't.id', '=', 'ppe_issue_items.ppe_item_id')
+            ->whereNull('i.deleted_at')
+            ->whereNull('t.deleted_at')
+            ->where('t.is_active', true)
+            ->whereNotExists(fn (QueryBuilder $q) => $q->selectRaw('1')
+                ->from('ppe_issue_items as l2')
+                ->join('ppe_issues as i2', 'i2.id', '=', 'l2.ppe_issue_id')
+                ->whereColumn('i2.employee_id', 'i.employee_id')
+                ->whereColumn('l2.ppe_item_id', 'ppe_issue_items.ppe_item_id')
+                ->whereNull('i2.deleted_at')
+                ->whereNull('l2.deleted_at')
+                ->whereNull('l2.returned_on')
+                ->where(fn (QueryBuilder $w) => $w
+                    ->whereColumn('i2.issued_on', '>', 'i.issued_on')
+                    ->orWhere(fn (QueryBuilder $s) => $s->whereColumn('i2.issued_on', '=', 'i.issued_on')->whereColumn('i2.id', '>', 'i.id'))
+                    ->orWhere(fn (QueryBuilder $s) => $s->whereColumn('i2.id', '=', 'i.id')->whereColumn('l2.id', '>', 'ppe_issue_items.id'))));
+
+        return $this->withEmployee($query, 'i.employee_id', $companyId)
+            ->selectRaw('ppe_issue_items.expires_on AS due_on, t.name AS label')
+            ->orderBy('ppe_issue_items.expires_on')->orderBy('e.employee_no')->orderBy('t.name');
     }
 
     private function withEmployee(QueryBuilder $query, string $employeeColumn, int $companyId): QueryBuilder

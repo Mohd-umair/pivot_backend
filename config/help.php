@@ -1033,7 +1033,7 @@ return [
                     'text' => 'Set up alert emails.',
                     'steps' => [
                         'Under Alert rules, click New rule.',
-                        'Choose the alert, how many days ahead to look, and which roles receive it. Click Add rule.',
+                        'Choose the alert (for example PPE expiring or expired), how many days ahead to look, and which roles receive it. Click Add rule.',
                         'Click Preview today to see who would get an email today.',
                         'Use the three dots on a rule to edit or delete it.',
                     ],

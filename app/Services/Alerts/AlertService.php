@@ -192,6 +192,7 @@ final class AlertService
                 continue;
             }
 
+            $section = $event->profileSection();
             $sections[] = [
                 'event' => $event->value,
                 'title' => $event->label(),
@@ -206,7 +207,7 @@ final class AlertService
                     'due_on' => $i['due_on'],
                     'overdue' => $i['overdue'],
                     'status' => $i['overdue'] ? ($event->usesDaysBefore() && $event !== AlertEvent::RefresherDue ? 'Expired' : 'Overdue') : 'Due soon',
-                    'url' => "{$appUrl}/employees/{$i['public_id']}",
+                    'url' => "{$appUrl}/employees/{$i['public_id']}".($section === null ? '' : "?section={$section}"),
                 ], array_slice($items, 0, $limit)),
             ];
         }
