@@ -844,6 +844,42 @@ return [
             ],
         ],
 
+        'ppe.allotments' => [
+            'title' => 'Project stock',
+            'route' => '/ppe/allotments',
+            'intro' => 'PPE the central store sent to each project, and what is left after giving it to workers. Open it with PPE, then Project stock, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'See how much PPE a project has left.',
+                    'steps' => [
+                        'Click the "All my projects" box in the top bar and choose the project.',
+                        'The Stock table shows each item and colour / size: Sent (from the store), Given (to workers) and Left.',
+                    ],
+                    'result' => 'A red number under Left means more was given than the store sent: check for a missing delivery.',
+                    'permission' => ['ppe.view', 'hse.view'],
+                ],
+                [
+                    'text' => 'Record PPE sent to a project.',
+                    'steps' => [
+                        'Click New allotment at the top right.',
+                        'Choose the Project and the Date, and type the delivery note number in Reference.',
+                        'Choose each Item, its Colour / size and the Quantity. Click Add item for more lines.',
+                        'Click Save.',
+                    ],
+                    'result' => 'The allotment appears in the Allotments list and the project\'s stock goes up.',
+                    'permission' => 'ppe.allot',
+                ],
+                [
+                    'text' => 'Change or delete an allotment.',
+                    'steps' => [
+                        'In the Allotments list, click the pencil icon on the row to change it, or the bin icon to delete it.',
+                    ],
+                    'result' => 'The project\'s stock is worked out again.',
+                    'permission' => 'ppe.allot',
+                ],
+            ],
+        ],
+
         'ppe.settings' => [
             'title' => 'PPE items',
             'route' => '/ppe/settings',

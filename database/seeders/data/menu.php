@@ -31,6 +31,7 @@ return [
     ['type' => 'section', 'label' => 'PPE', 'children' => [
         ['type' => 'link', 'label' => 'Issue PPE', 'icon' => 'assignment_ind', 'route' => '/ppe/issue', 'permission' => 'ppe.issue'],
         ['type' => 'link', 'label' => 'PPE register', 'icon' => 'menu_book', 'route' => '/ppe/register', 'permission' => 'ppe.view'],
+        ['type' => 'link', 'label' => 'Project stock', 'icon' => 'local_shipping', 'route' => '/ppe/allotments', 'permission' => 'ppe.view'],
         ['type' => 'link', 'label' => 'PPE items', 'icon' => 'inventory_2', 'route' => '/ppe/settings', 'permission' => 'ppe.settings'],
         ['type' => 'link', 'label' => 'PPE reasons', 'icon' => 'rule', 'route' => '/ppe/reasons', 'permission' => 'ppe.settings'],
     ]],
