@@ -13,6 +13,7 @@ use App\Models\PpeItem;
 use App\Models\ViolationType;
 use Illuminate\Database\Seeder;
 use App\Models\PpeItemVariant;
+use App\Models\PpeReason;
 
 /**
  * Starting lookup values. Idempotent: only adds values that do not exist yet
@@ -42,7 +43,9 @@ class LookupSeeder extends Seeder
         }
         foreach ($data['ppe_items'] as $name) {
             PpeItem::withTrashed()->firstOrCreate(['name' => $name]);
-                    /** @var array<string, array{0: int|null, 1: string, 2: list<array{0: string|null, 1: string|null, 2: string|null, 3: string|null}>}> $catalog */
+        }
+
+        /** @var array<string, array{0: int|null, 1: string, 2: list<array{0: string|null, 1: string|null, 2: string|null, 3: string|null}>}> $catalog */
         $catalog = require __DIR__.'/data/ppe_catalog.php';
         $order = 0;
         foreach ($catalog as $name => [$validityDays, $unit, $variants]) {
@@ -61,6 +64,14 @@ class LookupSeeder extends Seeder
                 );
             }
         }
+
+        /** @var list<array{name: string, deducts: bool}> $reasons */
+        $reasons = require __DIR__.'/data/ppe_reasons.php';
+        foreach ($reasons as $i => $reason) {
+            PpeReason::withTrashed()->firstOrCreate(
+                ['name' => $reason['name']],
+                ['deducts' => $reason['deducts'], 'sort_order' => ($i + 1) * 10],
+            );
         }
 
         /** @var array<string, string> $countries */
