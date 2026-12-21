@@ -40,6 +40,7 @@ use App\Http\Controllers\Api\V1\Medical\MedicalOptionsController;
 use App\Http\Controllers\Api\V1\Medical\MedicalSummaryController;
 use App\Http\Controllers\Api\V1\Medical\MedicalWorklistController;
 
+use App\Http\Controllers\Api\V1\Ppe\EmployeePpeStatusController;
 use App\Http\Controllers\Api\V1\Ppe\PpeImportController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemVariantController;
@@ -131,6 +132,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                     Route::delete("employees/{employee}/{$path}/{{$param}}", [$controller, 'destroy'])->name("employees.{$path}.destroy");
                 }
                 Route::get('employees/{employee}/incidents', [IncidentController::class, 'forEmployee'])->name('employees.incidents.index');
+
+                // Each PPE item's status for this worker (ppe.view or hse.view, checked per employee).
+                Route::get('employees/{employee}/ppe-status', EmployeePpeStatusController::class)->name('employees.ppe-status');
 
                 // Fitness results only (medical.summary or medical.view, checked per employee).
                 Route::get('employees/{employee}/medical-summary', MedicalSummaryController::class)->name('employees.medical-summary');
