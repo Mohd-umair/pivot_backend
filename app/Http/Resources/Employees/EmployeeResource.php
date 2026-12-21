@@ -51,6 +51,8 @@ final class EmployeeResource extends JsonResource
                 'view_sensitive' => $user?->can('viewSensitive', $e) ?? false,
                 'hse_view' => $user?->can('viewHse', $e) ?? false,
                 'hse_edit' => $user?->can('editHse', $e) ?? false,
+                'ppe_view' => $user?->can('viewPpe', $e) ?? false,
+                'ppe_issue' => $user?->can('issuePpe', $e) ?? false,
                 'qr_manage' => $user?->can('manageQr', $e) ?? false,
                 'medical_view' => $user?->can('viewMedical', $e) ?? false,
                 'medical_edit' => $user?->can('editMedical', $e) ?? false,
