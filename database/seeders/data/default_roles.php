@@ -48,6 +48,12 @@ return [
         'permissions' => ['employees.view', 'sensitive.view', 'hse.edit', 'medical.summary', 'qr.manage', 'qr.scan', 'reports.export'],
     ],
     [
+        'name' => 'PPE Officer',
+        'description' => 'Site storekeeper: gives PPE to workers and sees their PPE history.',
+        'colour' => '#00897B',
+        'permissions' => ['employees.view', 'ppe.issue', 'qr.scan'],
+    ],
+    [
         'name' => 'Nurse',
         'description' => 'Male Nurse / Medical: maintains the Medical part.',
         'colour' => '#1E8E3E',

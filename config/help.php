@@ -347,22 +347,41 @@ return [
                     'permission' => 'sensitive.view',
                 ],
                 [
-                    'text' => 'See induction, training, certificates, PPE, violations and incidents.',
+                    'text' => 'See induction, training, certificates, violations and incidents.',
                     'steps' => [
                         'Scroll down to the Induction & training section and click its title to open it.',
-                        'Each part (inductions, certificates, PPE, violations, incidents) lists what has been recorded.',
+                        'Each part (inductions, certificates, violations, incidents) lists what has been recorded.',
                     ],
                     'permission' => 'hse.view',
                 ],
                 [
-                    'text' => 'Record induction, certificates, PPE or a violation.',
+                    'text' => 'Record induction, certificates or a violation.',
                     'steps' => [
                         'Open the Induction & training section.',
-                        'Click the button of the part you want: Record induction, Add certificate, Issue PPE or Record violation.',
+                        'Click the button of the part you want: Record induction, Add certificate or Record violation.',
                         'Fill in the box that opens and click Save.',
                         'To change a record, click the pencil icon on its row.',
                     ],
                     'permission' => 'hse.edit',
+                ],
+                [
+                    'text' => 'See the PPE given to the worker.',
+                    'steps' => [
+                        'Scroll down to the PPE section and click its title to open it.',
+                        'Each row shows the date, whether it was new or transferred, the project and the items with their sizes.',
+                    ],
+                    'permission' => ['ppe.view', 'hse.view'],
+                ],
+                [
+                    'text' => 'Give PPE to the worker.',
+                    'steps' => [
+                        'Open the PPE section and click Issue PPE.',
+                        'Choose the issue type and the date.',
+                        'Choose each item, the quantity and the size. Click Add item for more lines.',
+                        'Click Save. To change a record, click the pencil icon on its row.',
+                    ],
+                    'result' => 'The PPE appears in the list.',
+                    'permission' => ['ppe.issue', 'hse.edit'],
                 ],
                 [
                     'text' => 'Issue, replace or print the helmet QR tag.',

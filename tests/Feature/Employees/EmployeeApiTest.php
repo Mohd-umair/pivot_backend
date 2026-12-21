@@ -144,7 +144,8 @@ it('shows the profile with abilities for the signed-in user', function () {
         ->assertOk()
         ->assertJsonPath('data.id', $employee->public_id)
         ->assertJsonPath('data.project.code', 'P172C')
-        ->assertJsonPath('data.abilities', ['update' => false, 'delete' => false, 'view_sensitive' => false, 'hse_edit' => false, 'qr_manage' => false,
+        ->assertJsonPath('data.abilities', ['update' => false, 'delete' => false, 'view_sensitive' => false, 'hse_view' => false, 'hse_edit' => false,
+            'ppe_view' => false, 'ppe_issue' => false, 'qr_manage' => false,
             'medical_view' => false, 'medical_edit' => false, 'medical_summary' => false,
         ]);
 });

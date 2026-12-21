@@ -15,14 +15,14 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
-/** PPE issued to one worker, newest first. */
+/** PPE issued to one worker, newest first. Needs ppe.view / ppe.issue, or hse.view / hse.edit. */
 final class EmployeePpeIssueController extends Controller
 {
     public function __construct(private readonly PpeIssueService $ppe) {}
 
     public function index(Employee $employee): AnonymousResourceCollection
     {
-        Gate::authorize('viewHse', $employee);
+        Gate::authorize('viewPpe', $employee);
 
         return PpeIssueResource::collection(
             $employee->ppeIssues()->with(['project:id,public_id,code,name', 'items.item'])
@@ -46,7 +46,7 @@ final class EmployeePpeIssueController extends Controller
 
     public function destroy(Employee $employee, PpeIssue $ppeIssue): Response
     {
-        Gate::authorize('editHse', $employee);
+        Gate::authorize('issuePpe', $employee);
         $this->ppe->delete($ppeIssue);
 
         return response()->noContent();

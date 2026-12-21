@@ -175,3 +175,34 @@ it('hides HSE records without hse.view', function (string $kind) {
         ->getJson(hseUrl($this->worker, $kind))
         ->assertForbidden();
 })->with(['certificates', 'ppe-issues', 'violations', 'incidents']);
+
+/* ---------- PPE role (ppe.view / ppe.issue without the HSE part) ---------- */
+
+it('lets the PPE role see and give PPE on its own project only', function () {
+    $helmet = PpeItem::query()->firstOrFail();
+    $officer = userWith(['employees.view', 'ppe.issue'], $this->p1);
+    $payload = ['issue_type' => 'new', 'issued_on' => '2026-12-10', 'items' => [['item' => $helmet->public_id, 'qty' => 1]]];
+
+    $this->actingAs($officer)->postJson(hseUrl($this->worker, 'ppe-issues'), $payload)->assertCreated();
+    $this->getJson(hseUrl($this->worker, 'ppe-issues'))->assertOk()->assertJsonCount(1, 'data');
+    $this->getJson("/api/v1/employees/{$this->worker->public_id}")
+        ->assertJsonPath('data.abilities.ppe_view', true)
+        ->assertJsonPath('data.abilities.ppe_issue', true)
+        ->assertJsonPath('data.abilities.hse_view', false);
+
+    // The rest of the HSE part stays closed.
+    $this->getJson(hseUrl($this->worker, 'certificates'))->assertForbidden();
+
+    $p2 = Project::factory()->create(['company_id' => pivotCompany()->id]);
+    $elsewhere = userWith(['employees.view', 'ppe.issue'], $p2);
+    // Another project's worker is hidden (404) or refused (403).
+    expect($this->actingAs($elsewhere)->postJson(hseUrl($this->worker, 'ppe-issues'), $payload)->status())->toBeIn([403, 404]);
+});
+
+it('lets ppe.view read but not give PPE', function () {
+    $viewer = userWith(['employees.view', 'ppe.view'], $this->p1);
+
+    $this->actingAs($viewer)->getJson(hseUrl($this->worker, 'ppe-issues'))->assertOk();
+    $this->postJson(hseUrl($this->worker, 'ppe-issues'), ['issue_type' => 'new', 'issued_on' => '2026-12-10', 'items' => []])
+        ->assertForbidden();
+});

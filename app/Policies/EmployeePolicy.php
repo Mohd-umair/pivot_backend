@@ -54,6 +54,20 @@ final readonly class EmployeePolicy
         return $this->holds($user, 'hse.edit', $employee->current_project_id);
     }
 
+    /** PPE given to the worker: the PPE role (ppe.view) or anyone who sees the HSE part. */
+    public function viewPpe(User $user, Employee $employee): bool
+    {
+        return $this->holds($user, 'ppe.view', $employee->current_project_id)
+            || $this->viewHse($user, $employee);
+    }
+
+    /** Give PPE to the worker: the PPE role (ppe.issue) or anyone who edits the HSE part. */
+    public function issuePpe(User $user, Employee $employee): bool
+    {
+        return $this->holds($user, 'ppe.issue', $employee->current_project_id)
+            || $this->editHse($user, $employee);
+    }
+
     /** May record HSE data (an induction session, an incident) on this project. */
     public function recordHseOn(User $user, Project $project): bool
     {

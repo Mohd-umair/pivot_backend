@@ -5,12 +5,21 @@ declare(strict_types=1);
 namespace App\Http\Requests\Hse;
 
 use App\Enums\PpeIssueType;
+use App\Models\Employee;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /** PPE handed to one worker: issue type, date and one or more lines (item, qty, size). */
 final class PpeIssueRequest extends HseRecordRequest
 {
+    /** The PPE role (ppe.issue) may give PPE without the rest of the HSE part. */
+    public function authorize(): bool
+    {
+        $employee = $this->route('employee');
+
+        return $employee instanceof Employee && ($this->user()?->can('issuePpe', $employee) ?? false);
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
