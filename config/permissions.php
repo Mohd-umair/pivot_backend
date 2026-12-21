@@ -50,6 +50,14 @@ return [
                 'reports.export' => ['label' => 'Export reports', 'description' => 'Download employee and compliance lists as Excel.'],
             ],
         ],
+        'ppe' => [
+            'label' => 'PPE',
+            // Can be granted per project: a site storekeeper works on their own project only.
+            'permissions' => [
+                'ppe.view' => ['label' => 'View PPE', 'description' => 'See the PPE given to workers and when it expires.'],
+                'ppe.issue' => ['label' => 'Give PPE', 'description' => 'Record PPE given to a worker. Includes View PPE.', 'includes' => ['ppe.view']],
+            ],
+        ],
         'admin' => [
             'label' => 'Administration',
             // Admin rights act on the whole system, so a project-level grant
