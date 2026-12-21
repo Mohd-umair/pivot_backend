@@ -749,6 +749,52 @@ return [
                 ],
             ],
         ],
+                'ppe.settings' => [
+            'title' => 'PPE items',
+            'route' => '/ppe/settings',
+            'intro' => 'The list of PPE that can be given to workers, with colours, sizes, ERP item codes and how long each item lasts. Open it with PPE, then PPE items, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'Add a PPE item and set how long it lasts.',
+                    'steps' => [
+                        'Click New item at the top right.',
+                        'Type the name, choose the unit (pieces, pairs, cartons or boxes) and type the validity in days, for example 180 for six months.',
+                        'Leave validity empty for items that never expire.',
+                        'Click Save.',
+                    ],
+                    'result' => 'The item appears in the list and can be given to workers.',
+                    'permission' => 'ppe.settings',
+                ],
+                [
+                    'text' => 'Change an item\'s validity or name.',
+                    'steps' => [
+                        'Click the item in the list.',
+                        'Click Edit, change the validity or name, and click Save.',
+                    ],
+                    'result' => 'New issues use the new validity. Items already given keep the expiry date they were given with.',
+                    'permission' => 'ppe.settings',
+                ],
+                [
+                    'text' => 'Add colours, sizes and ERP item codes.',
+                    'steps' => [
+                        'Click the item in the list.',
+                        'Click Add variant.',
+                        'Fill in the colour, size and who it is for (labour, staff or engineer); leave a box empty if it does not apply.',
+                        'Type the ERP item code if the store has one, and click Save.',
+                    ],
+                    'permission' => 'ppe.settings',
+                ],
+                [
+                    'text' => 'Stop using an item or a variant.',
+                    'steps' => [
+                        'Click the item in the list.',
+                        'Turn off Active on the item or on one variant, or use the three dots and click Delete.',
+                    ],
+                    'result' => 'It is no longer offered when giving PPE. Workers\' past records still show it.',
+                    'permission' => 'ppe.settings',
+                ],
+            ],
+        ],
 
         'admin.settings' => [
             'title' => 'Settings',

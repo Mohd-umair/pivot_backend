@@ -28,6 +28,10 @@ return [
         ['type' => 'link', 'label' => 'Reports', 'icon' => 'bar_chart', 'route' => '/reports', 'permission' => 'reports.export'],
     ]],
 
+    ['type' => 'section', 'label' => 'PPE', 'children' => [
+        ['type' => 'link', 'label' => 'PPE items', 'icon' => 'inventory_2', 'route' => '/ppe/settings', 'permission' => 'ppe.settings'],
+    ]],
+
     ['type' => 'section', 'label' => 'ADMINISTRATION', 'children' => [
         ['type' => 'group', 'label' => 'Admin', 'icon' => 'admin_panel_settings', 'children' => [
             ['type' => 'link', 'label' => 'Users', 'icon' => 'group', 'route' => '/admin/users', 'permission' => 'users.manage'],

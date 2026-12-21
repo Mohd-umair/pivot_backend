@@ -63,5 +63,16 @@ return [
                 'audit.view' => ['label' => 'View audit log', 'description' => 'See who changed or viewed what.'],
             ],
         ],
+
+         'ppe_setup' => [
+            'label' => 'PPE setup',
+            // The item list is shared by every project, so only a company-wide grant counts.
+            'company_wide_only' => true,
+            'permissions' => [
+                'ppe.settings' => ['label' => 'Set up PPE', 'description' => 'Items, variants (colour, size, labour/staff), ERP item codes and validity.'],
+            ],
+        ],
+        
     ],
+           
 ];

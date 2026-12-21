@@ -11,9 +11,10 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** A PPE item that can be issued (helmet, boots, vest...). Admin-editable lookup. */
-#[Fillable(['name', 'is_active'])]
+#[Fillable(['name', 'is_active','validity_days', 'unit', 'sort_order'])]
 class PpeItem extends Model
 {
     use AuditsChanges, HasPublicId, SoftDeletes, TracksAuthor;
@@ -23,7 +24,7 @@ class PpeItem extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'validity_days' => 'integer', 'sort_order' => 'integer'];
     }
 
     /** @param Builder<PpeItem> $query */
@@ -36,4 +37,11 @@ class PpeItem extends Model
     {
         return 'lookups';
     }
+        /** @return HasMany<PpeItemVariant, $this> */
+    public function variants(): HasMany
+    {
+        return $this->hasMany(PpeItemVariant::class);
+    }
+
+    
 }

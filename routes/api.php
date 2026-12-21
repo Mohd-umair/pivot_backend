@@ -39,9 +39,14 @@ use App\Http\Controllers\Api\V1\Medical\HealthRegisterController;
 use App\Http\Controllers\Api\V1\Medical\MedicalOptionsController;
 use App\Http\Controllers\Api\V1\Medical\MedicalSummaryController;
 use App\Http\Controllers\Api\V1\Medical\MedicalWorklistController;
+
+use App\Http\Controllers\Api\V1\Ppe\PpeItemController;
+use App\Http\Controllers\Api\V1\Ppe\PpeItemVariantController;
+
 use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\ScanController;
+
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -74,12 +79,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         // In-app help: what the user can do, per page and overall (config/help.php).
         Route::get('me/help', [HelpController::class, 'index'])->name('me.help');
-        Route::get('me/help/{page}', [HelpController::class, 'show'])
-            ->where('page', '[a-z0-9.\-]{1,60}')
-            ->name('me.help.page');
-
+        Route::get('me/help/{page}', [HelpController::class, 'show'])->where('page', '[a-z0-9.\-]{1,60}')->name('me.help.page');
         Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
-
         Route::get('dashboard/summary', [DashboardController::class, 'summary'])->name('dashboard.summary');
         Route::get('dashboard/alerts', [DashboardController::class, 'alerts'])->name('dashboard.alerts');
 
@@ -211,6 +212,24 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::post('imports/{importBatch}/confirm', [ImportController::class, 'confirm'])->name('imports.confirm');
             Route::get('imports/{importBatch}/errors', [ImportController::class, 'errors'])->name('imports.errors');
         });
+
+        /*
+        | PPE settings: items and their variants (colour, size, labour/staff, ERP code).
+        | ppe.settings counts only company-wide (catalog flag).
+        */
+        Route::middleware('can:ppe.settings')->prefix('ppe')->name('ppe.')->group(function (): void {
+            Route::get('items', [PpeItemController::class, 'index'])->name('items.index');
+            Route::post('items', [PpeItemController::class, 'store'])->name('items.store');
+            Route::patch('items/{ppeItem}', [PpeItemController::class, 'update'])->name('items.update');
+            Route::delete('items/{ppeItem}', [PpeItemController::class, 'destroy'])->name('items.destroy');
+
+            Route::scopeBindings()->group(function (): void {
+                Route::post('items/{ppeItem}/variants', [PpeItemVariantController::class, 'store'])->name('items.variants.store');
+                Route::patch('items/{ppeItem}/variants/{variant}', [PpeItemVariantController::class, 'update'])->name('items.variants.update');
+                Route::delete('items/{ppeItem}/variants/{variant}', [PpeItemVariantController::class, 'destroy'])->name('items.variants.destroy');
+            });
+        });
+        
         Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::middleware('can:roles.manage')->group(function (): void {
                 Route::get('permissions', PermissionController::class)->name('permissions.index');
@@ -239,6 +258,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('alert-rules/preview', [AlertRuleController::class, 'preview'])->name('alert-rules.preview');
                 Route::apiResource('alert-rules', AlertRuleController::class)->except('show');
             });
+            
 
             // Menu Manager (Admin > Settings > Menu): edits menu_items rows.
             Route::middleware('can:menu.manage')->group(function (): void {

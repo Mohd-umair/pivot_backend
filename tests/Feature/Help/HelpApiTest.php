@@ -15,7 +15,10 @@ function helpTexts(array $data): array
 /** @return list<string> every action text of one page in config/help.php */
 function configTexts(string $page): array
 {
-    return array_column(config("help.pages.{$page}.actions"), 'text');
+    /** @var array<string, array{actions: list<array{text: string}>}> $pages */
+    $pages = config('help.pages');
+
+    return array_column($pages[$page]['actions'], 'text');
 }
 
 it('names only permissions that exist in the catalog', function () {
