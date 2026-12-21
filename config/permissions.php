@@ -78,6 +78,8 @@ return [
             'company_wide_only' => true,
             'permissions' => [
                 'ppe.settings' => ['label' => 'Set up PPE', 'description' => 'Items, variants (colour, size, labour/staff), ERP item codes and validity.'],
+                // Central store: sees every project's PPE and stock, so it includes View PPE (company-wide).
+                'ppe.allot' => ['label' => 'Send PPE to projects', 'description' => 'Record PPE the central store sends to a project and see every project\'s stock. Includes View PPE.', 'includes' => ['ppe.view']],
             ],
         ],
         

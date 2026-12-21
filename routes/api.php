@@ -41,6 +41,7 @@ use App\Http\Controllers\Api\V1\Medical\MedicalSummaryController;
 use App\Http\Controllers\Api\V1\Medical\MedicalWorklistController;
 
 use App\Http\Controllers\Api\V1\Ppe\EmployeePpeStatusController;
+use App\Http\Controllers\Api\V1\Ppe\PpeAllotmentController;
 use App\Http\Controllers\Api\V1\Ppe\PpeImportController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemVariantController;
@@ -227,6 +228,19 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         */
         Route::get('ppe/register', [PpeRegisterController::class, 'index'])->name('ppe.register.index');
         Route::get('ppe/register.xlsx', [PpeRegisterController::class, 'export'])->middleware('throttle:exports')->name('ppe.register.export');
+
+        /*
+        | PPE the central store sends to projects, and each project's stock
+        | (allotted - given). Reading: ppe.view or hse.view on the project
+        | (PpeAllotmentListRequest). Writing: ppe.allot, company-wide only.
+        */
+        Route::get('ppe/allotments', [PpeAllotmentController::class, 'index'])->name('ppe.allotments.index');
+        Route::get('ppe/stock', [PpeAllotmentController::class, 'stock'])->name('ppe.stock');
+        Route::middleware('can:ppe.allot')->group(function (): void {
+            Route::post('ppe/allotments', [PpeAllotmentController::class, 'store'])->name('ppe.allotments.store');
+            Route::patch('ppe/allotments/{ppeAllotment}', [PpeAllotmentController::class, 'update'])->name('ppe.allotments.update');
+            Route::delete('ppe/allotments/{ppeAllotment}', [PpeAllotmentController::class, 'destroy'])->name('ppe.allotments.destroy');
+        });
 
         /*
         | PPE settings: items and their variants (colour, size, labour/staff, ERP code).
