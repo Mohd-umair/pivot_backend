@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Imports;
 
 use App\Contracts\Audit\SensitiveAccessLogger;
+use App\Enums\ImportType;
 use App\Enums\SensitiveAction;
 use App\Exports\ImportErrorsExport;
 use App\Http\Controllers\Controller;
@@ -34,7 +35,7 @@ final class ImportController extends Controller
         $user = $request->user();
 
         return ImportBatchResource::collection(
-            ImportBatch::query()->with('file')->where('company_id', $user->company_id)->latest('id')->limit(20)->get()
+            ImportBatch::query()->with('file')->where('company_id', $user->company_id)->where('type', ImportType::Employees)->latest('id')->limit(20)->get()
         );
     }
 

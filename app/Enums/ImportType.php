@@ -12,4 +12,5 @@ enum ImportType: string
     use HasValues;
 
     case Employees = 'employees';
+    case PpeItems = 'ppe_items';
 }

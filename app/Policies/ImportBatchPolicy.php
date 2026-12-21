@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Contracts\Auth\PermissionResolver;
+use App\Enums\ImportType;
 use App\Models\ImportBatch;
 use App\Models\User;
 
@@ -24,7 +25,8 @@ final readonly class ImportBatchPolicy
 
     public function manage(User $user, ImportBatch $batch): bool
     {
-        if ($batch->company_id !== $user->company_id) {
+        // Other import types (PPE items) have their own routes and permission.
+        if ($batch->company_id !== $user->company_id || $batch->type !== ImportType::Employees) {
             abort(404);
         }
 

@@ -785,6 +785,19 @@ return [
                     'permission' => 'ppe.settings',
                 ],
                 [
+                    'text' => 'Import items and ERP codes from Excel.',
+                    'steps' => [
+                        'Click Import at the top right and choose the Excel (.xlsx) file.',
+                        'Check the sheet and the row that has the column names; change them if they are wrong.',
+                        'Under Match columns, choose which Excel column holds each detail. Item name is required; choose Not in file for anything the file does not have.',
+                        'If sizes and labour or staff are written inside the description (for example "SAFETY SHOE FOR LABOUR - SIZE 42"), tick Take size and For from the description.',
+                        'Read the preview: how many items and variants will be added or updated, and which rows have problems.',
+                        'Click Import to save.',
+                    ],
+                    'result' => 'Items and variants are added. A row whose ERP item code already exists updates that variant instead of adding a second one. Rows with problems are skipped.',
+                    'permission' => 'ppe.settings',
+                ],
+                [
                     'text' => 'Stop using an item or a variant.',
                     'steps' => [
                         'Click the item in the list.',
