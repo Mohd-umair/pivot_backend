@@ -919,6 +919,45 @@ return [
             ],
         ],
 
+        'ppe.monthly' => [
+            'title' => 'Monthly PPE report',
+            'route' => '/ppe/monthly',
+            'intro' => 'What PPE was given in a month and what workers or subcontractors pay for it, like the site\'s monthly issue sheet. Open it with PPE, then Monthly PPE report, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'See how much PPE was given in a month.',
+                    'steps' => [
+                        'In Month, choose the month you want (this month is shown first).',
+                        'To see one project only, click the "All my projects" box in the top bar and choose the project.',
+                        'In Workers, choose Our employees or Subcontractors to see only one group.',
+                        'The PPE given table shows each item and colour / size with the pieces given. By reason shows why it was given, and By project (when all projects are shown) shows each site.',
+                    ],
+                    'result' => 'The line at the top shows the pieces given, how many workers got PPE and the total deductions (AED). PPE a worker brought from another project is not counted.',
+                    'permission' => ['ppe.view', 'hse.view'],
+                ],
+                [
+                    'text' => 'See the deductions for the month.',
+                    'steps' => [
+                        'Choose the Month, and the project in the top bar if you want one site.',
+                        'Scroll down to the Deductions table: one row for each time PPE was given that someone pays for.',
+                        'Charged to shows Worker (taken from the salary) or the subcontractor\'s name.',
+                        'Click a worker\'s name to open their profile at the PPE section.',
+                    ],
+                    'result' => 'The Deductions heading shows how many deductions there are and their total (AED).',
+                    'permission' => ['ppe.view', 'hse.view'],
+                ],
+                [
+                    'text' => 'Download the month as Excel.',
+                    'steps' => [
+                        'Choose the Month, Workers and project you want.',
+                        'Click Download Excel at the top right.',
+                    ],
+                    'result' => 'You get one Excel file with the sheets PPE given, By reason, By project (when all projects are shown) and Deductions.',
+                    'permission' => ['ppe.view', 'hse.view'],
+                ],
+            ],
+        ],
+
         'ppe.allotments' => [
             'title' => 'Project stock',
             'route' => '/ppe/allotments',

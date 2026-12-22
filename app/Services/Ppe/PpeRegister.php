@@ -79,7 +79,7 @@ final readonly class PpeRegister
      */
     public function query(User $user, array $filters): Builder
     {
-        return $this->base($user, $filters)
+        return $this->lines($user, $filters)
             ->select('ppe_issue_items.*')
             // The deduction belongs to the issue: show it on its first line only, so totals add up.
             ->selectRaw('case when ppe_issue_items.id = (select min(f.id) from ppe_issue_items f where f.ppe_issue_id = ppe_issue_items.ppe_issue_id and f.deleted_at is null) then 1 else 0 end as first_of_issue')
@@ -104,7 +104,7 @@ final readonly class PpeRegister
      */
     public function totals(User $user, array $filters): array
     {
-        $base = $this->base($user, $filters);
+        $base = $this->lines($user, $filters);
 
         return [
             'lines' => (clone $base)->count(),
@@ -116,10 +116,13 @@ final readonly class PpeRegister
     }
 
     /**
+     * The register's lines for these filters, unsorted and without a select:
+     * the base of the list, its totals and the monthly report.
+     *
      * @param  RegisterFilters  $filters
      * @return Builder<PpeIssueItem>
      */
-    private function base(User $user, array $filters): Builder
+    public function lines(User $user, array $filters): Builder
     {
         $projectIds = $this->projectIds($user);
         $search = trim((string) ($filters['search'] ?? ''));
