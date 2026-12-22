@@ -171,11 +171,14 @@ it('understands nationality words like INDIAN and names the holder of a clashing
     fakeErp([
         erpRow('70001', ['nationality' => 'INDIAN', 'passport_no' => 'N1234567']),
         erpRow('70002', ['nationality' => 'Sri Lankan', 'passport_no' => 'N1234567']),
+        erpRow('70003', ['nationality' => 'Kingdom of Saudi Arabia']),
     ]);
+    $saudi = Nationality::query()->create(['iso2' => 'SA', 'name' => 'Saudi Arabia']);
 
     $this->artisan('erp:sync')->assertSuccessful();
 
     expect(Employee::query()->withoutGlobalScopes()->where('employee_no', '70001')->value('nationality_id'))->toBe($india->id)
+        ->and(Employee::query()->withoutGlobalScopes()->where('employee_no', '70003')->value('nationality_id'))->toBe($saudi->id)
         ->and(ErpSyncError::query()->where('employee_no', '70002')->pluck('message')->all())->toContain('This number is already registered to employee 70001.');
 });
 

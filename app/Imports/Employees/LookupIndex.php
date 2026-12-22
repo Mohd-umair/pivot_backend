@@ -33,8 +33,10 @@ final class LookupIndex
     ];
 
     /**
-     * Nationality words (the ERP gives "INDIAN", not "India") => ISO 3166-1
-     * alpha-2. Matched in any case; unknown words are reported, not guessed.
+     * Nationality words (the ERP gives "INDIAN", not "India") and other
+     * spellings of country names ("KINGDOM OF SAUDI ARABIA", "PALESTINE") =>
+     * ISO 3166-1 alpha-2. Matched in any case; unknown words are reported,
+     * not guessed.
      */
     private const array DEMONYMS = [
         'AFGHAN' => 'AF', 'ALGERIAN' => 'DZ', 'AMERICAN' => 'US', 'BAHRAINI' => 'BH', 'BANGLADESHI' => 'BD',
@@ -48,6 +50,14 @@ final class LookupIndex
         'SOUTH AFRICAN' => 'ZA', 'SRI LANKAN' => 'LK', 'SRILANKAN' => 'LK', 'SUDANESE' => 'SD', 'SYRIAN' => 'SY',
         'TANZANIAN' => 'TZ', 'THAI' => 'TH', 'TUNISIAN' => 'TN', 'TURKISH' => 'TR', 'UGANDAN' => 'UG',
         'UZBEK' => 'UZ', 'VIETNAMESE' => 'VN', 'YEMENI' => 'YE', 'ZIMBABWEAN' => 'ZW',
+        // Country names the ERP writes differently from the app's list.
+        'PALESTINE' => 'PS', 'STATE OF PALESTINE' => 'PS', 'KINGDOM OF SAUDI ARABIA' => 'SA', 'KSA' => 'SA',
+        'SAUDI ARABIA' => 'SA', 'UAE' => 'AE', 'U.A.E' => 'AE', 'U.A.E.' => 'AE', 'UNITED ARAB EMIRATES' => 'AE',
+        'USA' => 'US', 'U.S.A' => 'US', 'UNITED STATES' => 'US', 'UNITED STATES OF AMERICA' => 'US',
+        'UK' => 'GB', 'U.K' => 'GB', 'UNITED KINGDOM' => 'GB', 'GREAT BRITAIN' => 'GB', 'ENGLAND' => 'GB',
+        'RUSSIA' => 'RU', 'SOUTH KOREA' => 'KR', 'IVORY COAST' => 'CI', "COTE D'IVOIRE" => 'CI',
+        'VIETNAM' => 'VN', 'VIET NAM' => 'VN', 'IRAN' => 'IR', 'SYRIA' => 'SY', 'TANZANIA' => 'TZ',
+        'BURMA' => 'MM', 'MYANMAR' => 'MM', 'TURKEY' => 'TR', 'TURKIYE' => 'TR',
     ];
 
     /** @var array<string, int> */
