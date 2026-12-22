@@ -79,9 +79,10 @@ it('counts a permission granted on one project, but admin items only company-wid
 
     $labels = menuLabels($this->actingAs($user)->getJson('/api/v1/me/menu')->json('data'));
 
+    // Inductions, Certificates and Incidents need hse.view, which this user does not have.
     expect($labels)->toBe([
         'Dashboard',
-        ['RECORDS' => ['Employees', 'Inductions', 'Certificates', 'Incidents']],
+        ['RECORDS' => ['Employees']],
     ]);
 });
 
