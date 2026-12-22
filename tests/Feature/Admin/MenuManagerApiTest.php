@@ -41,11 +41,11 @@ it('lists the whole tree, inactive items included', function () {
 
     $response = $this->actingAs($this->admin)->getJson('/api/v1/admin/menu-items')->assertOk();
 
-    expect(collect($response->json('data'))->pluck('label')->all())->toBe(['Dashboard', 'RECORDS', 'TOOLS', 'ADMINISTRATION'])
+    expect(collect($response->json('data'))->pluck('label')->all())->toBe(['Dashboard', 'RECORDS', 'TOOLS', 'PPE', 'ADMINISTRATION'])
         ->and($response->json('data.2.is_active'))->toBeFalse()
         ->and($response->json('data.2.children'))->toHaveCount(4)
-        ->and($response->json('data.3.children.0.children.3.children.0.label'))->toBe('Menu')
-        ->and($response->json('data.3.children.0.children.3.children.0.permission_key'))->toBe('menu.manage');
+        ->and($response->json('data.4.children.0.children.3.children.0.label'))->toBe('Menu')
+        ->and($response->json('data.4.children.0.children.3.children.0.permission_key'))->toBe('menu.manage');
 });
 
 it('offers the form pick-lists', function () {
@@ -76,7 +76,7 @@ it('adds a link inside a group at the end, logs it and shows it in the sidebar a
         ->and($item->company_id)->toBe($user->company_id)
         ->and(Activity::query()->where('log_name', 'settings')->where('subject_id', $item->id)->where('event', 'created')->exists())->toBeTrue();
 
-    $this->getJson('/api/v1/me/menu')->assertJsonPath('data.3.children.0.children.3.children.3.label', 'Lookups');
+    $this->getJson('/api/v1/me/menu')->assertJsonPath('data.4.children.0.children.3.children.3.label', 'Lookups');
 });
 
 it('validates fields', function (array $payload, string $field) {
@@ -144,7 +144,7 @@ it('saves a drag and drop in one call', function () {
         ['id' => menuId('ADMINISTRATION'), 'parent_id' => null, 'sort_order' => 15],
     ]])->assertOk();
 
-    expect(collect($response->json('data'))->pluck('label')->all())->toBe(['Dashboard', 'ADMINISTRATION', 'RECORDS', 'TOOLS'])
+    expect(collect($response->json('data'))->pluck('label')->all())->toBe(['Dashboard', 'ADMINISTRATION', 'RECORDS', 'TOOLS', 'PPE'])
         ->and(MenuItem::query()->findOrFail($settings)->parent_id)->toBe($tools)
         ->and(collect($response->json('data.3.children'))->pluck('label')->first())->toBe('Settings');
 });
