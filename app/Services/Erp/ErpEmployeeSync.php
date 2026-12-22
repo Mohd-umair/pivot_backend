@@ -222,7 +222,9 @@ final class ErpEmployeeSync
 
         [$status, $statusProblem] = $this->status($erp['status'] ?? null);
         if ($statusProblem !== null) {
-            $problems[] = $statusProblem;
+            // A new employee is not added with a status we can't read (they
+            // could be a leaver); an existing one keeps their current status.
+            $problems[] = $employee === null ? ['column' => 'Status', 'message' => str_replace('; the status was left as it is.', '; a new employee is not added until it is mapped.', $statusProblem['message']), 'skips' => true] : $statusProblem;
         }
 
         if ($employee === null && $status === EmployeeStatus::Left && ! config('erp.add_new_left_employees')) {

@@ -88,6 +88,7 @@ return [
         'vacation' => 'on_leave',
         'on leave' => 'on_leave',
         'leave' => 'on_leave',
+        'nrl' => 'on_leave', // AXOLON "NRL" (not returned from leave): shown as on leave (person, 2026-12-22)
         'terminated' => 'left',
         'resigned' => 'left',
         'absconded' => 'left',

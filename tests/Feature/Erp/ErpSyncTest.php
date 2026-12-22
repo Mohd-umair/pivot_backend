@@ -149,7 +149,7 @@ it('marks leavers as left and stops their helmet tag', function () {
         ->and(ErpSyncRun::query()->latest('id')->first()->counts['left'])->toBe(1);
 });
 
-it('does not add people who already left, and reports duplicates and unknown statuses', function () {
+it('does not add people who already left or whose status is unknown, and reports duplicates', function () {
     fakeErp([
         erpRow('70001', ['status' => 'Resigned']),
         erpRow('70002'), erpRow('70002', ['full_name' => 'Twin']),
@@ -159,10 +159,11 @@ it('does not add people who already left, and reports duplicates and unknown sta
     $this->artisan('erp:sync')->assertSuccessful();
 
     $run = ErpSyncRun::query()->sole();
-    expect($run->counts)->toMatchArray(['not_added_left' => 1, 'created' => 1, 'failed' => 2, 'incomplete' => 1])
-        ->and(Employee::query()->withoutGlobalScopes()->pluck('employee_no')->all())->toBe(['70003'])
+    expect($run->counts)->toMatchArray(['not_added_left' => 1, 'created' => 0, 'failed' => 3, 'incomplete' => 0])
+        ->and(Employee::query()->withoutGlobalScopes()->count())->toBe(0)
         ->and(ErpSyncError::query()->where('employee_no', '70002')->count())->toBe(2)
-        ->and(ErpSyncError::query()->where('employee_no', '70003')->value('message'))->toContain('"Mystery"');
+        ->and(ErpSyncError::query()->where('employee_no', '70003')->value('message'))->toContain('"Mystery"')
+        ->and(ErpSyncError::query()->where('employee_no', '70003')->value('row_skipped'))->toBeTrue();
 });
 
 it('understands nationality words like INDIAN and names the holder of a clashing passport', function () {
