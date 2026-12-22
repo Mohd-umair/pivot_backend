@@ -45,6 +45,7 @@ use App\Http\Controllers\Api\V1\Ppe\PpeAllotmentController;
 use App\Http\Controllers\Api\V1\Ppe\PpeImportController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemVariantController;
+use App\Http\Controllers\Api\V1\Ppe\PpeMonthlyController;
 use App\Http\Controllers\Api\V1\Ppe\PpeExpiringController;
 use App\Http\Controllers\Api\V1\Ppe\PpeReasonController;
 use App\Http\Controllers\Api\V1\Ppe\PpeRegisterController;
@@ -245,6 +246,15 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         */
         Route::get('ppe/expiring', [PpeExpiringController::class, 'index'])->name('ppe.expiring.index');
         Route::get('ppe/expiring.xlsx', [PpeExpiringController::class, 'export'])->middleware('throttle:exports')->name('ppe.expiring.export');
+
+        /*
+        | Monthly PPE report: what was given in a month (per item, reason and
+        | project) and the deductions, plus one Excel file with all of it
+        | (ppe.view or hse.view, PpeMonthlyRequest).
+        */
+        Route::get('ppe/monthly', [PpeMonthlyController::class, 'summary'])->name('ppe.monthly.summary');
+        Route::get('ppe/monthly/deductions', [PpeMonthlyController::class, 'deductions'])->name('ppe.monthly.deductions');
+        Route::get('ppe/monthly.xlsx', [PpeMonthlyController::class, 'export'])->middleware('throttle:exports')->name('ppe.monthly.export');
 
         /*
         | PPE the central store sends to projects, and each project's stock
