@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Admin\RoleController;
 use App\Http\Controllers\Api\V1\Admin\SettingController;
 use App\Http\Controllers\Api\V1\Admin\UserAssignmentController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
+use App\Http\Controllers\Api\V1\Erp\ErpSyncController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\Employees\EmployeeAssignmentController;
@@ -368,6 +369,14 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::put('menu-items/{menuItem}', [MenuItemController::class, 'update'])->whereNumber('menuItem')->name('menu-items.update');
                 Route::delete('menu-items/{menuItem}', [MenuItemController::class, 'destroy'])->whereNumber('menuItem')->name('menu-items.destroy');
                 Route::post('menu-items/{menuItem}/restore', [MenuItemController::class, 'restore'])->whereNumber('menuItem')->name('menu-items.restore');
+            });
+
+            // ERP employee sync (Admin > ERP sync): runs, their problems, "Sync now".
+            Route::middleware('can:erp.sync')->group(function (): void {
+                Route::get('erp-sync/runs', [ErpSyncController::class, 'index'])->name('erp-sync.runs.index');
+                Route::post('erp-sync/runs', [ErpSyncController::class, 'store'])->middleware('throttle:6,1')->name('erp-sync.runs.store');
+                Route::get('erp-sync/runs/{erpSyncRun}', [ErpSyncController::class, 'show'])->name('erp-sync.runs.show');
+                Route::get('erp-sync/runs/{erpSyncRun}/errors', [ErpSyncController::class, 'errors'])->name('erp-sync.runs.errors');
             });
 
             // Audit viewer (Phase 6): changes and sensitive access.

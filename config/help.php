@@ -1224,6 +1224,44 @@ return [
             ],
         ],
 
+        'admin.erp-sync' => [
+            'title' => 'ERP sync',
+            'route' => '/admin/erp-sync',
+            'intro' => 'Employees come from the company ERP automatically. Here you see each sync and anything it could not save. Open it with Admin, then ERP sync, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'Bring in the latest employees from the ERP now.',
+                    'steps' => [
+                        'Click Sync now at the top right.',
+                        'A new row appears in the list with the status Running.',
+                        'Wait until it says Completed. The page updates by itself.',
+                    ],
+                    'result' => 'New workers are added, changed ones are updated, and project changes show as transfers.',
+                    'permission' => 'erp.sync',
+                ],
+                [
+                    'text' => 'See what a sync would change, without saving.',
+                    'steps' => [
+                        'Click Try without saving at the top right.',
+                        'Wait until the new row says Completed.',
+                        'Read the numbers in the row: added, updated, transferred, left.',
+                    ],
+                    'result' => 'Nothing in the app changes. The row is marked Trial.',
+                    'permission' => 'erp.sync',
+                ],
+                [
+                    'text' => 'See which employees could not be saved, and why.',
+                    'steps' => [
+                        'In the list, click Problems on a sync row.',
+                        'Each line shows the employee number, the field and the reason.',
+                        'Type an employee number in Search to find one person.',
+                        'Fix the value in the ERP. The next sync tries that employee again.',
+                    ],
+                    'permission' => 'erp.sync',
+                ],
+            ],
+        ],
+
         'admin.audit' => [
             'title' => 'Audit log',
             'route' => '/admin/audit',
