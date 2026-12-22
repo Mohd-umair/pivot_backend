@@ -57,6 +57,7 @@ final class HseOptionsController extends Controller
                     'variants' => $i->variants->map(static fn (PpeItemVariant $v): array => [
                         'id' => $v->public_id,
                         'label' => $v->label(),
+                        'colour' => $v->colour,
                         'size' => $v->size,
                     ])->values()->all(),
                 ])->values()->all(),
