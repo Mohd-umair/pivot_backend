@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Hse;
 
 use App\Contracts\Auth\PermissionResolver;
+use App\Http\Requests\Concerns\HasWorkerFilter;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,10 +14,13 @@ use Illuminate\Validation\Rule;
 /**
  * Query string of the HSE registers (inductions, certificates, incidents):
  * optional project (must be one where the user holds hse.view), status, type,
- * text search and paging. Rows are limited to projects with hse.view.
+ * text search and paging, plus the worker filters (employee no, name,
+ * positions) used by the induction register. Rows are limited to projects with hse.view.
  */
 final class HseListRequest extends FormRequest
 {
+    use HasWorkerFilter;
+
     private ?Project $resolved = null;
 
     public function authorize(): bool
@@ -41,6 +45,7 @@ final class HseListRequest extends FormRequest
             'project' => ['nullable', 'string', 'ulid'],
             'status' => ['nullable', 'string', Rule::in(['valid', 'due_soon', 'overdue', 'missing', 'no_expiry'])],
             'type' => ['nullable', 'string', 'ulid'],
+            ...$this->workerFilterRules(),
             'search' => ['nullable', 'string', 'max:100'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],

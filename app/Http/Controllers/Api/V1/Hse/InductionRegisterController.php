@@ -120,6 +120,7 @@ final class InductionRegisterController extends Controller
     private function filtered(HseListRequest $request): Builder
     {
         $like = $request->likePattern();
+        $workers = $request->workerFilter();
 
         $hseProjects = $request->hseProjectIds();
 
@@ -127,6 +128,7 @@ final class InductionRegisterController extends Controller
             ->when($hseProjects !== null, fn (Builder $q) => $q->whereIn('current_project_id', $hseProjects ?? []))
             ->when($request->project(), fn (Builder $q, Project $p) => $q->where('current_project_id', $p->id))
             ->when($like !== null, fn (Builder $q) => $q->whereHas('employee', fn (Builder $e) => $e
-                ->where(fn (Builder $w) => $w->where('full_name', 'like', $like)->orWhere('employee_no', 'like', $like))));
+                ->where(fn (Builder $w) => $w->where('full_name', 'like', $like)->orWhere('employee_no', 'like', $like))))
+            ->when(! $workers->isEmpty(), fn (Builder $q) => $q->whereHas('employee', fn (Builder $e) => $workers->apply($e)));
     }
 }

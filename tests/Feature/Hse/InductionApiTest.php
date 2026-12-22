@@ -6,6 +6,7 @@ use App\Contracts\Settings\SettingsRepository;
 use App\Events\InductionRecorded;
 use App\Models\Employee;
 use App\Models\Induction;
+use App\Models\Position;
 use App\Models\Project;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
@@ -215,4 +216,46 @@ it('limits the induction register to projects with hse.view', function () {
 
     expect($ids)->toContain($this->worker->public_id)
         ->not->toContain($this->other->public_id);
+});
+
+/* ---------- worker filters ---------- */
+
+it('filters the induction register by employee no, name and position, counts included', function () {
+    $foreman = Position::query()->create(['title' => 'Foreman Filter Test']);
+    $mason = Position::query()->create(['title' => 'Mason Filter Test']);
+    $ravi = Employee::factory()->onProject($this->p1)->create(['employee_no' => 'ZQ-70011', 'full_name' => 'Ravi Filterman', 'position_id' => $foreman->id]);
+    $omar = Employee::factory()->onProject($this->p1)->create(['employee_no' => 'ZQ-70022', 'full_name' => 'Omar Filterman', 'position_id' => $mason->id]);
+
+    $ids = fn (array $query): array => collect($this->actingAs($this->hse)
+        ->getJson('/api/v1/inductions/register?'.http_build_query($query))->assertOk()->json('data'))
+        ->pluck('employee.id')->sort()->values()->all();
+    $both = collect([$ravi->public_id, $omar->public_id])->sort()->values()->all();
+
+    expect($ids(['employee_no' => '70011']))->toBe([$ravi->public_id])
+        ->and($ids(['name' => 'filterman']))->toBe($both)
+        ->and($ids(['position' => [$mason->public_id]]))->toBe([$omar->public_id])
+        ->and($ids(['position' => [$mason->public_id, $foreman->public_id]]))->toBe($both)
+        ->and($ids(['name' => 'filterman', 'position' => [$foreman->public_id]]))->toBe([$ravi->public_id])
+        ->and($ids(['name' => '%']))->toBe([]); // wildcards are plain text
+
+    $this->getJson('/api/v1/inductions/register?name=filterman')->assertJsonPath('meta.counts.missing', 2);
+    $this->getJson('/api/v1/inductions/register?position[]=nope')->assertUnprocessable();
+});
+
+it('offers only projects and positions the user can filter by', function () {
+    $here = Position::query()->create(['title' => 'Position Here']);
+    $elsewhere = Position::query()->create(['title' => 'Position Elsewhere']);
+    Employee::factory()->onProject($this->p1)->create(['position_id' => $here->id]);
+    Employee::factory()->onProject($this->p2)->create(['position_id' => $elsewhere->id]);
+
+    $user = activeUser();
+    assignRole($user, makeRole(['employees.view'], 'Viewer of all projects'));
+    assignRole($user, makeRole(['hse.view'], 'Reader of one project'), $this->p1);
+
+    $data = $this->actingAs($user)->getJson('/api/v1/inductions/register/filters')->assertOk()->json('data');
+
+    expect(array_column($data['projects'], 'code'))->toBe(['P172C'])
+        ->and(array_column($data['positions'], 'title'))->toContain('Position Here')->not->toContain('Position Elsewhere');
+
+    $this->actingAs(userWith(['employees.view'], $this->p1))->getJson('/api/v1/inductions/register/filters')->assertForbidden();
 });

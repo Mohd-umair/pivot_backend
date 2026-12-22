@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\V1\Hse\EmployeeViolationController;
 use App\Http\Controllers\Api\V1\Hse\HelmetTagController;
 use App\Http\Controllers\Api\V1\Hse\HseOptionsController;
 use App\Http\Controllers\Api\V1\Hse\IncidentController;
+use App\Http\Controllers\Api\V1\Hse\InductionFiltersController;
 use App\Http\Controllers\Api\V1\Hse\InductionRegisterController;
 use App\Http\Controllers\Api\V1\Imports\ImportController;
 use App\Http\Controllers\Api\V1\Medical\EmployeeDiseaseController;
@@ -40,6 +41,7 @@ use App\Http\Controllers\Api\V1\Medical\HealthRegisterController;
 use App\Http\Controllers\Api\V1\Medical\MedicalOptionsController;
 use App\Http\Controllers\Api\V1\Medical\MedicalSummaryController;
 use App\Http\Controllers\Api\V1\Medical\MedicalWorklistController;
+use App\Http\Controllers\Api\V1\Medical\MedicalWorklistFiltersController;
 
 use App\Http\Controllers\Api\V1\Ppe\EmployeePpeStatusController;
 use App\Http\Controllers\Api\V1\Ppe\PpeAllotmentController;
@@ -178,6 +180,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::middleware('can:medical.view')->group(function (): void {
                 Route::get('medical/options', MedicalOptionsController::class)->name('medical.options');
                 Route::get('medical/worklist', MedicalWorklistController::class)->name('medical.worklist');
+                Route::get('medical/worklist/filters', MedicalWorklistFiltersController::class)->name('medical.worklist.filters');
             });
 
             /*
@@ -194,6 +197,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             */
             Route::get('hse/options', HseOptionsController::class)->name('hse.options');
             Route::get('inductions/register', [InductionRegisterController::class, 'index'])->name('inductions.register');
+            Route::get('inductions/register/filters', InductionFiltersController::class)->middleware('can:hse.view')->name('inductions.register.filters');
             Route::post('inductions/sessions', [InductionRegisterController::class, 'session'])->name('inductions.sessions');
             Route::get('certificates', [CertificateRegisterController::class, 'index'])->name('certificates.index');
             Route::apiResource('incidents', IncidentController::class);
