@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Erp;
 
+use App\Exports\ErpSyncErrorsExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Erp\StartErpSyncRequest;
 use App\Http\Resources\Erp\ErpSyncErrorResource;
 use App\Http\Resources\Erp\ErpSyncRunResource;
+use App\Models\ErpSyncError;
 use App\Models\ErpSyncRun;
 use App\Models\User;
 use App\Services\Erp\ErpSyncRunner;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Carbon;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /** Admin > ERP sync (route group: can:erp.sync, company-wide only). */
 final class ErpSyncController extends Controller
@@ -64,16 +69,34 @@ final class ErpSyncController extends Controller
     {
         $this->sameCompany($request, $erpSyncRun);
         $perPage = max(1, min(200, (int) $request->integer('per_page', 50)));
-        $search = trim((string) $request->query('search', ''));
 
         return ErpSyncErrorResource::collection(
-            $erpSyncRun->errors()
-                ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
-                    ->where('employee_no', 'like', '%'.addcslashes($search, '%_\\').'%')
-                    ->orWhere('message', 'like', '%'.addcslashes($search, '%_\\').'%')))
-                ->orderBy('id')
-                ->paginate($perPage)
+            $this->matching($request, $erpSyncRun)->orderBy('id')->paginate($perPage)
         );
+    }
+
+    /** "Export to Excel" on Problems: every problem matching the search, not only one page. */
+    public function export(Request $request, ErpSyncRun $erpSyncRun): BinaryFileResponse
+    {
+        $this->sameCompany($request, $erpSyncRun);
+        $day = ($erpSyncRun->started_at ?? $erpSyncRun->created_at ?? now())->format('Y-m-d');
+
+        return Excel::download(
+            new ErpSyncErrorsExport($this->matching($request, $erpSyncRun)),
+            "erp-sync-problems-{$day}.xlsx"
+        );
+    }
+
+    /** @return HasMany<ErpSyncError, ErpSyncRun> */
+    private function matching(Request $request, ErpSyncRun $run): HasMany
+    {
+        $search = trim((string) $request->query('search', ''));
+        $like = '%'.addcslashes($search, '%_\\').'%';
+
+        return $run->errors()
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('employee_no', 'like', $like)
+                ->orWhere('message', 'like', $like)));
     }
 
     private function sameCompany(Request $request, ErpSyncRun $run): void

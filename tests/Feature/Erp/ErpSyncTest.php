@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Contracts\Erp\EmployeeSource;
 use App\Enums\EmployeeStatus;
+use App\Exports\ErpSyncErrorsExport;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\ErpSyncError;
@@ -12,6 +13,7 @@ use App\Models\HelmetTag;
 use App\Models\Nationality;
 use App\Models\Position;
 use App\Models\Project;
+use Maatwebsite\Excel\Facades\Excel;
 
 /*
 | The ERP is replaced by an in-memory source with the same row shape as the
@@ -246,4 +248,26 @@ it('refuses a second sync while one is running', function () {
     $this->actingAs(userWith(['erp.sync']))->postJson('/api/v1/admin/erp-sync/runs')
         ->assertUnprocessable()
         ->assertJsonPath('message', 'An ERP sync is already running. Wait for it to finish.');
+});
+
+it('exports every problem matching the search to Excel, for erp.sync holders only', function () {
+    $run = ErpSyncRun::query()->create([
+        'company_id' => pivotCompany()->id, 'trigger' => 'manual', 'status' => 'completed',
+        'started_at' => '2026-12-22 10:00:00',
+    ]);
+    $run->errors()->createMany([
+        ['employee_no' => '70001', 'field' => 'nationality', 'message' => 'Unknown nationality "X".', 'row_skipped' => false],
+        ['employee_no' => '70002', 'field' => 'status', 'message' => 'Unknown status.', 'row_skipped' => true],
+        ['employee_no' => '80003', 'field' => 'nationality', 'message' => 'Unknown nationality "Y".', 'row_skipped' => false],
+    ]);
+
+    $this->actingAs(userWith(['employees.view']))->get("/api/v1/admin/erp-sync/runs/{$run->public_id}/errors.xlsx")->assertForbidden();
+
+    Excel::fake();
+    $this->actingAs(userWith(['erp.sync']))->get("/api/v1/admin/erp-sync/runs/{$run->public_id}/errors.xlsx?search=nationality")->assertOk();
+
+    Excel::assertDownloaded('erp-sync-problems-2026-12-22.xlsx', fn (ErpSyncErrorsExport $export) => iterator_to_array($export->generator(), false) === [
+        ['70001', 'nationality', 'Unknown nationality "X".', 'Saved without this value'],
+        ['80003', 'nationality', 'Unknown nationality "Y".', 'Saved without this value'],
+    ]);
 });

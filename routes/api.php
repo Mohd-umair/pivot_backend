@@ -377,6 +377,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::post('erp-sync/runs', [ErpSyncController::class, 'store'])->middleware('throttle:6,1')->name('erp-sync.runs.store');
                 Route::get('erp-sync/runs/{erpSyncRun}', [ErpSyncController::class, 'show'])->name('erp-sync.runs.show');
                 Route::get('erp-sync/runs/{erpSyncRun}/errors', [ErpSyncController::class, 'errors'])->name('erp-sync.runs.errors');
+                Route::get('erp-sync/runs/{erpSyncRun}/errors.xlsx', [ErpSyncController::class, 'export'])->middleware('throttle:exports')->name('erp-sync.runs.errors.export');
             });
 
             // Audit viewer (Phase 6): changes and sensitive access.
