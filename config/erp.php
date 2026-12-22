@@ -115,6 +115,14 @@ return [
     // Employees who are already "left" in the ERP and not in the app yet are not added.
     'add_new_left_employees' => (bool) env('ERP_SYNC_ADD_LEFT', false),
 
+    /*
+    | Employees whose project (work location) is empty in the ERP are added
+    | without a project. Only company-wide users see them, and they are in no
+    | project's lists or reports until the ERP gives a project; the next sync
+    | then puts them on it. false = they are not added (reported instead).
+    */
+    'add_without_project' => (bool) env('ERP_SYNC_ADD_WITHOUT_PROJECT', true),
+
     // When the ERP marks someone as left, their helmet tag stops working too.
     'revoke_helmet_tag_on_left' => (bool) env('ERP_SYNC_REVOKE_TAG_ON_LEFT', true),
 
