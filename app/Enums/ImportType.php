@@ -13,4 +13,5 @@ enum ImportType: string
 
     case Employees = 'employees';
     case PpeItems = 'ppe_items';
+    case PpeRegister = 'ppe_register';
 }

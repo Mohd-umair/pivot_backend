@@ -43,8 +43,8 @@ final readonly class PpeRegister
         return false;
     }
 
-    /** May the user give PPE on this project (ppe.issue, or hse.edit)? */
-    public function canIssue(User $user, int $projectId): bool
+    /** May the user give PPE on this project (ppe.issue, or hse.edit), or on any project when null? */
+    public function canIssue(User $user, ?int $projectId = null): bool
     {
         $permissions = $this->permissions->for($user);
 

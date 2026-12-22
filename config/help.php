@@ -884,7 +884,7 @@ return [
         'ppe.register' => [
             'title' => 'PPE register',
             'route' => '/ppe/register',
-            'intro' => 'Every PPE item given to workers, newest first, like the site\'s PPE register. Open it with PPE, then PPE register, in the left menu.',
+            'intro' => 'Every PPE item given to workers, newest first, like the site\'s PPE register. Old site registers in Excel can be imported here. Open it with PPE, then PPE register, in the left menu.',
             'actions' => [
                 [
                     'text' => 'Find PPE given to workers.',
@@ -915,6 +915,19 @@ return [
                     ],
                     'result' => 'Their profile opens at the PPE section, where you can see and give PPE.',
                     'permission' => ['ppe.view', 'hse.view'],
+                ],
+                [
+                    'text' => 'Import an old site PPE register from Excel.',
+                    'steps' => [
+                        'Click Import old registers at the top right.',
+                        'Drop the site\'s Excel file (.xlsx, one row per item given, like form PR-029-01-F02) in the upload box.',
+                        'Choose the Project the PPE was given on. Check the Sheet, the "Row with the column names", and under Match columns that each column is matched: Employee no (Tally No), Date issued and PPE description are needed.',
+                        'Under PPE in the file, check the Item and Colour chosen for each description in the file. Under Reasons in the file, choose Our reason for each reason written in the file.',
+                        'Under Rows without a reason, choose the reason for the First time a worker got an item and for Later times. If the file says DEDUCTION without an amount, type the amount in "Deduction when the file has no amount (AED)".',
+                        'Every change checks the file again. When the numbers under Preview look right, click Import.',
+                    ],
+                    'result' => 'The PPE is added to each worker\'s history and to this register. Rows the app already has (same worker, item and date) are skipped, so importing a file twice adds nothing. Click Download rows not imported to get the rows with a problem in Excel, fix them and import that file.',
+                    'permission' => ['ppe.issue', 'hse.edit'],
                 ],
             ],
         ],

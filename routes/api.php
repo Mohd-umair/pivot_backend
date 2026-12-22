@@ -46,6 +46,7 @@ use App\Http\Controllers\Api\V1\Ppe\PpeImportController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemVariantController;
 use App\Http\Controllers\Api\V1\Ppe\PpeMonthlyController;
+use App\Http\Controllers\Api\V1\Ppe\PpeRegisterImportController;
 use App\Http\Controllers\Api\V1\Ppe\PpeExpiringController;
 use App\Http\Controllers\Api\V1\Ppe\PpeReasonController;
 use App\Http\Controllers\Api\V1\Ppe\PpeRegisterController;
@@ -255,6 +256,18 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('ppe/monthly', [PpeMonthlyController::class, 'summary'])->name('ppe.monthly.summary');
         Route::get('ppe/monthly/deductions', [PpeMonthlyController::class, 'deductions'])->name('ppe.monthly.deductions');
         Route::get('ppe/monthly.xlsx', [PpeMonthlyController::class, 'export'])->middleware('throttle:exports')->name('ppe.monthly.export');
+
+        /*
+        | Import of old site PPE registers (Excel, one row per item given).
+        | Upload: ppe.issue or hse.edit somewhere; preview and confirm: on the
+        | chosen project (StorePpeRegisterImportRequest, AnalysePpeRegisterImportRequest,
+        | controller). Only the uploader's own imports resolve.
+        */
+        Route::post('ppe/register-imports', [PpeRegisterImportController::class, 'store'])->middleware('throttle:uploads')->name('ppe.register-imports.store');
+        Route::get('ppe/register-imports/{importBatch}', [PpeRegisterImportController::class, 'show'])->name('ppe.register-imports.show');
+        Route::post('ppe/register-imports/{importBatch}/analyse', [PpeRegisterImportController::class, 'analyse'])->name('ppe.register-imports.analyse');
+        Route::post('ppe/register-imports/{importBatch}/confirm', [PpeRegisterImportController::class, 'confirm'])->name('ppe.register-imports.confirm');
+        Route::get('ppe/register-imports/{importBatch}/errors.xlsx', [PpeRegisterImportController::class, 'errors'])->middleware('throttle:exports')->name('ppe.register-imports.errors');
 
         /*
         | PPE the central store sends to projects, and each project's stock
