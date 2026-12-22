@@ -1259,6 +1259,16 @@ return [
                     ],
                     'permission' => 'erp.sync',
                 ],
+                [
+                    'text' => 'Download the problems as an Excel file.',
+                    'steps' => [
+                        'In the list, click Problems on a sync row.',
+                        'To download only some problems, type a word or employee number in Search first.',
+                        'Click Export to Excel above the problems.',
+                    ],
+                    'result' => 'An Excel file downloads with every problem that matches the search, not only the page on screen.',
+                    'permission' => 'erp.sync',
+                ],
             ],
         ],
 
