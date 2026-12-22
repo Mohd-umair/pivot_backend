@@ -37,6 +37,7 @@ return [
         ['type' => 'link', 'label' => 'Project stock', 'icon' => 'local_shipping', 'route' => '/ppe/allotments', 'permission' => 'ppe.view'],
         ['type' => 'link', 'label' => 'PPE items', 'icon' => 'inventory_2', 'route' => '/ppe/settings', 'permission' => 'ppe.settings'],
         ['type' => 'link', 'label' => 'PPE reasons', 'icon' => 'rule', 'route' => '/ppe/reasons', 'permission' => 'ppe.settings'],
+        ['type' => 'link', 'label' => 'Standard kits', 'icon' => 'checklist', 'route' => '/ppe/kits', 'permission' => 'ppe.settings'],
     ]],
 
     ['type' => 'section', 'label' => 'ADMINISTRATION', 'children' => [
