@@ -24,7 +24,7 @@ return [
     ['type' => 'section', 'label' => 'TOOLS', 'children' => [
         ['type' => 'link', 'label' => 'QR & Stickers', 'icon' => 'qr_code_2', 'route' => '/qr-stickers', 'permission' => 'qr.manage'],
         ['type' => 'link', 'label' => 'Scan helmet', 'icon' => 'qr_code_scanner', 'route' => '/scan', 'permission' => 'qr.scan'],
-        ['type' => 'link', 'label' => 'Import', 'icon' => 'upload_file', 'route' => '/imports', 'permission' => 'import.run'],
+        ['type' => 'link', 'label' => 'Import', 'icon' => 'upload_file', 'route' => '/import', 'permission' => 'import.run'],
         ['type' => 'link', 'label' => 'Reports', 'icon' => 'bar_chart', 'route' => '/reports', 'permission' => 'reports.export'],
     ]],
 
@@ -48,7 +48,7 @@ return [
                 ['type' => 'link', 'label' => 'Document types', 'icon' => 'description', 'route' => '/admin/settings/document-types', 'permission' => 'settings.manage'],
                 ['type' => 'link', 'label' => 'Alert rules', 'icon' => 'notifications', 'route' => '/admin/settings/alert-rules', 'permission' => 'settings.manage'],
             ]],
-            ['type' => 'link', 'label' => 'Audit log', 'icon' => 'history', 'route' => '/admin/audit-log', 'permission' => 'audit.view'],
+            ['type' => 'link', 'label' => 'Audit log', 'icon' => 'history', 'route' => '/admin/audit', 'permission' => 'audit.view'],
         ]],
     ]],
 ];
