@@ -137,6 +137,27 @@ return [
             'login_timeout' => (int) env('ERP_DB_LOGIN_TIMEOUT', 10),
         ],
 
+        /*
+        | BioTime attendance (Microsoft SQL Server). READ-ONLY source for the
+        | biometric punches: the DB user can only SELECT from iclock_transaction,
+        | and the app never writes here. Same driver needs as "erp" above.
+        | Check with: php artisan biotime:check
+        */
+        'biotime' => [
+            'driver' => 'sqlsrv',
+            'host' => env('BIOTIME_DB_HOST'),
+            'port' => env('BIOTIME_DB_PORT', '1433'),
+            'database' => env('BIOTIME_DB_DATABASE') ?: null, // empty = the login's default DB
+            'username' => env('BIOTIME_DB_USERNAME'),
+            'password' => env('BIOTIME_DB_PASSWORD'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'encrypt' => env('BIOTIME_DB_ENCRYPT', 'yes'),
+            'trust_server_certificate' => env('BIOTIME_DB_TRUST_SERVER_CERTIFICATE', 'false'),
+            'login_timeout' => (int) env('BIOTIME_DB_LOGIN_TIMEOUT', 10),
+        ],
+
     ],
 
     /*
