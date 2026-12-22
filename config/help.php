@@ -467,6 +467,7 @@ return [
                         'Drop the HR .xlsx file on the upload box, or click the box and choose the file.',
                         'Wait while the system reads every row. Large files take about a minute.',
                         'Check the Column mapping: each field shows which column of your file it was matched to. Fix any that are wrong and click "Re-check with this mapping".',
+                        'Cells with a formula are read as the value you see in Excel. #N/A counts as empty.',
                     ],
                     'permission' => 'import.run',
                     'company_wide' => true,
@@ -475,9 +476,9 @@ return [
                     'text' => 'Review new, changed and wrong rows.',
                     'steps' => [
                         'The boxes at the top show how many rows are valid, have problems, are new employees and are updates.',
-                        'New lookups lists projects and positions that are not in the system yet.',
+                        'New lookups lists projects, positions and departments that are not in the system yet.',
                         'Problems lists rows that will be skipped. You can download all of them after the import.',
-                        'Click Continue when it looks right, or "Choose another file" to start again.',
+                        'Click Continue when it looks right, or "Choose another file" to start again. Continue stays grey while no row is valid.',
                     ],
                     'permission' => 'import.run',
                     'company_wide' => true,
@@ -485,7 +486,7 @@ return [
                 [
                     'text' => 'Run the import.',
                     'steps' => [
-                        'On the Ready to import screen, tick whether to create the new projects and positions.',
+                        'On the Ready to import screen, tick whether to create the new projects, positions and departments.',
                         'Click Start import and wait for the progress bar to finish.',
                         'If some rows failed, click "Download error report" to get them as Excel, fix them, and import the file again (that is safe).',
                         'Earlier imports are listed under Recent imports.',

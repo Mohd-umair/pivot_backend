@@ -67,8 +67,7 @@ return [
         'max_upload_kb' => (int) env('IMPORT_MAX_UPLOAD_KB', 20480),
         'chunk_size' => 500,
         'sheet' => 'Proposed Database of Induction',
-        'header_row' => 4,
-        'first_data_row' => 5,
+        'header_row' => 4, // used only when no row of the file looks like the headings
     ],
 
     // Attachments: photos, ID copies, certificates, health registers. A PRIVATE

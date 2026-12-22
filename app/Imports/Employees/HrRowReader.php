@@ -13,8 +13,8 @@ use Maatwebsite\Excel\Events\AfterChunk;
 use Maatwebsite\Excel\Row;
 
 /**
- * Streams raw cell values (unformatted: numbers stay numbers, dates stay
- * Excel serials) to a callback, chunk by chunk. Blank rows are skipped.
+ * Streams cell values (see HrCell) to a callback, chunk by chunk. Blank rows
+ * are skipped.
  */
 final readonly class HrRowReader implements OnEachRow, WithChunkReading, WithEvents, WithStartRow
 {
@@ -31,10 +31,13 @@ final readonly class HrRowReader implements OnEachRow, WithChunkReading, WithEve
 
     public function onRow(Row $row): void
     {
-        $cells = $row->toArray(null, false, false);
+        $cells = [];
+        foreach ($row->getDelegate()->getCellIterator() as $cell) {
+            $cells[] = HrCell::value($cell);
+        }
         foreach ($cells as $value) {
             if ($value !== null && trim((string) $value) !== '') {
-                ($this->onRow)($row->getIndex(), array_values($cells));
+                ($this->onRow)($row->getIndex(), $cells);
 
                 return;
             }

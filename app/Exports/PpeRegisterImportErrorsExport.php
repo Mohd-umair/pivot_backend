@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Exports;
 
 use App\Exports\Support\SheetLayout;
+use App\Exports\Support\WritesPlainText;
 use App\Imports\Ppe\PpeRegisterField;
 use App\Models\ImportBatch;
 use App\Models\ImportRowError;
@@ -12,6 +13,7 @@ use Generator;
 use Maatwebsite\Excel\Concerns\FromGenerator;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithEvents;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithTitle;
 
@@ -19,8 +21,10 @@ use Maatwebsite\Excel\Concerns\WithTitle;
  * The rows of an old PPE register that could not be imported: the row number,
  * the problem and the values read, so the site can fix the file and import it again.
  */
-final readonly class PpeRegisterImportErrorsExport implements FromGenerator, WithColumnWidths, WithEvents, WithHeadings, WithTitle
+final readonly class PpeRegisterImportErrorsExport implements FromGenerator, WithColumnWidths, WithEvents, WithCustomValueBinder, WithHeadings, WithTitle
 {
+    use WritesPlainText;
+
     public function __construct(private ImportBatch $batch) {}
 
     public function generator(): Generator

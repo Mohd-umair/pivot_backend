@@ -12,11 +12,24 @@ use App\Models\Project;
 /**
  * In-memory index of the lookups an import row refers to by TEXT (project
  * name or code, position title...). Loaded once per run: 12k rows must not
- * cost 12k lookup queries. Creating missing projects / positions happens only
- * through create*() and only after the user confirmed the preview.
+ * cost 12k lookup queries. Creating missing projects / positions / departments
+ * happens only through create*() and only after the user confirmed the preview.
  */
 final class LookupIndex
 {
+    /**
+     * Country codes used in the HR list (from the ERP) => ISO 3166-1 alpha-2.
+     * Codes that could be two countries (BAH, BUR, CAM, MAL) are left out on
+     * purpose: those rows go to the error report instead of getting a guess.
+     */
+    private const array NATIONALITY_CODES = [
+        'ALG' => 'DZ', 'BAN' => 'BD', 'BEN' => 'BJ', 'CAN' => 'CA', 'EGY' => 'EG',
+        'GHA' => 'GH', 'IND' => 'IN', 'IRQ' => 'IQ', 'JOR' => 'JO', 'LEB' => 'LB',
+        'MOR' => 'MA', 'NEP' => 'NP', 'NGA' => 'NG', 'OMA' => 'OM', 'PAK' => 'PK',
+        'PAL' => 'PS', 'PHI' => 'PH', 'SLE' => 'SL', 'SRI' => 'LK', 'SUD' => 'SD',
+        'SYR' => 'SY', 'TUN' => 'TN', 'UAE' => 'AE', 'YEM' => 'YE',
+    ];
+
     /** @var array<string, int> */
     private array $projects = [];
 
@@ -73,7 +86,10 @@ final class LookupIndex
 
     public function nationality(string $text): ?int
     {
-        return $this->nationalities[self::key($text)] ?? null;
+        $code = self::NATIONALITY_CODES[strtoupper(trim($text))] ?? null;
+
+        return $this->nationalities[self::key($text)]
+            ?? ($code === null ? null : $this->nationalities[self::key($code)] ?? null);
     }
 
     public function createProject(string $text): int
@@ -106,6 +122,20 @@ final class LookupIndex
         $this->positions[self::key($title)] = $position->id;
 
         return $position->id;
+    }
+
+    public function createDepartment(string $name): int
+    {
+        // Same as positions: a deleted department still holds the unique name.
+        $department = Department::withTrashed()->where('name', $name)->first();
+        if ($department === null) {
+            $department = Department::query()->create(['name' => $name]);
+        } elseif ($department->trashed()) {
+            $department->restore();
+        }
+        $this->departments[self::key($name)] = $department->id;
+
+        return $department->id;
     }
 
     /**
