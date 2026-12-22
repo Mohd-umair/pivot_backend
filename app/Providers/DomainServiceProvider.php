@@ -9,6 +9,7 @@ use App\Contracts\Audit\SensitiveAccessLogger;
 use App\Contracts\Auth\PermissionCatalog;
 use App\Contracts\Auth\PermissionResolver;
 use App\Contracts\Dashboard\DashboardSummaryProvider;
+use App\Contracts\Erp\EmployeeSource;
 use App\Contracts\Qr\QrCodeGenerator;
 use App\Contracts\Security\BlindIndexer;
 use App\Contracts\Settings\SettingsRepository;
@@ -30,6 +31,7 @@ use App\Services\Auth\ConfigPermissionCatalog;
 use App\Services\Auth\DatabasePermissionResolver;
 use App\Services\Auth\LoginService;
 use App\Services\Dashboard\EmployeeDashboardSummaryProvider;
+use App\Services\Erp\SqlViewEmployeeSource;
 use App\Services\Help\HelpCatalog;
 use App\Services\Qr\EndroidQrCodeGenerator;
 use App\Services\Security\HmacBlindIndexer;
@@ -74,6 +76,17 @@ final class DomainServiceProvider extends ServiceProvider
 
         $this->app->singleton(SettingsRepository::class, static fn (Application $app): SettingsRepository => new CachedDatabaseSettingsRepository($app->make('cache.store')));
         $this->app->singleton(SensitiveAccessLogger::class, DatabaseSensitiveAccessLogger::class);
+
+        // ERP employees: SQL Server views over the read-only `erp` connection (config/erp.php).
+        // Another ERP or an API = another EmployeeSource class bound here.
+        $this->app->bind(EmployeeSource::class, static fn (Application $app): EmployeeSource => new SqlViewEmployeeSource(
+            $app->make('db'),
+            (string) config('erp.connection', 'erp'),
+            (string) config('erp.employees.view'),
+            (array) config('erp.employees.columns', []),
+            config('erp.transfers.view') === null ? null : (string) config('erp.transfers.view'),
+            (array) config('erp.transfers.columns', []),
+        ));
         $this->app->scoped(DashboardSummaryProvider::class, EmployeeDashboardSummaryProvider::class);
         $this->app->singleton(QrCodeGenerator::class, EndroidQrCodeGenerator::class);
 

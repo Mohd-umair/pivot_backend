@@ -45,6 +45,8 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon|null $joining_date
  * @property string|null $previous_engagement_note
  * @property string|null $other_info
+ * @property string|null $erp_row_hash fingerprint of the ERP row last applied (ERP sync)
+ * @property Carbon|null $erp_synced_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -72,6 +74,7 @@ class Employee extends Model
             'blood_group' => BloodGroup::class,
             'date_of_birth' => 'date',
             'joining_date' => 'date',
+            'erp_synced_at' => 'datetime',
         ];
     }
 
