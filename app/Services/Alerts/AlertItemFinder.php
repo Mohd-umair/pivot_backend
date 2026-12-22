@@ -13,6 +13,7 @@ use App\Models\EmployeeIdentityDocument;
 use App\Models\PpeIssueItem;
 use App\Models\Scopes\ProjectScope;
 use App\Services\Compliance\ComplianceService;
+use App\Services\Ppe\PpeHeldLines;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
@@ -121,30 +122,10 @@ final readonly class AlertItemFinder
 
     private function ppe(int $companyId, string $until): QueryBuilder
     {
-        // Same "latest line per item" rule as the worker's PPE status: a newer
-        // issue of the item (not returned) hides the older one.
-        $query = PpeIssueItem::query()
-            ->whereNull('ppe_issue_items.returned_on')
-            ->whereNotNull('ppe_issue_items.expires_on')
-            ->where('ppe_issue_items.expires_on', '<', $until)
-            ->toBase()
-            ->join('ppe_issues as i', 'i.id', '=', 'ppe_issue_items.ppe_issue_id')
-            ->join('ppe_items as t', 't.id', '=', 'ppe_issue_items.ppe_item_id')
-            ->whereNull('i.deleted_at')
-            ->whereNull('t.deleted_at')
-            ->where('t.is_active', true)
-            ->whereNotExists(fn (QueryBuilder $q) => $q->selectRaw('1')
-                ->from('ppe_issue_items as l2')
-                ->join('ppe_issues as i2', 'i2.id', '=', 'l2.ppe_issue_id')
-                ->whereColumn('i2.employee_id', 'i.employee_id')
-                ->whereColumn('l2.ppe_item_id', 'ppe_issue_items.ppe_item_id')
-                ->whereNull('i2.deleted_at')
-                ->whereNull('l2.deleted_at')
-                ->whereNull('l2.returned_on')
-                ->where(fn (QueryBuilder $w) => $w
-                    ->whereColumn('i2.issued_on', '>', 'i.issued_on')
-                    ->orWhere(fn (QueryBuilder $s) => $s->whereColumn('i2.issued_on', '=', 'i.issued_on')->whereColumn('i2.id', '>', 'i.id'))
-                    ->orWhere(fn (QueryBuilder $s) => $s->whereColumn('i2.id', '=', 'i.id')->whereColumn('l2.id', '>', 'ppe_issue_items.id'))));
+        // Same rows as the Expiring PPE page (PpeHeldLines).
+        $query = PpeHeldLines::apply(
+            PpeIssueItem::query()->where('ppe_issue_items.expires_on', '<', $until)->toBase()
+        );
 
         return $this->withEmployee($query, 'i.employee_id', $companyId)
             ->selectRaw('ppe_issue_items.expires_on AS due_on, t.name AS label')

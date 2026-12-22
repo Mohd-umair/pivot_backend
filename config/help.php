@@ -843,6 +843,44 @@ return [
             ],
         ],
 
+        'ppe.expiring' => [
+            'title' => 'Expiring PPE',
+            'route' => '/ppe/expiring',
+            'intro' => 'PPE your workers hold that has expired or will expire soon, soonest first, so the site can plan new issues. Workers are shown under the project they work on now. Open it with PPE, then Expiring PPE, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'See whose PPE is expired or due soon.',
+                    'steps' => [
+                        'To see one project only, click the "All my projects" box in the top bar and choose the project.',
+                        'In Expires within, choose how many days ahead to look (expired PPE is always shown).',
+                        'In Show, choose Expired only or Due soon only to see one group.',
+                        'Choose an Item to see one kind of PPE, or type a worker\'s name or employee number in the "Search name or employee no" box.',
+                        'Click Clear filters to see everything again.',
+                    ],
+                    'result' => 'The line above the table shows how many items have expired and how many are due soon.',
+                    'permission' => ['ppe.view', 'hse.view'],
+                ],
+                [
+                    'text' => 'Give new PPE to a worker on the list.',
+                    'steps' => [
+                        'Click Give PPE at the end of the worker\'s row.',
+                        'The Issue PPE page opens with the worker already chosen. Give the PPE there as usual.',
+                    ],
+                    'result' => 'Once given, the worker drops off this list.',
+                    'permission' => ['ppe.issue', 'hse.edit'],
+                ],
+                [
+                    'text' => 'Download the list as Excel.',
+                    'steps' => [
+                        'Set the filters you want.',
+                        'Click Download Excel at the top right.',
+                    ],
+                    'result' => 'You get an Excel file with the rows that match your filters.',
+                    'permission' => ['ppe.view', 'hse.view'],
+                ],
+            ],
+        ],
+
         'ppe.register' => [
             'title' => 'PPE register',
             'route' => '/ppe/register',
