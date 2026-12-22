@@ -65,9 +65,7 @@ return [
     'imports' => [
         'disk' => env('IMPORTS_DISK', 'local'), // private disk: never web-accessible
         'max_upload_kb' => (int) env('IMPORT_MAX_UPLOAD_KB', 20480),
-        'chunk_size' => 500,
-        'sheet' => 'Proposed Database of Induction',
-        'header_row' => 4, // used only when no row of the file looks like the headings
+        'chunk_size' => 2000, // every chunk reads the sheet again from the start
     ],
 
     // Attachments: photos, ID copies, certificates, health registers. A PRIVATE

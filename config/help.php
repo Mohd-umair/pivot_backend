@@ -459,15 +459,37 @@ return [
         'import' => [
             'title' => 'Import HR list',
             'route' => '/import',
-            'intro' => 'Brings the HR Excel file into the system. Nothing is saved until you click Start import. Open it with Import in the left menu.',
+            'intro' => 'Brings an employee list in Excel into the system. The file can have any layout. Nothing is saved until you click Start import. Open it with Import in the left menu.',
             'actions' => [
                 [
-                    'text' => 'Upload the Excel file and check it.',
+                    'text' => 'Upload an Excel file in any layout.',
                     'steps' => [
-                        'Drop the HR .xlsx file on the upload box, or click the box and choose the file.',
-                        'Wait while the system reads every row. Large files take about a minute.',
-                        'Check the Column mapping: each field shows which column of your file it was matched to. Fix any that are wrong and click "Re-check with this mapping".',
+                        'Drop the .xlsx file on the upload box, or click the box and choose the file.',
+                        'Wait while the system reads every row. Large files take a few minutes.',
+                        'Check Sheet and "Headings are on". If they are wrong, choose the right sheet and the row that has the column names. Choose "No headings in this sheet" if there are none.',
                         'Cells with a formula are read as the value you see in Excel. #N/A counts as empty.',
+                    ],
+                    'permission' => 'import.run',
+                    'company_wide' => true,
+                ],
+                [
+                    'text' => 'Match the columns.',
+                    'steps' => [
+                        'Under Column mapping, each box is something the system can save. It shows the column of your file it was matched to.',
+                        'Click a box to choose another column, or "Not in this file".',
+                        'Employee number is always needed. New employees also need a name, a contract type and a project. Employees already in the system can be updated with fewer columns.',
+                        'Click Re-check.',
+                    ],
+                    'result' => 'After you start the import, the next file with the same headings is matched the same way by itself.',
+                    'permission' => 'import.run',
+                    'company_wide' => true,
+                ],
+                [
+                    'text' => 'Say what unknown values mean.',
+                    'steps' => [
+                        'Look at "Values the system does not know". It lists projects, positions, departments, nationalities and other values that are not in the system.',
+                        'Click Change next to a value and choose what it means, or choose "Leave empty".',
+                        'Click Re-check when you are done.',
                     ],
                     'permission' => 'import.run',
                     'company_wide' => true,
@@ -476,9 +498,9 @@ return [
                     'text' => 'Review new, changed and wrong rows.',
                     'steps' => [
                         'The boxes at the top show how many rows are valid, have problems, are new employees and are updates.',
-                        'New lookups lists projects, positions and departments that are not in the system yet.',
-                        'Problems lists rows that will be skipped. You can download all of them after the import.',
-                        'Click Continue when it looks right, or "Choose another file" to start again. Continue stays grey while no row is valid.',
+                        'Problems lists rows that will be skipped.',
+                        'Values left out lists employees who are imported without one value, for example a passport number that is not a number.',
+                        'Click Continue when it looks right, or "Choose another file" to start again. Continue stays grey while no row is valid, or until you click Re-check after a change.',
                     ],
                     'permission' => 'import.run',
                     'company_wide' => true,
@@ -488,10 +510,10 @@ return [
                     'steps' => [
                         'On the Ready to import screen, tick whether to create the new projects, positions and departments.',
                         'Click Start import and wait for the progress bar to finish.',
-                        'If some rows failed, click "Download error report" to get them as Excel, fix them, and import the file again (that is safe).',
+                        'Click "Download error report" to get the rows that failed and the values that were left out as Excel. Fix them and import the file again (that is safe). ID numbers are not repeated in the report.',
                         'Earlier imports are listed under Recent imports.',
                     ],
-                    'result' => 'New employees are added and existing ones are updated. A changed project is recorded as a transfer.',
+                    'result' => 'New employees are added and existing ones are updated, with their ID documents and emergency contact. A changed project is recorded as a transfer.',
                     'permission' => 'import.run',
                     'company_wide' => true,
                 ],
