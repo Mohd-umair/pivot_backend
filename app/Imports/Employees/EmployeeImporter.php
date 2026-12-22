@@ -16,16 +16,20 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Applies a previewed HR file: upsert by employee_no, chunk by chunk (500 rows
- * per transaction), so re-importing an updated HR list is safe.
+ * Applies a previewed file: upsert by employee_no, chunk by chunk (one
+ * transaction each), so re-importing an updated list is safe.
  *
  *  - new employee: record + open assignment on its project + helmet tag
- *  - known employee: changed fields updated; a different project = transfer
- *  - bad rows (including every row of a duplicated employee_no) go to
- *    import_row_errors and are skipped; the rest of the file still loads
+ *  - known employee: filled cells are updated; a different project = transfer
+ *  - ID documents and emergency contacts: see ImportedRecords
+ *  - bad rows (including every row of a duplicated employee_no) are skipped; a
+ *    bad optional value is left out and its row still loads. Both go to
+ *    import_row_errors
  *
  * @phpstan-import-type MappedRow from RowMapper
- * @phpstan-import-type ResolvedRow from RowMapper
+ * @phpstan-import-type Problem from RowMapper
+ *
+ * @phpstan-type Result array{created: int, updated: int, unchanged: int, transferred: int, failed: int, incomplete: int}
  */
 final class EmployeeImporter
 {
@@ -35,8 +39,8 @@ final class EmployeeImporter
     /** @var array<string, list<int>> duplicated employee_no (upper-case) => rows */
     private array $duplicates = [];
 
-    /** @var array{created: int, updated: int, unchanged: int, transferred: int, failed: int} */
-    private array $result = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'transferred' => 0, 'failed' => 0];
+    /** @var Result */
+    private array $result = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'transferred' => 0, 'failed' => 0, 'incomplete' => 0];
 
     private LookupIndex $lookups;
 
@@ -58,11 +62,12 @@ final class EmployeeImporter
     public function __construct(
         private readonly EmployeeTransferService $assignments,
         private readonly HelmetTagIssuer $tags,
+        private readonly ImportedRecords $records,
     ) {}
 
     /**
      * @param  array<string, int|null>  $mapping
-     * @return array{created: int, updated: int, unchanged: int, transferred: int, failed: int}
+     * @return Result
      */
     public function run(ImportBatch $batch, string $absolutePath, array $mapping, bool $createProjects, bool $createPositions, bool $createDepartments): array
     {
@@ -70,7 +75,7 @@ final class EmployeeImporter
         $this->createProjects = $createProjects;
         $this->createPositions = $createPositions;
         $this->createDepartments = $createDepartments;
-        $this->lookups = new LookupIndex($batch->company_id);
+        $this->lookups = new LookupIndex($batch->company_id, ($batch->summary ?? [])['choices'] ?? []);
         $this->mapper = new RowMapper($mapping, $this->lookups);
         $this->today = CarbonImmutable::now((string) config('induction.timezone'))->startOfDay();
 
@@ -80,7 +85,8 @@ final class EmployeeImporter
             $this->duplicates[mb_strtoupper($dup['employee_no'])] = $dup['rows'];
         }
 
-        (new HrWorkbook($absolutePath))->eachRow(
+        $summary = $batch->summary ?? [];
+        (new HrWorkbook($absolutePath, $summary['sheet'] ?? null, $summary['header_row'] ?? null))->eachRow(
             function (int $rowNo, array $cells): void {
                 $this->buffer[] = [$rowNo, $cells];
             },
@@ -98,26 +104,20 @@ final class EmployeeImporter
         $rows = $this->buffer;
         $this->buffer = [];
 
-        $errors = [];
+        /** @var array<int, array{problems: list<Problem>, data: array<string, string|null>}> $report */
+        $report = [];
         $before = $this->result;
 
-        DB::transaction(function () use ($rows, &$errors): void {
+        DB::transaction(function () use ($rows, &$report): void {
             $mapped = [];
+            $originals = [];
             foreach ($rows as [$rowNo, $cells]) {
                 [$row, $problems] = $this->mapper->map($cells);
-                $resolved = null;
+                $originals[$rowNo] = $cells;
+                $report[$rowNo] = ['problems' => $problems, 'data' => []];
                 if ($row !== null) {
-                    [$resolved, $problems] = $this->resolve($row);
+                    $mapped[$rowNo] = $row;
                 }
-                if ($resolved === null || $problems !== []) {
-                    foreach ($problems as $p) {
-                        $errors[] = ['row_no' => $rowNo, ...$p, 'row_data' => $this->mapper->original($cells)];
-                    }
-                    $this->result['failed']++;
-
-                    continue;
-                }
-                $mapped[$rowNo] = $resolved;
             }
 
             $existing = Employee::query()->withoutGlobalScopes()->withTrashed()
@@ -126,29 +126,58 @@ final class EmployeeImporter
                 ->get()
                 ->keyBy(fn (Employee $e): string => mb_strtoupper($e->employee_no));
 
+            $items = [];
             foreach ($mapped as $rowNo => $row) {
                 $employee = $existing->get(mb_strtoupper($row['employee_no']));
+                $problems = [...($employee === null ? RowMapper::missingForNew($row) : []), ...$this->duplicateProblem($row)];
+                [$ids, $unknown] = $this->resolve($row, create: $problems === []);
+                $problems = [...$problems, ...$unknown];
+                $report[$rowNo]['problems'] = [...$report[$rowNo]['problems'], ...$problems];
+                if (RowMapper::skips($problems)) {
+                    continue;
+                }
+
                 try {
                     // Savepoint per row: a row that breaks a business rule is rolled back alone.
-                    DB::transaction(fn () => $employee === null ? $this->create($row) : $this->update($employee, $row));
+                    $saved = DB::transaction(fn (): Employee => $employee === null ? $this->create($row, $ids) : $this->update($employee, $row, $ids));
                 } catch (DomainRuleViolation $e) {
-                    $errors[] = ['row_no' => $rowNo, 'column' => null, 'message' => $e->getMessage(), 'row_data' => ['employee_no' => $row['employee_no'], 'full_name' => $row['full_name']]];
-                    $this->result['failed']++;
+                    $report[$rowNo]['problems'][] = ['column' => '', 'message' => $e->getMessage(), 'skips' => true];
+
+                    continue;
                 }
+                $items[] = ['row_no' => $rowNo, 'employee_id' => $saved->id, 'documents' => $row['documents'], 'phones' => $row['phones'], 'contact_name' => $row['contact_name']];
+            }
+
+            foreach ($this->records->save($items) as $rowNo => $problems) {
+                $report[$rowNo]['problems'] = [...$report[$rowNo]['problems'], ...$problems];
+            }
+
+            $report = array_filter($report, fn (array $r): bool => $r['problems'] !== []);
+            foreach (array_keys($report) as $rowNo) {
+                $report[$rowNo]['data'] = $this->mapper->original($originals[$rowNo]);
             }
         });
 
+        $errors = [];
         $now = now();
+        foreach ($report as $rowNo => ['problems' => $problems, 'data' => $data]) {
+            $skipped = RowMapper::skips($problems);
+            $this->result[$skipped ? 'failed' : 'incomplete']++;
+            foreach ($problems as $p) {
+                $errors[] = [
+                    'import_batch_id' => $this->batch->id,
+                    'row_no' => $rowNo,
+                    'column' => $p['column'] === '' ? null : $p['column'],
+                    'message' => mb_substr($p['message'], 0, 500),
+                    'row_skipped' => $skipped,
+                    'row_data' => json_encode($data, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+        }
         foreach (array_chunk($errors, 200) as $chunk) {
-            ImportRowError::query()->insert(array_map(fn (array $e): array => [
-                'import_batch_id' => $this->batch->id,
-                'row_no' => $e['row_no'],
-                'column' => $e['column'],
-                'message' => mb_substr($e['message'], 0, 500),
-                'row_data' => json_encode($e['row_data'], JSON_THROW_ON_ERROR),
-                'created_at' => $now,
-                'updated_at' => $now,
-            ], $chunk));
+            ImportRowError::query()->insert($chunk);
         }
 
         $ok = ($this->result['created'] - $before['created']) + ($this->result['updated'] - $before['updated']) + ($this->result['unchanged'] - $before['unchanged']);
@@ -159,66 +188,81 @@ final class EmployeeImporter
     }
 
     /**
-     * Project / position / department text => id (creating them only if the user said so),
-     * plus the duplicate check. Returns the row with ids and any problems.
+     * Project / position / department text => id, creating them only if the user
+     * said so. An unknown project skips the row; the others are left out.
      *
      * @param  MappedRow  $row
-     * @return array{0: ResolvedRow, 1: list<array{column: string, message: string}>}
+     * @return array{0: array{project: int|null, position: int|null, department: int|null}, 1: list<Problem>}
      */
-    private function resolve(array $row): array
+    private function resolve(array $row, bool $create): array
     {
+        $ids = ['project' => null, 'position' => null, 'department' => null];
         $problems = [];
 
-        $projectId = $this->lookups->project($row['project']);
-        if ($projectId === null && $this->createProjects) {
-            $projectId = $this->lookups->createProject($row['project']);
-        }
-        if ($projectId === null) {
-            $problems[] = ['column' => ImportField::Project->label(), 'message' => "Unknown project \"{$row['project']}\"."];
-        }
-
-        $positionId = null;
-        if ($row['position'] !== null) {
-            $positionId = $this->lookups->position($row['position']);
-            if ($positionId === null && $this->createPositions) {
-                $positionId = $this->lookups->createPosition($row['position']);
+        foreach ([ImportField::Project, ImportField::Position, ImportField::Department] as $field) {
+            $text = $row[$field->value];
+            if ($text === null) {
+                continue;
             }
-            if ($positionId === null) {
-                $problems[] = ['column' => ImportField::Position->label(), 'message' => "Unknown position \"{$row['position']}\"."];
+            $id = $this->lookups->resolve($field, $text);
+            if ($id === null && $create && $this->mayCreate($field) && ! RowMapper::skips($problems)) {
+                $id = match ($field) {
+                    ImportField::Project => $this->lookups->createProject($text),
+                    ImportField::Position => $this->lookups->createPosition($text),
+                    ImportField::Department => $this->lookups->createDepartment($text),
+                };
             }
-        }
-
-        $departmentId = null;
-        if ($row['department'] !== null) {
-            $departmentId = $this->lookups->department($row['department']);
-            if ($departmentId === null && $this->createDepartments) {
-                $departmentId = $this->lookups->createDepartment($row['department']);
-            }
-            if ($departmentId === null) {
-                $problems[] = ['column' => ImportField::Department->label(), 'message' => "Unknown department \"{$row['department']}\"."];
+            if (is_int($id)) {
+                $ids[$field->value] = $id;
+            } elseif ($create && ! ($this->mayCreate($field) && RowMapper::skips($problems))) {
+                $problems[] = RowMapper::problem($field, "Unknown {$field->value} \"{$text}\".", skips: $field === ImportField::Project);
             }
         }
 
-        $dupRows = $this->duplicates[mb_strtoupper($row['employee_no'])] ?? null;
-        if ($dupRows !== null) {
-            $problems[] = ['column' => ImportField::EmployeeNo->label(), 'message' => "Employee number {$row['employee_no']} appears ".count($dupRows).' times in the file (rows '.implode(', ', $dupRows).'). Fix the file and import again.'];
-        }
-
-        return [[...$row, 'project_id' => $projectId, 'position_id' => $positionId, 'department_id' => $departmentId], $problems];
+        return [$ids, $problems];
     }
 
-    /** @param ResolvedRow $row */
-    private function create(array $row): void
+    private function mayCreate(ImportField $field): bool
     {
-        $employee = Employee::query()->create([...$this->columns($row), 'company_id' => $this->batch->company_id]);
-        $start = isset($row['joining_date']) ? CarbonImmutable::parse($row['joining_date']) : $this->today;
-        $this->assignments->start($employee, $this->project((int) $row['project_id']), $start);
+        return match ($field) {
+            ImportField::Project => $this->createProjects,
+            ImportField::Position => $this->createPositions,
+            ImportField::Department => $this->createDepartments,
+            default => false,
+        };
+    }
+
+    /**
+     * @param  MappedRow  $row
+     * @return list<Problem>
+     */
+    private function duplicateProblem(array $row): array
+    {
+        $rows = $this->duplicates[mb_strtoupper($row['employee_no'])] ?? null;
+
+        return $rows === null ? [] : [RowMapper::problem(ImportField::EmployeeNo, "Employee number {$row['employee_no']} appears ".count($rows).' times in the file (rows '.implode(', ', $rows).'). Fix the file and import again.')];
+    }
+
+    /**
+     * @param  MappedRow  $row
+     * @param  array{project: int|null, position: int|null, department: int|null}  $ids
+     */
+    private function create(array $row, array $ids): Employee
+    {
+        $employee = Employee::query()->create([...$this->columns($row, $ids), 'company_id' => $this->batch->company_id]);
+        $start = $row['joining_date'] !== null ? CarbonImmutable::parse($row['joining_date']) : $this->today;
+        $this->assignments->start($employee, $this->project((int) $ids['project']), $start);
         $this->tags->ensureActiveTag($employee);
         $this->result['created']++;
+
+        return $employee;
     }
 
-    /** @param ResolvedRow $row */
-    private function update(Employee $employee, array $row): void
+    /**
+     * @param  MappedRow  $row
+     * @param  array{project: int|null, position: int|null, department: int|null}  $ids
+     */
+    private function update(Employee $employee, array $row, array $ids): Employee
     {
         $changed = false;
         if ($employee->trashed()) {
@@ -226,17 +270,17 @@ final class EmployeeImporter
             $changed = true;
         }
 
-        $employee->fill($this->columns($row));
+        $employee->fill($this->columns($row, $ids));
         if ($employee->isDirty()) {
             $employee->save();
             $changed = true;
         }
 
-        if ($employee->current_project_id === null) {
-            $this->assignments->start($employee, $this->project((int) $row['project_id']), $this->today);
+        if ($ids['project'] !== null && $employee->current_project_id === null) {
+            $this->assignments->start($employee, $this->project($ids['project']), $this->today);
             $changed = true;
-        } elseif ($employee->current_project_id !== $row['project_id']) {
-            $this->assignments->transfer($employee, $this->project((int) $row['project_id']), $this->today, 'HR import '.$this->today->toDateString());
+        } elseif ($ids['project'] !== null && $employee->current_project_id !== $ids['project']) {
+            $this->assignments->transfer($employee, $this->project($ids['project']), $this->today, 'HR import '.$this->today->toDateString());
             $this->result['transferred']++;
             $changed = true;
         }
@@ -246,29 +290,25 @@ final class EmployeeImporter
         }
 
         $this->result[$changed ? 'updated' : 'unchanged']++;
+
+        return $employee;
     }
 
     /**
-     * @param  ResolvedRow  $row
+     * Only filled cells: an empty one never wipes a value entered in the app.
+     *
+     * @param  MappedRow  $row
+     * @param  array{project: int|null, position: int|null, department: int|null}  $ids
      * @return array<string, mixed>
      */
-    private function columns(array $row): array
+    private function columns(array $row, array $ids): array
     {
-        $columns = [
-            'employee_no' => $row['employee_no'],
-            'full_name' => $row['full_name'],
-            'contract_type' => $row['contract_type'],
-        ];
-        if ($row['position_id'] !== null) {
-            $columns['position_id'] = $row['position_id'];
-        }
-        foreach (['department_id', 'nationality_id', 'blood_group', 'date_of_birth', 'joining_date'] as $optional) {
-            if (array_key_exists($optional, $row) && $row[$optional] !== null) {
-                $columns[$optional] = $row[$optional];
-            }
+        $columns = ['employee_no' => $row['employee_no'], 'position_id' => $ids['position'], 'department_id' => $ids['department']];
+        foreach (['full_name', 'contract_type', 'nationality_id', 'blood_group', 'date_of_birth', 'joining_date', 'previous_engagement_note', 'other_info'] as $key) {
+            $columns[$key] = $row[$key];
         }
 
-        return $columns;
+        return array_filter($columns, fn (mixed $value): bool => $value !== null);
     }
 
     private function project(int $id): Project

@@ -23,15 +23,24 @@ final class AnalyseEmployeeImport implements ShouldQueue
 
     public int $timeout = 900;
 
-    /** @param array<string, int|null>|null $mapping */
-    public function __construct(public readonly int $batchId, public readonly ?array $mapping = null) {}
+    /**
+     * @param  array<string, int|null>|null  $mapping
+     * @param  array<string, array<string, string|null>>|null  $choices
+     */
+    public function __construct(
+        public readonly int $batchId,
+        public readonly ?array $mapping = null,
+        public readonly ?string $sheet = null,
+        public readonly ?int $headerRow = null,
+        public readonly ?array $choices = null,
+    ) {}
 
     public function handle(ImportAnalyzer $analyzer, ImportFiles $files): void
     {
         $batch = ImportBatch::query()->findOrFail($this->batchId);
 
         try {
-            $summary = $analyzer->analyse($batch, $files->absolutePath($batch), $this->mapping);
+            $summary = $analyzer->analyse($batch, $files->absolutePath($batch), $this->mapping, $this->sheet, $this->headerRow, $this->choices);
             $batch->forceFill([
                 'status' => ImportStatus::Previewed,
                 'summary' => $summary,
