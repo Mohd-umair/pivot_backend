@@ -14,11 +14,11 @@ use Throwable;
  * Turns one row of raw cells into clean employee values, or a list of
  * problems ("column => message") that go to import_row_errors.
  *
- * Project and position stay TEXT here: whether an unknown one is an error or
- * a new record depends on the user's confirmation, decided by the caller.
+ * Project, position and department stay TEXT here: whether an unknown one is an
+ * error or a new record depends on the user's confirmation, decided by the caller.
  *
- * @phpstan-type MappedRow array{employee_no: string, full_name: string, contract_type: ContractType, project: string, position: string|null, department_id?: int|null, nationality_id?: int|null, blood_group?: BloodGroup|null, date_of_birth?: string|null, joining_date?: string|null}
- * @phpstan-type ResolvedRow array{employee_no: string, full_name: string, contract_type: ContractType, project: string, position: string|null, department_id?: int|null, nationality_id?: int|null, blood_group?: BloodGroup|null, date_of_birth?: string|null, joining_date?: string|null, project_id: int|null, position_id: int|null}
+ * @phpstan-type MappedRow array{employee_no: string, full_name: string, contract_type: ContractType, project: string, position: string|null, department: string|null, nationality_id?: int|null, blood_group?: BloodGroup|null, date_of_birth?: string|null, joining_date?: string|null}
+ * @phpstan-type ResolvedRow array{employee_no: string, full_name: string, contract_type: ContractType, project: string, position: string|null, department: string|null, nationality_id?: int|null, blood_group?: BloodGroup|null, date_of_birth?: string|null, joining_date?: string|null, project_id: int|null, position_id: int|null, department_id: int|null}
  * @phpstan-type Problem array{column: string, message: string}
  */
 final readonly class RowMapper
@@ -66,25 +66,22 @@ final readonly class RowMapper
             'contract_type' => $contract ?? ContractType::Labour,
             'project' => (string) $project,
             'position' => $text(ImportField::Position),
+            'department' => $this->optional($cells, ImportField::Department),
         ];
 
         // Optional columns: only touched when mapped AND filled, so an empty
         // column never wipes a value someone entered in the app.
-        if (($value = $text(ImportField::Department)) !== null) {
-            $row['department_id'] = $this->lookups->department($value)
-                ?? $this->fail($problems, ImportField::Department, "Unknown department \"{$value}\".");
-        }
-        if (($value = $text(ImportField::Nationality)) !== null) {
+        if (($value = $this->optional($cells, ImportField::Nationality)) !== null) {
             $row['nationality_id'] = $this->lookups->nationality($value)
                 ?? $this->fail($problems, ImportField::Nationality, "Unknown nationality \"{$value}\".");
         }
-        if (($value = $text(ImportField::BloodGroup)) !== null) {
+        if (($value = $this->optional($cells, ImportField::BloodGroup)) !== null) {
             $row['blood_group'] = $this->bloodGroup($value)
                 ?? $this->fail($problems, ImportField::BloodGroup, "\"{$value}\" is not a blood group.");
         }
         foreach ([ImportField::DateOfBirth, ImportField::JoiningDate] as $field) {
-            $raw = $this->raw($cells, $field);
-            if ($raw !== null && trim((string) $raw) !== '') {
+            if ($this->optional($cells, $field) !== null) {
+                $raw = $this->raw($cells, $field);
                 $row[$field->value] = $this->date($raw)
                     ?? $this->fail($problems, $field, "\"{$raw}\" is not a date.");
             }
@@ -138,6 +135,19 @@ final readonly class RowMapper
         $value = trim(preg_replace('/\s+/u', ' ', (string) $raw) ?? '');
 
         return $value === '' ? null : $value;
+    }
+
+    /**
+     * Text of an optional column. Excel lookups write 0 for an empty source
+     * cell, so a lone 0 means "not filled" here.
+     *
+     * @param  array<int, mixed>  $cells
+     */
+    private function optional(array $cells, ImportField $field): ?string
+    {
+        $value = $this->text($cells, $field);
+
+        return $value === '0' ? null : $value;
     }
 
     private function contractType(?string $value): ?ContractType

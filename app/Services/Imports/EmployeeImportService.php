@@ -54,11 +54,11 @@ final readonly class EmployeeImportService
         return $batch->refresh();
     }
 
-    public function confirm(ImportBatch $batch, User $user, bool $createProjects, bool $createPositions): ImportBatch
+    public function confirm(ImportBatch $batch, User $user, bool $createProjects, bool $createPositions, bool $createDepartments): ImportBatch
     {
         $summary = $batch->summary ?? [];
         if ($batch->status !== ImportStatus::Previewed || ($summary['ready'] ?? false) !== true) {
-            throw new DomainRuleViolation('Only a previewed file with all required columns mapped can be imported.');
+            throw new DomainRuleViolation('Only a previewed file with all required columns mapped and at least one valid row can be imported.');
         }
         $running = ImportBatch::query()
             ->where('company_id', $batch->company_id)
@@ -74,7 +74,7 @@ final readonly class EmployeeImportService
             'started_at' => now(),
             'ok_rows' => 0,
             'failed_rows' => 0,
-            'summary' => [...$summary, 'options' => ['create_projects' => $createProjects, 'create_positions' => $createPositions], 'confirmed_by' => $user->id],
+            'summary' => [...$summary, 'options' => ['create_projects' => $createProjects, 'create_positions' => $createPositions, 'create_departments' => $createDepartments], 'confirmed_by' => $user->id],
         ])->save();
         $batch->rowErrors()->delete();
 

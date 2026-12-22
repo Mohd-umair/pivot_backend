@@ -7,7 +7,7 @@ namespace App\Http\Requests\Imports;
 use App\Models\ImportBatch;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Confirm a previewed import; say whether missing projects / positions may be created. */
+/** Confirm a previewed import; say whether missing projects / positions / departments may be created. */
 final class ConfirmImportRequest extends FormRequest
 {
     public function authorize(): bool
@@ -23,6 +23,7 @@ final class ConfirmImportRequest extends FormRequest
         return [
             'create_projects' => ['required', 'boolean'],
             'create_positions' => ['required', 'boolean'],
+            'create_departments' => ['sometimes', 'boolean'], // yes when left out
         ];
     }
 }
