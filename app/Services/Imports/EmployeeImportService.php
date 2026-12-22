@@ -7,9 +7,11 @@ namespace App\Services\Imports;
 use App\Enums\ImportStatus;
 use App\Enums\ImportType;
 use App\Exceptions\DomainRuleViolation;
+use App\Imports\Employees\HrWorkbook;
 use App\Jobs\AnalyseEmployeeImport;
 use App\Jobs\RunEmployeeImport;
 use App\Models\ImportBatch;
+use App\Models\ImportLayout;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 
@@ -38,8 +40,13 @@ final readonly class EmployeeImportService
         return $batch->refresh();
     }
 
-    /** @param array<string, int|null> $mapping */
-    public function analyse(ImportBatch $batch, array $mapping): ImportBatch
+    /**
+     * Preview again with what the user chose; null = let the app find it.
+     *
+     * @param  array<string, int|null>|null  $mapping
+     * @param  array<string, array<string, string|null>>|null  $choices  field => text in the file => public id / code, null = leave empty
+     */
+    public function analyse(ImportBatch $batch, ?array $mapping, ?string $sheet = null, ?int $headerRow = null, ?array $choices = null): ImportBatch
     {
         if (! in_array($batch->status, [ImportStatus::Uploaded, ImportStatus::Previewed, ImportStatus::Failed], true)) {
             throw new DomainRuleViolation('This import can no longer be changed.');
@@ -49,7 +56,7 @@ final readonly class EmployeeImportService
         }
 
         $batch->forceFill(['status' => ImportStatus::Analysing])->save();
-        AnalyseEmployeeImport::dispatch($batch->id, $mapping);
+        AnalyseEmployeeImport::dispatch($batch->id, $mapping, $sheet, $headerRow, $choices);
 
         return $batch->refresh();
     }
@@ -78,8 +85,29 @@ final readonly class EmployeeImportService
         ])->save();
         $batch->rowErrors()->delete();
 
+        $this->rememberLayout($batch, $summary);
+
         RunEmployeeImport::dispatch($batch->id, $user->id);
 
         return $batch->refresh();
+    }
+
+    /**
+     * The next file with the same headings is matched the same way.
+     *
+     * @param  array<string, mixed>  $summary
+     */
+    private function rememberLayout(ImportBatch $batch, array $summary): void
+    {
+        if (($summary['header_row'] ?? HrWorkbook::NO_HEADINGS) === HrWorkbook::NO_HEADINGS) {
+            return; // nothing to recognise the file by
+        }
+        /** @var list<array{index: int, label: string}> $headers */
+        $headers = $summary['headers'];
+
+        ImportLayout::withTrashed()->updateOrCreate(
+            ['company_id' => $batch->company_id, 'type' => ImportType::Employees, 'fingerprint' => ImportLayout::fingerprint(array_column($headers, 'label', 'index'))],
+            ['mapping' => $summary['mapping'], 'choices' => $summary['choices'] ?? []],
+        );
     }
 }

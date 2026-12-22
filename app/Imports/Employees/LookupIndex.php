@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Imports\Employees;
 
+use App\Enums\BloodGroup;
+use App\Enums\ContractType;
 use App\Models\Department;
 use App\Models\Nationality;
 use App\Models\Position;
@@ -20,7 +22,7 @@ final class LookupIndex
     /**
      * Country codes used in the HR list (from the ERP) => ISO 3166-1 alpha-2.
      * Codes that could be two countries (BAH, BUR, CAM, MAL) are left out on
-     * purpose: those rows go to the error report instead of getting a guess.
+     * purpose: the user picks the country instead of us guessing.
      */
     private const array NATIONALITY_CODES = [
         'ALG' => 'DZ', 'BAN' => 'BD', 'BEN' => 'BJ', 'CAN' => 'CA', 'EGY' => 'EG',
@@ -42,22 +44,86 @@ final class LookupIndex
     /** @var array<string, int> */
     private array $nationalities = [];
 
-    public function __construct(private readonly int $companyId)
+    /** @var array<string, array<string, int|ContractType|BloodGroup|null>> field => text => what the user chose (null = leave empty) */
+    private array $chosen = [];
+
+    /** @param array<string, array<string, string|null>> $choices field => text => public id / code, null = leave empty */
+    public function __construct(private readonly int $companyId, array $choices = [])
     {
-        foreach (Project::query()->where('company_id', $companyId)->get(['id', 'code', 'name']) as $p) {
+        $projects = Project::query()->where('company_id', $companyId)->get(['id', 'public_id', 'code', 'name']);
+        foreach ($projects as $p) {
             $this->projects[self::key($p->code)] = $p->id;
             $this->projects[self::key($p->name)] ??= $p->id;
         }
-        foreach (Position::query()->get(['id', 'title']) as $p) {
+        foreach (($positions = Position::query()->get(['id', 'public_id', 'title'])) as $p) {
             $this->positions[self::key($p->title)] = $p->id;
         }
-        foreach (Department::query()->get(['id', 'name']) as $d) {
+        foreach (($departments = Department::query()->get(['id', 'public_id', 'name'])) as $d) {
             $this->departments[self::key($d->name)] = $d->id;
         }
         foreach (Nationality::query()->get(['id', 'iso2', 'name']) as $n) {
             $this->nationalities[self::key($n->iso2)] = $n->id;
             $this->nationalities[self::key($n->name)] = $n->id;
         }
+
+        $ids = [
+            ImportField::Project->value => $projects->pluck('id', 'public_id')->all(),
+            ImportField::Position->value => $positions->pluck('id', 'public_id')->all(),
+            ImportField::Department->value => $departments->pluck('id', 'public_id')->all(),
+        ];
+        foreach ($choices as $field => $texts) {
+            foreach ($texts as $text => $value) {
+                $target = $value === null ? null : match (ImportField::tryFrom($field)) {
+                    ImportField::Nationality => $this->nationalities[self::key($value)] ?? null,
+                    ImportField::ContractType => ContractType::tryFrom($value),
+                    ImportField::BloodGroup => BloodGroup::tryFrom($value),
+                    default => $ids[$field][$value] ?? null,
+                };
+                // A choice whose record is gone no longer counts.
+                if ($value === null || $target !== null) {
+                    $this->chosen[$field][self::key((string) $text)] = $target;
+                }
+            }
+        }
+    }
+
+    /** The user decided what this text means (possibly: leave it empty). */
+    public function isChosen(ImportField $field, string $text): bool
+    {
+        return array_key_exists(self::key($text), $this->chosen[$field->value] ?? []);
+    }
+
+    /** What the text of a matchable field stands for; null when unknown or left empty on purpose. */
+    public function resolve(ImportField $field, string $text): int|ContractType|BloodGroup|null
+    {
+        return $this->isChosen($field, $text) ? $this->chosen[$field->value][self::key($text)] : $this->match($field, $text);
+    }
+
+    /** The app's own match, without the user's choices. */
+    public function match(ImportField $field, string $text): int|ContractType|BloodGroup|null
+    {
+        return match ($field) {
+            ImportField::Project => $this->project($text),
+            ImportField::Position => $this->position($text),
+            ImportField::Department => $this->department($text),
+            ImportField::Nationality => $this->nationality($text),
+            ImportField::ContractType => match (strtoupper($text)) {
+                'LABOUR', 'LABOR', 'LABOURER', 'WORKER' => ContractType::Labour,
+                'STAFF' => ContractType::Staff,
+                default => null,
+            },
+            ImportField::BloodGroup => self::bloodGroup($text),
+            default => null,
+        };
+    }
+
+    private static function bloodGroup(string $value): ?BloodGroup
+    {
+        $v = strtoupper(str_replace(' ', '', $value));
+        $v = str_replace(['POSITIVE', 'POS', '+VE', 'VE+'], '+', $v);
+        $v = str_replace(['NEGATIVE', 'NEG', '-VE', 'VE-'], '-', $v);
+
+        return BloodGroup::tryFrom($v);
     }
 
     public static function key(string $text): string
@@ -65,7 +131,7 @@ final class LookupIndex
         return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $text) ?? ''));
     }
 
-    public function project(string $text): ?int
+    private function project(string $text): ?int
     {
         $proposal = self::proposeProject($text);
 
@@ -74,17 +140,17 @@ final class LookupIndex
             ?? null;
     }
 
-    public function position(string $title): ?int
+    private function position(string $title): ?int
     {
         return $this->positions[self::key($title)] ?? null;
     }
 
-    public function department(string $name): ?int
+    private function department(string $name): ?int
     {
         return $this->departments[self::key($name)] ?? null;
     }
 
-    public function nationality(string $text): ?int
+    private function nationality(string $text): ?int
     {
         $code = self::NATIONALITY_CODES[strtoupper(trim($text))] ?? null;
 

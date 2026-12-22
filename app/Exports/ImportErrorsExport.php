@@ -30,7 +30,7 @@ final readonly class ImportErrorsExport implements FromGenerator, ShouldAutoSize
         foreach ($this->batch->rowErrors()->orderBy('row_no')->orderBy('id')->lazy(500) as $error) {
             /** @var ImportRowError $error */
             $data = $error->row_data ?? [];
-            $row = [$error->row_no, $error->column, $error->message];
+            $row = [$error->row_no, $error->row_skipped ? 'Row not imported' : 'Imported without this value', $error->column, $error->message];
             foreach (ImportField::cases() as $field) {
                 $row[] = $data[$field->value] ?? null;
             }
@@ -41,7 +41,7 @@ final readonly class ImportErrorsExport implements FromGenerator, ShouldAutoSize
     /** @return list<string> */
     public function headings(): array
     {
-        return ['Row in file', 'Column', 'Problem', ...array_map(fn (ImportField $f): string => $f->label(), ImportField::cases())];
+        return ['Row in file', 'Result', 'Column', 'Problem', ...array_map(fn (ImportField $f): string => $f->label(), ImportField::cases())];
     }
 
     public function title(): string

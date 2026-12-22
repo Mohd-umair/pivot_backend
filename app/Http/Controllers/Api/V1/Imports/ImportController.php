@@ -57,7 +57,7 @@ final class ImportController extends Controller
 
     public function analyse(AnalyseImportRequest $request, ImportBatch $importBatch): JsonResponse
     {
-        $batch = $this->imports->analyse($importBatch, $request->mapping());
+        $batch = $this->imports->analyse($importBatch, $request->mapping(), $request->sheet(), $request->headerRow(), $request->choices());
 
         return (new ImportBatchResource($batch->load('file')))->response()->setStatusCode(202);
     }
