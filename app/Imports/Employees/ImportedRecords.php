@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Imports\Employees;
 
 use App\Contracts\Security\BlindIndexer;
+use App\Models\Employee;
 use App\Models\EmployeeEmergencyContact;
 use App\Models\EmployeeIdentityDocument;
 use App\Support\Audit\ActingUser;
@@ -22,11 +23,14 @@ use Illuminate\Support\Str;
  *
  * @phpstan-type Item array{row_no: int, employee_id: int, documents: list<Document>, phones: list<string>, contact_name: string|null}
  */
-final readonly class ImportedRecords
+final class ImportedRecords
 {
     private const string DEFAULT_CONTACT = 'Emergency contact';
 
-    public function __construct(private BlindIndexer $index) {}
+    /** @var array<int, string|null> employee id => employee number */
+    private array $ownerNumbers = [];
+
+    public function __construct(private readonly BlindIndexer $index) {}
 
     /**
      * @param  list<Item>  $items
@@ -78,8 +82,9 @@ final readonly class ImportedRecords
                 $key = $doc['type']->value.'|'.$hashes[$i][$d];
                 $owner = $owners[$key] ?? null;
                 if ($owner !== null) {
-                    if (($owner instanceof EmployeeIdentityDocument ? $owner->employee_id : $owner) !== $item['employee_id']) {
-                        $problems[$item['row_no']][] = ['column' => $doc['type']->label(), 'message' => 'This number is already registered to another employee.', 'skips' => false];
+                    $ownerId = $owner instanceof EmployeeIdentityDocument ? $owner->employee_id : $owner;
+                    if ($ownerId !== $item['employee_id']) {
+                        $problems[$item['row_no']][] = ['column' => $doc['type']->label(), 'message' => $this->takenBy($ownerId), 'skips' => false];
                     } elseif ($owner instanceof EmployeeIdentityDocument) {
                         $this->refresh($owner, $doc['expiry']);
                     }
@@ -102,6 +107,20 @@ final readonly class ImportedRecords
         $this->insert('employee_identity_documents', $insert);
 
         return $problems;
+    }
+
+    /**
+     * Names the employee who holds the number (employee number only, never
+     * the ID number), so the clash can be found: often the same person under
+     * an old employee number.
+     */
+    private function takenBy(int $employeeId): string
+    {
+        $no = $this->ownerNumbers[$employeeId] ??= Employee::query()->withoutGlobalScopes()->withTrashed()->whereKey($employeeId)->value('employee_no');
+
+        return $no === null
+            ? 'This number is already registered to another employee.'
+            : "This number is already registered to employee {$no}.";
     }
 
     private function refresh(EmployeeIdentityDocument $document, ?string $expiry): void

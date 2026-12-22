@@ -32,6 +32,24 @@ final class LookupIndex
         'SYR' => 'SY', 'TUN' => 'TN', 'UAE' => 'AE', 'YEM' => 'YE',
     ];
 
+    /**
+     * Nationality words (the ERP gives "INDIAN", not "India") => ISO 3166-1
+     * alpha-2. Matched in any case; unknown words are reported, not guessed.
+     */
+    private const array DEMONYMS = [
+        'AFGHAN' => 'AF', 'ALGERIAN' => 'DZ', 'AMERICAN' => 'US', 'BAHRAINI' => 'BH', 'BANGLADESHI' => 'BD',
+        'BRITISH' => 'GB', 'BURMESE' => 'MM', 'CAMEROONIAN' => 'CM', 'CANADIAN' => 'CA', 'CHINESE' => 'CN',
+        'EGYPTIAN' => 'EG', 'EMIRATI' => 'AE', 'ETHIOPIAN' => 'ET', 'FILIPINO' => 'PH', 'FILIPINA' => 'PH',
+        'FRENCH' => 'FR', 'GERMAN' => 'DE', 'GHANAIAN' => 'GH', 'INDIAN' => 'IN', 'INDONESIAN' => 'ID',
+        'IRANIAN' => 'IR', 'IRAQI' => 'IQ', 'ITALIAN' => 'IT', 'JORDANIAN' => 'JO', 'KENYAN' => 'KE',
+        'KUWAITI' => 'KW', 'LEBANESE' => 'LB', 'MALAYSIAN' => 'MY', 'MOROCCAN' => 'MA', 'NEPALESE' => 'NP',
+        'NEPALI' => 'NP', 'NIGERIAN' => 'NG', 'OMANI' => 'OM', 'PAKISTANI' => 'PK', 'PALESTINIAN' => 'PS',
+        'QATARI' => 'QA', 'SAUDI' => 'SA', 'SENEGALESE' => 'SN', 'SIERRA LEONEAN' => 'SL', 'SOMALI' => 'SO',
+        'SOUTH AFRICAN' => 'ZA', 'SRI LANKAN' => 'LK', 'SRILANKAN' => 'LK', 'SUDANESE' => 'SD', 'SYRIAN' => 'SY',
+        'TANZANIAN' => 'TZ', 'THAI' => 'TH', 'TUNISIAN' => 'TN', 'TURKISH' => 'TR', 'UGANDAN' => 'UG',
+        'UZBEK' => 'UZ', 'VIETNAMESE' => 'VN', 'YEMENI' => 'YE', 'ZIMBABWEAN' => 'ZW',
+    ];
+
     /** @var array<string, int> */
     private array $projects = [];
 
@@ -152,7 +170,8 @@ final class LookupIndex
 
     private function nationality(string $text): ?int
     {
-        $code = self::NATIONALITY_CODES[strtoupper(trim($text))] ?? null;
+        $upper = strtoupper(trim(preg_replace('/\s+/u', ' ', $text) ?? ''));
+        $code = self::NATIONALITY_CODES[$upper] ?? self::DEMONYMS[$upper] ?? null;
 
         return $this->nationalities[self::key($text)]
             ?? ($code === null ? null : $this->nationalities[self::key($code)] ?? null);

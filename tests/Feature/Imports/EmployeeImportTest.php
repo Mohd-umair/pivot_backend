@@ -432,7 +432,7 @@ it('imports ID documents and the emergency contact without ever writing an ID nu
         ->and(ImportRowError::query()->where('row_no', 3)->orderBy('id')->pluck('message')->all())->toBe([
             'The number has a sign that is not allowed, or is too short or too long.',
             'Not every part is a phone number, or there are more than two.',
-            'This number is already registered to another employee.',
+            'This number is already registered to employee 86001.',
         ]);
 
     // The same list again changes nothing; a renewed passport replaces the number.

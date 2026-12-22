@@ -9,6 +9,7 @@ use App\Models\EmployeeAssignment;
 use App\Models\ErpSyncError;
 use App\Models\ErpSyncRun;
 use App\Models\HelmetTag;
+use App\Models\Nationality;
 use App\Models\Position;
 use App\Models\Project;
 
@@ -162,6 +163,19 @@ it('does not add people who already left, and reports duplicates and unknown sta
         ->and(Employee::query()->withoutGlobalScopes()->pluck('employee_no')->all())->toBe(['70003'])
         ->and(ErpSyncError::query()->where('employee_no', '70002')->count())->toBe(2)
         ->and(ErpSyncError::query()->where('employee_no', '70003')->value('message'))->toContain('"Mystery"');
+});
+
+it('understands nationality words like INDIAN and names the holder of a clashing passport', function () {
+    $india = Nationality::query()->create(['iso2' => 'IN', 'name' => 'India']);
+    fakeErp([
+        erpRow('70001', ['nationality' => 'INDIAN', 'passport_no' => 'N1234567']),
+        erpRow('70002', ['nationality' => 'Sri Lankan', 'passport_no' => 'N1234567']),
+    ]);
+
+    $this->artisan('erp:sync')->assertSuccessful();
+
+    expect(Employee::query()->withoutGlobalScopes()->where('employee_no', '70001')->value('nationality_id'))->toBe($india->id)
+        ->and(ErpSyncError::query()->where('employee_no', '70002')->pluck('message')->all())->toContain('This number is already registered to employee 70001.');
 });
 
 it('saves nothing on a dry run', function () {
