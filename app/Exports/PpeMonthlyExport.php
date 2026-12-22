@@ -8,6 +8,7 @@ use App\Exports\Sheets\PpeDeductionsSheet;
 use App\Exports\Sheets\PpeMonthlyTableSheet;
 use App\Models\PpeIssue;
 use Illuminate\Database\Eloquent\Builder;
+use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 /**
@@ -18,7 +19,7 @@ use Maatwebsite\Excel\Concerns\WithMultipleSheets;
  * @phpstan-import-type ReasonRow from \App\Services\Ppe\PpeMonthly
  * @phpstan-import-type ProjectRow from \App\Services\Ppe\PpeMonthly
  */
-final readonly class PpeMonthlyExport implements WithMultipleSheets
+final readonly class PpeMonthlyExport implements Export, WithMultipleSheets
 {
     /**
      * @param  list<ItemRow>  $items
