@@ -33,14 +33,15 @@ final class MedicalWorklistController extends Controller
         $project = $request->project();
         $projectIds = $project !== null ? [$project->id] : $this->permissions->for($user)->projectIdsWith('medical.view');
         $like = $request->likePattern();
+        $workers = $request->workerFilter();
         $type = $request->type();
 
         $counts = [];
         foreach ([ScreeningType::PreEmployment, ScreeningType::PostInduction] as $t) {
-            $counts[$t->value] = $this->worklist->pending($t, $projectIds, $like)->count();
+            $counts[$t->value] = $this->worklist->pending($t, $projectIds, $like, $workers)->count();
         }
 
-        $query = $this->worklist->pending($type, $projectIds, $like)
+        $query = $this->worklist->pending($type, $projectIds, $like, $workers)
             ->with(['currentProject:id,public_id,code,name', 'position:id,title'])
             ->withMax('inductions', 'conducted_on');
         $query = $type === ScreeningType::PostInduction

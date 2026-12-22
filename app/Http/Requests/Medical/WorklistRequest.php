@@ -6,6 +6,7 @@ namespace App\Http\Requests\Medical;
 
 use App\Contracts\Auth\PermissionResolver;
 use App\Enums\ScreeningType;
+use App\Http\Requests\Concerns\HasWorkerFilter;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
@@ -14,10 +15,12 @@ use Illuminate\Validation\Rule;
 /**
  * Nurse worklist query: which screening is pending (pre-employment or
  * post-induction), optional project (one where the user has medical.view),
- * text search and paging.
+ * worker filters (employee no, name, positions), text search and paging.
  */
 final class WorklistRequest extends FormRequest
 {
+    use HasWorkerFilter;
+
     private ?Project $resolved = null;
 
     public function authorize(): bool
@@ -40,6 +43,7 @@ final class WorklistRequest extends FormRequest
         return [
             'type' => ['nullable', Rule::in([ScreeningType::PreEmployment->value, ScreeningType::PostInduction->value])],
             'project' => ['nullable', 'string', 'ulid'],
+            ...$this->workerFilterRules(),
             'search' => ['nullable', 'string', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:5', 'max:100'],
