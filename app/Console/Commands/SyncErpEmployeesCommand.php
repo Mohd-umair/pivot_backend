@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Enums\ErpSyncStatus;
 use App\Enums\ErpSyncTrigger;
 use App\Exceptions\DomainRuleViolation;
+use App\Models\ErpSyncRun;
 use App\Services\Erp\ErpSyncRunner;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -42,12 +43,15 @@ final class SyncErpEmployeesCommand extends Command
             $run->counts ?? [],
         ));
 
-        $errors = $run->errors()->limit(20)->get();
+        $this->summary($run);
+
+        // Rows that were not saved first: they matter most.
+        $errors = $run->errors()->orderByDesc('row_skipped')->orderBy('id')->limit(20)->get();
         if ($errors->isNotEmpty()) {
             $this->table(['Employee no', 'Field', 'Problem', 'Skipped'], $errors->map(fn ($e): array => [
                 $e->employee_no, $e->field, $e->message, $e->row_skipped ? 'yes' : 'no',
             ])->all());
-            $this->line('First 20 problems shown; all of them are on Admin > ERP sync.');
+            $this->line('First 20 problems shown (not saved first); all of them are on Admin > ERP sync.');
         }
 
         if ($run->status === ErpSyncStatus::Failed) {
@@ -58,5 +62,29 @@ final class SyncErpEmployeesCommand extends Command
         $this->components->info($dry ? 'Dry run finished. Nothing was saved.' : 'Sync finished.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Problems grouped by kind ("Unknown nationality", "already registered
+     * to employee ..."), so a pattern shows at once. Quoted values and
+     * numbers are folded away.
+     */
+    private function summary(ErpSyncRun $run): void
+    {
+        $kinds = [];
+        foreach ($run->errors()->get(['field', 'message', 'row_skipped']) as $e) {
+            $kind = preg_replace(['/"[^"]*"/', '/\b[A-Z0-9][A-Z0-9\-\/]*\d[A-Z0-9\-\/]*\b/'], ['"…"', '…'], $e->message) ?? $e->message;
+            $key = ($e->field ?? '').'|'.$kind.'|'.($e->row_skipped ? 'yes' : 'no');
+            $kinds[$key] = ($kinds[$key] ?? 0) + 1;
+        }
+        if ($kinds === []) {
+            return;
+        }
+        arsort($kinds);
+        $this->table(['Field', 'Kind of problem', 'Not saved', 'Times'], array_map(
+            static fn (string $key, int $n): array => [...explode('|', $key, 3), $n],
+            array_keys($kinds),
+            $kinds,
+        ));
     }
 }
