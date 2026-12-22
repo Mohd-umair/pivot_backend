@@ -19,7 +19,7 @@ final class ImportBatchResource extends JsonResource
         $processed = $b->ok_rows + $b->failed_rows;
         $summary = $b->summary ?? [];
 
-        unset($summary['confirmed_by']); // internal user id
+        unset($summary['confirmed_by'], $summary['options']); // internal ids
 
         return [
             'id' => $b->public_id,

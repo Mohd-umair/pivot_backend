@@ -8,14 +8,13 @@ use App\Exceptions\DomainRuleViolation;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 
 /**
- * Any PPE item list in .xlsx. Item lists are small (a few hundred rows), so a
- * sheet is read whole; the header row is guessed and the user can change it.
+ * A PPE item list or an old site PPE register in .xlsx. A sheet is read whole
+ * (at most maxRows rows); the header row is guessed and the user can change it.
  */
 final readonly class PpeWorkbook
 {
-    private const int MAX_ROWS = 5000;
-
-    public function __construct(private string $absolutePath) {}
+    /** @param int $maxRows an item list stays small; an old site register can be long */
+    public function __construct(private string $absolutePath, private int $maxRows = 5000) {}
 
     /** @return list<string> */
     public function sheetNames(): array
@@ -49,8 +48,8 @@ final readonly class PpeWorkbook
             if (implode('', $clean) === '') {
                 continue;
             }
-            if (count($rows) >= self::MAX_ROWS) {
-                throw new DomainRuleViolation('The sheet has more than '.self::MAX_ROWS.' rows. Is this the PPE item list?');
+            if (count($rows) >= $this->maxRows) {
+                throw new DomainRuleViolation("The sheet has more than {$this->maxRows} rows. Split it into smaller files.");
             }
             $rows[$i + 1] = array_values($clean);
         }
