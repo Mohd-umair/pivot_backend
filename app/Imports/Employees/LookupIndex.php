@@ -174,6 +174,30 @@ final class LookupIndex
         return $project->id;
     }
 
+    /**
+     * A project whose code and name are known separately (ERP: LocationID and
+     * WorkLocationName). A taken code gets a "-2" suffix, like createProject().
+     */
+    public function createProjectWithCode(string $code, ?string $name): int
+    {
+        $code = strtoupper(substr(trim(preg_replace('/\s+/u', ' ', $code) ?? ''), 0, 30));
+        $name = trim(preg_replace('/\s+/u', ' ', (string) $name) ?? '');
+        $unique = $this->uniqueCode($code !== '' ? $code : 'PROJECT');
+
+        $project = Project::query()->create([
+            'company_id' => $this->companyId,
+            'code' => $unique,
+            'name' => $name !== '' ? $name : $code,
+        ]);
+        $this->projects[self::key($code)] = $project->id;
+        $this->projects[self::key($unique)] = $project->id;
+        if ($name !== '') {
+            $this->projects[self::key($name)] ??= $project->id;
+        }
+
+        return $project->id;
+    }
+
     public function createPosition(string $title): int
     {
         $title = trim(preg_replace('/\s+/u', ' ', $title) ?? '');

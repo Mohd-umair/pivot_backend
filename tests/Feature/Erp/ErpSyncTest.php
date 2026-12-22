@@ -1,0 +1,203 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Contracts\Erp\EmployeeSource;
+use App\Enums\EmployeeStatus;
+use App\Models\Employee;
+use App\Models\EmployeeAssignment;
+use App\Models\ErpSyncError;
+use App\Models\ErpSyncRun;
+use App\Models\HelmetTag;
+use App\Models\Position;
+use App\Models\Project;
+
+/*
+| The ERP is replaced by an in-memory source with the same row shape as the
+| AXOLON view (app field names, dates as "Y-m-d").
+*/
+
+final class FakeErpSource implements EmployeeSource
+{
+    /** @param list<array<string, mixed>> $rows @param array<string, array{to_project_code: string, date: string}> $transfers */
+    public function __construct(public array $rows = [], public array $transfers = []) {}
+
+    public function ping(): void {}
+
+    public function chunks(int $size): iterable
+    {
+        foreach (array_chunk($this->rows, $size) as $chunk) {
+            yield $chunk;
+        }
+    }
+
+    public function duplicateEmployeeNumbers(): array
+    {
+        $counts = array_count_values(array_map(fn (array $r): string => mb_strtoupper((string) $r['employee_no']), $this->rows));
+
+        return array_keys(array_filter($counts, fn (int $n): bool => $n > 1));
+    }
+
+    public function latestTransfers(): array
+    {
+        return $this->transfers;
+    }
+}
+
+/** @return array<string, mixed> */
+function erpRow(string $no, array $overrides = []): array
+{
+    return [
+        'employee_no' => $no,
+        'full_name' => "Worker {$no}",
+        'status' => 'Active',
+        'contract_type' => 'Labour',
+        'project_code' => 'P172C',
+        'project_name' => 'Saadiyat Villas',
+        'position' => 'Mason',
+        'department' => null,
+        'nationality' => null,
+        'date_of_birth' => '1990-05-01',
+        'joining_date' => '2024-01-15',
+        'passport_no' => null,
+        'passport_expiry' => null,
+        'emirates_id_no' => null,
+        ...$overrides,
+    ];
+}
+
+function fakeErp(array $rows, array $transfers = []): FakeErpSource
+{
+    $source = new FakeErpSource($rows, $transfers);
+    app()->instance(EmployeeSource::class, $source);
+
+    return $source;
+}
+
+beforeEach(function () {
+    pivotCompany();
+    $this->p172 = Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => 'P172C', 'name' => 'Saadiyat Villas']);
+    Position::query()->create(['title' => 'Mason']);
+});
+
+it('adds new ERP employees with an assignment and a helmet tag', function () {
+    fakeErp([erpRow('70001'), erpRow('70002', ['contract_type' => 'Staff'])]);
+
+    $this->artisan('erp:sync')->assertSuccessful();
+
+    $run = ErpSyncRun::query()->sole();
+    expect($run->status->value)->toBe('completed')
+        ->and($run->counts)->toMatchArray(['read' => 2, 'created' => 2, 'failed' => 0])
+        ->and(Employee::query()->withoutGlobalScopes()->count())->toBe(2)
+        ->and(EmployeeAssignment::query()->whereNull('end_date')->count())->toBe(2)
+        ->and(HelmetTag::query()->active()->count())->toBe(2)
+        ->and(Employee::query()->withoutGlobalScopes()->where('employee_no', '70001')->value('erp_row_hash'))->not->toBeNull();
+});
+
+it('skips unchanged employees on the next run', function () {
+    fakeErp([erpRow('70001')]);
+    $this->artisan('erp:sync')->assertSuccessful();
+    $this->artisan('erp:sync')->assertSuccessful();
+
+    expect(ErpSyncRun::query()->latest('id')->first()->counts)->toMatchArray(['unchanged' => 1, 'updated' => 0, 'created' => 0]);
+});
+
+it('lets the ERP win for its fields but never wipes a value with an empty one', function () {
+    $employee = Employee::factory()->create([
+        'company_id' => pivotCompany()->id, 'employee_no' => '70001', 'full_name' => 'Old Name',
+        'current_project_id' => $this->p172->id, 'blood_group' => 'O+', 'date_of_birth' => '1980-01-01',
+    ]);
+    fakeErp([erpRow('70001', ['full_name' => 'New Name', 'date_of_birth' => null])]);
+
+    $this->artisan('erp:sync')->assertSuccessful();
+
+    $employee->refresh();
+    expect($employee->full_name)->toBe('New Name')
+        ->and($employee->date_of_birth?->toDateString())->toBe('1980-01-01')
+        ->and($employee->blood_group?->value)->toBe('O+');
+});
+
+it('transfers to the ERP project on the ERP transfer date', function () {
+    fakeErp([erpRow('70001')]);
+    $this->artisan('erp:sync')->assertSuccessful();
+
+    fakeErp(
+        [erpRow('70001', ['project_code' => 'P200', 'project_name' => 'Corniche Tower'])],
+        ['70001' => ['to_project_code' => 'P200', 'date' => '2025-02-10']],
+    );
+    $this->artisan('erp:sync')->assertSuccessful();
+
+    $employee = Employee::query()->withoutGlobalScopes()->where('employee_no', '70001')->sole();
+    $open = EmployeeAssignment::query()->where('employee_id', $employee->id)->whereNull('end_date')->sole();
+    expect(Project::query()->where('code', 'P200')->value('name'))->toBe('Corniche Tower')
+        ->and($open->project_id)->toBe($employee->current_project_id)
+        ->and($open->start_date->toDateString())->toBe('2025-02-10')
+        ->and(ErpSyncRun::query()->latest('id')->first()->counts['transferred'])->toBe(1);
+});
+
+it('marks leavers as left and stops their helmet tag', function () {
+    fakeErp([erpRow('70001')]);
+    $this->artisan('erp:sync')->assertSuccessful();
+
+    fakeErp([erpRow('70001', ['status' => 'Terminated'])]);
+    $this->artisan('erp:sync')->assertSuccessful();
+
+    $employee = Employee::query()->withoutGlobalScopes()->where('employee_no', '70001')->sole();
+    expect($employee->status)->toBe(EmployeeStatus::Left)
+        ->and(HelmetTag::query()->active()->count())->toBe(0)
+        ->and(ErpSyncRun::query()->latest('id')->first()->counts['left'])->toBe(1);
+});
+
+it('does not add people who already left, and reports duplicates and unknown statuses', function () {
+    fakeErp([
+        erpRow('70001', ['status' => 'Resigned']),
+        erpRow('70002'), erpRow('70002', ['full_name' => 'Twin']),
+        erpRow('70003', ['status' => 'Mystery']),
+    ]);
+
+    $this->artisan('erp:sync')->assertSuccessful();
+
+    $run = ErpSyncRun::query()->sole();
+    expect($run->counts)->toMatchArray(['not_added_left' => 1, 'created' => 1, 'failed' => 2, 'incomplete' => 1])
+        ->and(Employee::query()->withoutGlobalScopes()->pluck('employee_no')->all())->toBe(['70003'])
+        ->and(ErpSyncError::query()->where('employee_no', '70002')->count())->toBe(2)
+        ->and(ErpSyncError::query()->where('employee_no', '70003')->value('message'))->toContain('"Mystery"');
+});
+
+it('saves nothing on a dry run', function () {
+    fakeErp([erpRow('70001', ['project_code' => 'P300', 'project_name' => 'New Site'])]);
+
+    $this->artisan('erp:sync', ['--dry-run' => true])->assertSuccessful();
+
+    expect(ErpSyncRun::query()->sole()->counts['created'])->toBe(1)
+        ->and(Employee::query()->withoutGlobalScopes()->count())->toBe(0)
+        ->and(Project::query()->where('code', 'P300')->exists())->toBeFalse();
+});
+
+it('lists runs and their problems for erp.sync holders only, and starts a sync', function () {
+    fakeErp([erpRow('70001', ['contract_type' => 'Temporary'])]);
+    $admin = userWith(['erp.sync']);
+
+    $this->actingAs(userWith(['employees.view']))->getJson('/api/v1/admin/erp-sync/runs')->assertForbidden();
+
+    $id = $this->actingAs($admin)->postJson('/api/v1/admin/erp-sync/runs')->assertAccepted()->json('data.id');
+
+    $runs = $this->actingAs($admin)->getJson('/api/v1/admin/erp-sync/runs')->assertOk();
+    expect($runs->json('data.0.id'))->toBe($id)
+        ->and($runs->json('data.0.status'))->toBe('completed')
+        ->and($runs->json('data.0.errors_count'))->toBe(1)
+        ->and($runs->json('meta.every_minutes'))->toBe(30);
+
+    $this->actingAs($admin)->getJson("/api/v1/admin/erp-sync/runs/{$id}/errors")
+        ->assertOk()
+        ->assertJsonPath('data.0.employee_no', '70001')
+        ->assertJsonPath('data.0.row_skipped', true);
+});
+
+it('refuses a second sync while one is running', function () {
+    ErpSyncRun::query()->create(['company_id' => pivotCompany()->id, 'trigger' => 'manual', 'status' => 'running']);
+
+    $this->actingAs(userWith(['erp.sync']))->postJson('/api/v1/admin/erp-sync/runs')
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'An ERP sync is already running. Wait for it to finish.');
+});

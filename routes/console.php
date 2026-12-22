@@ -19,6 +19,16 @@ Schedule::command('alerts:daily')
     ->withoutOverlapping()
     ->onOneServer();
 
+// ERP employee sync (config/erp.php): only when ERP_SYNC_ENABLED=true.
+if (config('erp.enabled')) {
+    Schedule::command('erp:sync', ['--scheduled'])
+        ->cron(($m = (int) config('erp.every_minutes', 30)) < 60 ? "*/{$m} * * * *" : '0 */'.min(24, intdiv($m, 60)).' * * *')
+        ->timezone($timezone)
+        ->withoutOverlapping(180)
+        ->onOneServer()
+        ->runInBackground();
+}
+
 // Housekeeping: failed jobs older than 30 days, expired API tokens.
 Schedule::command('queue:prune-failed', ['--hours' => 720])->dailyAt('03:30')->timezone($timezone);
 Schedule::command('sanctum:prune-expired', ['--hours' => 24])->dailyAt('03:40')->timezone($timezone);

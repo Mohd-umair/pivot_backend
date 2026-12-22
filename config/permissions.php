@@ -69,6 +69,7 @@ return [
                 'settings.manage' => ['label' => 'Manage settings', 'description' => 'Lookups, alert rules and system settings.'],
                 'menu.manage' => ['label' => 'Manage sidebar menu', 'description' => 'Add, edit, reorder and delete sidebar menu items (Admin > Settings > Menu).'],
                 'audit.view' => ['label' => 'View audit log', 'description' => 'See who changed or viewed what.'],
+                'erp.sync' => ['label' => 'ERP sync', 'description' => 'See the ERP employee sync runs and their problems, and start a sync now (Admin > ERP sync).'],
             ],
         ],
 

@@ -18,8 +18,12 @@ use Throwable;
  *   php artisan erp:check --tables                 tables/views in ERP_DB_DATABASE
  *   php artisan erp:check --tables --search=emp    only names containing "emp"
  *   php artisan erp:check --columns=dbo.Employee   columns of one table/view
+ *   php artisan erp:check --values=dbo.HSE_EMP_MASTER.EmployeeStatus
+ *                                                  distinct values + row counts of one
+ *                                                  column (codes like status or contract
+ *                                                  type; most common first, --limit=30)
  */
-#[Signature('erp:check {--tables : List tables and views} {--search= : Filter table names (contains)} {--columns= : Show the columns of one table or view, e.g. dbo.Employee}')]
+#[Signature('erp:check {--tables : List tables and views} {--search= : Filter table names (contains)} {--columns= : Show the columns of one table or view, e.g. dbo.Employee} {--values= : Distinct values and row counts of one column, e.g. dbo.HSE_EMP_MASTER.EmployeeStatus} {--limit=30 : Most values to show with --values}')]
 #[Description('Test the read-only AXOLON ERP database connection and explore its tables')]
 final class CheckErpConnection extends Command
 {
@@ -45,6 +49,10 @@ final class CheckErpConnection extends Command
 
         $this->components->info('Connected to the ERP database.');
         $this->table(['Server', 'Current DB', 'Login', 'Version', 'Edition'], [(array) $info]);
+
+        if ($this->option('values')) {
+            return $this->showValues((string) $this->option('values'), max(1, min(500, (int) $this->option('limit'))));
+        }
 
         if ($this->option('columns')) {
             return $this->showColumns((string) $this->option('columns'));
@@ -96,6 +104,53 @@ final class CheckErpConnection extends Command
         }
 
         $this->table(['Column', 'Type', 'Length', 'Nullable'], array_map(static fn (object $r): array => (array) $r, $rows));
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Counts per distinct value of one column. Names are checked against
+     * INFORMATION_SCHEMA first and then quoted, so no user text reaches the SQL.
+     */
+    private function showValues(string $qualified, int $limit): int
+    {
+        $parts = explode('.', $qualified);
+        if (count($parts) === 2) {
+            array_unshift($parts, 'dbo');
+        }
+        if (count($parts) !== 3) {
+            $this->components->error('Use schema.view.column, e.g. dbo.HSE_EMP_MASTER.EmployeeStatus');
+
+            return self::FAILURE;
+        }
+        [$schema, $table, $column] = $parts;
+
+        $db = DB::connection('erp');
+        $exists = $db->selectOne(
+            'SELECT 1 AS ok FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+            [$schema, $table, $column],
+        );
+        if ($exists === null) {
+            $this->components->warn("Column {$schema}.{$table}.{$column} not found (wrong name, or no read access).");
+
+            return self::FAILURE;
+        }
+
+        $q = static fn (string $name): string => '['.str_replace(']', ']]', $name).']';
+        $col = $q($column);
+        $rows = $db->select(
+            "SELECT TOP ({$limit}) {$col} AS [value], COUNT(*) AS [rows]
+               FROM {$q($schema)}.{$q($table)}
+              GROUP BY {$col}
+              ORDER BY COUNT(*) DESC"
+        );
+        $total = $db->selectOne("SELECT COUNT(*) AS n, COUNT(DISTINCT {$col}) AS d FROM {$q($schema)}.{$q($table)}");
+
+        $this->table(['Value', 'Rows'], array_map(
+            static fn (object $r): array => [$r->value === null ? '(empty)' : (string) $r->value, $r->rows],
+            $rows,
+        ));
+        $this->line("{$total->n} row(s) in {$schema}.{$table}, {$total->d} different value(s) in {$column}.");
 
         return self::SUCCESS;
     }
