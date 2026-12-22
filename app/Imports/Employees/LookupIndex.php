@@ -40,6 +40,7 @@ final class LookupIndex
      */
     private const array DEMONYMS = [
         'AFGHAN' => 'AF', 'ALGERIAN' => 'DZ', 'AMERICAN' => 'US', 'BAHRAINI' => 'BH', 'BANGLADESHI' => 'BD',
+        'BENINESE' => 'BJ', 'BENINOISE' => 'BJ',
         'BRITISH' => 'GB', 'BURMESE' => 'MM', 'CAMEROONIAN' => 'CM', 'CANADIAN' => 'CA', 'CHINESE' => 'CN',
         'EGYPTIAN' => 'EG', 'EMIRATI' => 'AE', 'ETHIOPIAN' => 'ET', 'FILIPINO' => 'PH', 'FILIPINA' => 'PH',
         'FRENCH' => 'FR', 'GERMAN' => 'DE', 'GHANAIAN' => 'GH', 'INDIAN' => 'IN', 'INDONESIAN' => 'ID',
