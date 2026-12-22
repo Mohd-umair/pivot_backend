@@ -278,8 +278,10 @@ final class ErpEmployeeSync
             'company_id' => $this->companyId,
             'status' => $status ?? EmployeeStatus::Active,
         ]);
-        $start = $row['joining_date'] !== null ? CarbonImmutable::parse($row['joining_date']) : $this->today;
-        $this->assignments->start($employee, $this->project((int) $ids['project']), $start);
+        if ($ids['project'] !== null) {
+            $start = $row['joining_date'] !== null ? CarbonImmutable::parse($row['joining_date']) : $this->today;
+            $this->assignments->start($employee, $this->project($ids['project']), $start);
+        }
         if ($employee->status !== EmployeeStatus::Left) {
             $this->tags->ensureActiveTag($employee);
         }
@@ -396,6 +398,8 @@ final class ErpEmployeeSync
         }
         if (is_int($project)) {
             $ids['project'] = $project;
+        } elseif ($isNew && $code === '' && $name === '' && config('erp.add_without_project')) {
+            // Added with no project; the next sync places them once the ERP has one.
         } elseif ($isNew) {
             $label = trim($code.' '.$name);
             $problems[] = RowMapper::problem(ImportField::Project, $label === '' ? 'Project (work location) is empty in the ERP. A new employee needs it.' : "Unknown project \"{$label}\".");

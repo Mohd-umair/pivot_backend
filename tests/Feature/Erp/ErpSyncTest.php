@@ -182,6 +182,31 @@ it('understands nationality words like INDIAN and names the holder of a clashing
         ->and(ErpSyncError::query()->where('employee_no', '70002')->pluck('message')->all())->toContain('This number is already registered to employee 70001.');
 });
 
+it('adds a worker with no project in the ERP without one, and places them once the ERP has one', function () {
+    fakeErp([erpRow('70001', ['project_code' => null, 'project_name' => null])]);
+    $this->artisan('erp:sync')->assertSuccessful();
+
+    $employee = Employee::query()->withoutGlobalScopes()->where('employee_no', '70001')->sole();
+    expect($employee->current_project_id)->toBeNull()
+        ->and(EmployeeAssignment::query()->where('employee_id', $employee->id)->count())->toBe(0)
+        ->and(HelmetTag::query()->active()->count())->toBe(1);
+
+    fakeErp([erpRow('70001')]);
+    $this->artisan('erp:sync')->assertSuccessful();
+
+    expect($employee->refresh()->current_project_id)->toBe($this->p172->id);
+});
+
+it('does not add a worker with no project when that is switched off', function () {
+    config(['erp.add_without_project' => false]);
+    fakeErp([erpRow('70001', ['project_code' => null, 'project_name' => null])]);
+
+    $this->artisan('erp:sync')->assertSuccessful();
+
+    expect(Employee::query()->withoutGlobalScopes()->count())->toBe(0)
+        ->and(ErpSyncError::query()->value('message'))->toContain('Project (work location) is empty');
+});
+
 it('saves nothing on a dry run', function () {
     fakeErp([erpRow('70001', ['project_code' => 'P300', 'project_name' => 'New Site'])]);
 
