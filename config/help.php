@@ -378,6 +378,7 @@ return [
                         'Open the PPE section and click Issue PPE.',
                         'Choose the issue type, the date and the Reason (for example First issue or Damaged).',
                         'If the worker pays for it, a Deduction amount (AED) box appears: type the amount, or leave it empty to use the usual amount shown.',
+                        'To fill the items in one go, choose a kit in Standard kit. Its items appear below: change or remove any of them.',
                         'Choose each item, its Colour / size (or type the Size) and the quantity. Click Add item for more lines.',
                         'Click Save. If an item is still valid, a message says until when: tick Give anyway and click Save again only if the worker really needs a new one.',
                         'To change a record, click the pencil icon on its row.',
@@ -791,6 +792,7 @@ return [
                     'steps' => [
                         'Find the worker, then click Issue PPE on the PPE issued card below the table.',
                         'Choose the issue type, the date and the Reason. If the worker pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
+                        'To fill the items in one go, choose a kit in Standard kit. Its items appear below: change or remove any of them.',
                         'Choose each item, its Colour / size and the quantity. Click Add item for more lines.',
                         'Click Save. If an item is still valid, tick Give anyway and click Save again only if the worker really needs a new one.',
                     ],
@@ -827,6 +829,7 @@ return [
                         'Choose the Project. Type the Company: pick it from the list, or type a new name to add it.',
                         'Type the Worker name and the ID / tally no.',
                         'Check the Date and the Reason ("Issued to subcontractor" is chosen for you). If the subcontractor is charged for it, type the Deduction amount (AED) or leave it empty for the usual amount.',
+                        'To fill the items in one go, choose a kit in Standard kit. Its items appear below: change or remove any of them.',
                         'Choose each Item, its Colour / size and the Qty. Click Add item for more lines.',
                         'Click Save.',
                     ],
@@ -1100,6 +1103,44 @@ return [
                         'Turn off Active on the reason\'s row, or use the three dots on the row and click Delete.',
                     ],
                     'result' => 'It is no longer offered when giving PPE. Past records still show it.',
+                    'permission' => 'ppe.settings',
+                ],
+            ],
+        ],
+
+        'ppe.kits' => [
+            'title' => 'Standard kits',
+            'route' => '/ppe/kits',
+            'intro' => 'Ready-made lists of PPE, for example everything a new worker gets. When giving PPE, choosing a kit fills in all its items at once. Open it with PPE, then Standard kits, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'Make a standard kit.',
+                    'steps' => [
+                        'Click New kit at the top right.',
+                        'Type the Kit name, for example "New worker".',
+                        'Choose each Item and the Qty. Choose a Colour / size only if it is always the same (for example a yellow helmet); leave it on "Choose when giving" for sizes that differ per worker.',
+                        'Click Add item for more lines, or the cross on a line to remove it.',
+                        'Click Save.',
+                    ],
+                    'result' => 'The kit is offered in Standard kit when giving PPE.',
+                    'permission' => 'ppe.settings',
+                ],
+                [
+                    'text' => 'Change a kit.',
+                    'steps' => [
+                        'Find the kit in the list, click the three dots on its row, then Edit.',
+                        'Change the name or the items.',
+                        'Click Save.',
+                    ],
+                    'result' => 'PPE given from now on uses the new list. PPE already given does not change.',
+                    'permission' => 'ppe.settings',
+                ],
+                [
+                    'text' => 'Stop using a kit.',
+                    'steps' => [
+                        'Turn off Active on the kit\'s row, or use the three dots on the row and click Delete.',
+                    ],
+                    'result' => 'It is no longer offered when giving PPE.',
                     'permission' => 'ppe.settings',
                 ],
             ],

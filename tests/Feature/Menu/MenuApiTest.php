@@ -30,6 +30,10 @@ it('shows the full tree, nested groups included, to a holder of every permission
         'Dashboard',
         ['RECORDS' => ['Employees', 'Inductions', 'Certificates', 'Incidents', 'Medical']],
         ['TOOLS' => ['QR & Stickers', 'Scan helmet', 'Import', 'Reports']],
+        ['PPE' => [
+            'Issue PPE', 'Expiring PPE', 'Subcontractor PPE', 'PPE register', 'Monthly PPE report',
+            'Project stock', 'PPE items', 'PPE reasons', 'Standard kits',
+        ]],
         ['ADMINISTRATION' => [
             ['Admin' => ['Users', 'Roles', 'Projects', ['Settings' => ['Menu', 'Document types', 'Alert rules']], 'Audit log']],
         ]],
@@ -39,7 +43,7 @@ it('shows the full tree, nested groups included, to a holder of every permission
         ->assertJsonPath('data.0.icon', 'dashboard')
         ->assertJsonPath('data.0.route', '/dashboard')
         ->assertJsonPath('data.1.type', 'section')
-        ->assertJsonPath('data.3.children.0.type', 'group');
+        ->assertJsonPath('data.4.children.0.type', 'group');
 });
 
 it('hides items the user lacks and drops sections and groups left empty', function () {
@@ -106,7 +110,7 @@ it('reflects menu changes at once (cache is cleared on save, delete and restore)
 
     MenuItem::query()->where('label', 'TOOLS')->sole()->update(['is_active' => false]);
     expect(collect($this->getJson('/api/v1/me/menu')->json('data'))->pluck('label')->all())
-        ->toBe(['Home', 'RECORDS', 'ADMINISTRATION']);
+        ->toBe(['Home', 'RECORDS', 'PPE', 'ADMINISTRATION']);
 });
 
 it('adds a company\'s own items to the shared menu, and only for that company', function () {
@@ -132,6 +136,6 @@ it('seeds idempotently and keeps admin edits', function () {
 
     $this->seed(MenuSeeder::class);
 
-    expect(MenuItem::query()->count())->toBe(22)
+    expect(MenuItem::query()->count())->toBe(32)
         ->and(MenuItem::query()->where('label', 'Employees')->sole()->icon)->toBe('person');
 });

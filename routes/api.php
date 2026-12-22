@@ -44,6 +44,7 @@ use App\Http\Controllers\Api\V1\Ppe\EmployeePpeStatusController;
 use App\Http\Controllers\Api\V1\Ppe\PpeAllotmentController;
 use App\Http\Controllers\Api\V1\Ppe\PpeImportController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemController;
+use App\Http\Controllers\Api\V1\Ppe\PpeKitController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemVariantController;
 use App\Http\Controllers\Api\V1\Ppe\PpeMonthlyController;
 use App\Http\Controllers\Api\V1\Ppe\PpeRegisterImportController;
@@ -307,6 +308,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::post('reasons', [PpeReasonController::class, 'store'])->name('reasons.store');
             Route::patch('reasons/{ppeReason}', [PpeReasonController::class, 'update'])->name('reasons.update');
             Route::delete('reasons/{ppeReason}', [PpeReasonController::class, 'destroy'])->name('reasons.destroy');
+
+            // Standard kits: a named list of items that fills the Issue PPE form in one click.
+            Route::get('kits', [PpeKitController::class, 'index'])->name('kits.index');
+            Route::post('kits', [PpeKitController::class, 'store'])->name('kits.store');
+            Route::patch('kits/{ppeKit}', [PpeKitController::class, 'update'])->name('kits.update');
+            Route::delete('kits/{ppeKit}', [PpeKitController::class, 'destroy'])->name('kits.destroy');
 
             // Excel import of items and ERP codes, with column mapping: upload -> analyse (preview) -> confirm.
             Route::post('imports', [PpeImportController::class, 'store'])->middleware('throttle:uploads')->name('imports.store');

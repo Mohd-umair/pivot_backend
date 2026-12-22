@@ -10,6 +10,8 @@ use App\Models\CertificateType;
 use App\Models\IncidentType;
 use App\Models\InjuryType;
 use App\Models\PpeItem;
+use App\Models\PpeKit;
+use App\Models\PpeKitItem;
 use App\Models\PpeItemVariant;
 use App\Models\PpeReason;
 use App\Models\ViolationType;
@@ -68,8 +70,39 @@ final class HseOptionsController extends Controller
                     'deducts' => $r->deducts,
                     'deduction_amount' => $r->deduction_amount === null ? null : (float) $r->deduction_amount,
                 ])->values()->all(),
+            'ppe_kits' => $this->kits(),
             'refresher_months' => max(1, $settings->integer('refresher_months', 6)),
             'due_soon_days' => max(0, $settings->integer('due_soon_days', 30)),
         ]]);
+    }
+
+    /**
+     * Active standard kits for the Issue PPE form. A line whose item was turned
+     * off or deleted is left out; a colour / size turned off leaves the choice
+     * to the person giving the PPE. A kit left with no lines is not offered.
+     *
+     * @return list<array{id: string, name: string, items: list<array{item: string, variant: string|null, qty: int}>}>
+     */
+    private function kits(): array
+    {
+        $kits = PpeKit::query()->where('is_active', true)
+            ->with(['items.item', 'items.variant'])
+            ->orderBy('sort_order')->orderBy('name')->get();
+
+        $out = [];
+        foreach ($kits as $kit) {
+            $lines = $kit->items
+                ->filter(static fn (PpeKitItem $l): bool => $l->item !== null && ! $l->item->trashed() && $l->item->is_active)
+                ->map(static fn (PpeKitItem $l): array => [
+                    'item' => $l->item->public_id,
+                    'variant' => $l->variant !== null && ! $l->variant->trashed() && $l->variant->is_active ? $l->variant->public_id : null,
+                    'qty' => $l->qty,
+                ])->values()->all();
+            if ($lines !== []) {
+                $out[] = ['id' => $kit->public_id, 'name' => $kit->name, 'items' => $lines];
+            }
+        }
+
+        return $out;
     }
 }
