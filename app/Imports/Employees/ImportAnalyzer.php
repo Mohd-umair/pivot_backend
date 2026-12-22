@@ -10,7 +10,7 @@ use App\Models\ImportBatch;
 /**
  * The preview step: reads the whole file WITHOUT writing anything and reports
  * what an import would do: rows, errors, duplicates, how many employees are
- * new or updated, and which projects / positions would have to be created.
+ * new or updated, and which projects / positions / departments would have to be created.
  */
 final class ImportAnalyzer
 {
@@ -30,6 +30,7 @@ final class ImportAnalyzer
 
         $summary = [
             'sheet' => $workbook->sheetName(),
+            'header_row' => $workbook->headerRow(),
             'headers' => array_map(fn (int $i, string $label): array => ['index' => $i, 'label' => $label], array_keys($headers), $headers),
             'fields' => array_map(fn (ImportField $f): array => ['key' => $f->value, 'label' => $f->label(), 'required' => $f->required()], ImportField::cases()),
             'mapping' => $mapping,
@@ -53,8 +54,9 @@ final class ImportAnalyzer
         $rowsByNumber = [];
         $newProjects = [];
         $newPositions = [];
+        $newDepartments = [];
 
-        $workbook->eachRow(function (int $rowNo, array $cells) use (&$total, &$invalid, &$errors, &$preview, &$rowsByNumber, &$newProjects, &$newPositions, $mapper, $lookups): void {
+        $workbook->eachRow(function (int $rowNo, array $cells) use (&$total, &$invalid, &$errors, &$preview, &$rowsByNumber, &$newProjects, &$newPositions, &$newDepartments, $mapper, $lookups): void {
             $total++;
             [$row, $problems] = $mapper->map($cells);
 
@@ -79,6 +81,11 @@ final class ImportAnalyzer
                 $key = LookupIndex::key($row['position']);
                 $newPositions[$key] ??= ['title' => $row['position'], 'rows' => 0];
                 $newPositions[$key]['rows']++;
+            }
+            if ($row['department'] !== null && $lookups->department($row['department']) === null) {
+                $key = LookupIndex::key($row['department']);
+                $newDepartments[$key] ??= ['name' => $row['department'], 'rows' => 0];
+                $newDepartments[$key]['rows']++;
             }
             if (count($preview) < self::PREVIEW_ROWS) {
                 $preview[] = ['row' => $rowNo, 'employee_no' => $row['employee_no'], 'full_name' => $row['full_name'],
@@ -105,11 +112,12 @@ final class ImportAnalyzer
 
         usort($newProjects, fn (array $a, array $b): int => $b['rows'] <=> $a['rows']);
         usort($newPositions, fn (array $a, array $b): int => $b['rows'] <=> $a['rows']);
+        usort($newDepartments, fn (array $a, array $b): int => $b['rows'] <=> $a['rows']);
         $validRows = $total - count($invalid);
 
         return [
             ...$summary,
-            'ready' => $total > 0,
+            'ready' => $validRows > 0, // a run where every row fails helps nobody
             'total_rows' => $total,
             'valid_rows' => $validRows,
             'invalid_rows' => count($invalid),
@@ -118,6 +126,7 @@ final class ImportAnalyzer
             'duplicates' => $duplicates,
             'new_projects' => $newProjects,
             'new_positions' => $newPositions,
+            'new_departments' => $newDepartments,
             'errors_sample' => $errors,
             'preview' => $preview,
         ];

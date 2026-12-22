@@ -3,17 +3,20 @@
 declare(strict_types=1);
 
 use App\Models\Company;
+use App\Models\Department;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\HelmetTag;
 use App\Models\ImportBatch;
 use App\Models\ImportRowError;
+use App\Models\Nationality;
 use App\Models\Position;
 use App\Models\Project;
 use App\Models\SensitiveAccessLog;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -181,6 +184,87 @@ it('lets the user fix the column mapping and re-run the preview', function () {
 
     expect($this->actingAs($user)->getJson("/api/v1/imports/{$id}")->json('data.summary'))
         ->toMatchArray(['ready' => true, 'valid_rows' => 1, 'missing_required' => []]);
+});
+
+/** Headings on row 1 and lookups written as formulas, as the ERP-filled HR list has them. */
+function erpFilledWorkbook(): UploadedFile
+{
+    $book = new Spreadsheet;
+    $ws = $book->getActiveSheet()->setTitle('Sheet1');
+    $ws->fromArray(['Employee ID', 'Name ', 'Contract Type', 'Date of Birth', 'Nationality', 'Blood Group', 'Department', 'Position Name', 'Location Name'], null, 'A1');
+    $ws->fromArray([
+        [70001, 'First Row Worker', 'LABOUR', 32874, 'IND', 0, 'OPERATIONS MANAGEMENT', 'MASON', 'P172C'],
+        [70002, 'Formula Worker', 'LABOUR', '=Lookup!A1', '=Lookup!B1', 0, '=Lookup!C1', 'MASON', 'P172C'],
+        [70003, 'Not Found Worker', 'STAFF', '=NA()', '=NA()', '=NA()', '=NA()', 'MASON', 'P172C'],
+        [70004, 'Unclear Code Worker', 'STAFF', 32874, 'CAM', 0, 'CEO OFFICE', 'MASON', 'P172C'],
+    ], null, 'A2', true);
+    $book->createSheet()->setTitle('Lookup')->fromArray([32874, 'NEP', 'CEO OFFICE'], null, 'A1');
+
+    $path = tempnam(sys_get_temp_dir(), 'hr').'.xlsx';
+    (new Xlsx($book))->save($path);
+
+    return new UploadedFile($path, 'Testing.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+}
+
+it('imports a list with headings on row 1, formula cells, country codes and new departments', function () {
+    $india = Nationality::query()->create(['iso2' => 'IN', 'name' => 'India']);
+    $nepal = Nationality::query()->create(['iso2' => 'NP', 'name' => 'Nepal']);
+    $user = importer();
+
+    $id = $this->actingAs($user)->post('/api/v1/imports', ['file' => erpFilledWorkbook()], ['Accept' => 'application/json'])->assertAccepted()->json('data.id');
+    expect($this->actingAs($user)->getJson("/api/v1/imports/{$id}")->json('data.summary'))
+        ->toMatchArray([
+            'header_row' => 1, 'total_rows' => 4, 'valid_rows' => 3, 'ready' => true,
+            'new_departments' => [['name' => 'OPERATIONS MANAGEMENT', 'rows' => 1], ['name' => 'CEO OFFICE', 'rows' => 1]],
+        ]);
+    expect(Department::query()->count())->toBe(0);
+
+    // An older screen does not send create_departments: they are created.
+    $this->actingAs($user)->postJson("/api/v1/imports/{$id}/confirm", ['create_projects' => true, 'create_positions' => true])->assertAccepted();
+
+    $by = Employee::query()->withoutGlobalScopes()->with('department')->get()->keyBy('employee_no');
+    expect($by->keys()->sort()->values()->all())->toEqual(['70001', '70002', '70003'])
+        ->and($by['70001']->nationality_id)->toBe($india->id)
+        ->and($by['70001']->department->name)->toBe('OPERATIONS MANAGEMENT')
+        ->and($by['70001']->blood_group)->toBeNull()
+        ->and($by['70002']->nationality_id)->toBe($nepal->id)
+        ->and($by['70002']->department->name)->toBe('CEO OFFICE')
+        ->and($by['70002']->date_of_birth->toDateString())->toBe('1990-01-01')
+        ->and($by['70003']->nationality_id)->toBeNull()
+        ->and($by['70003']->department_id)->toBeNull()
+        ->and($by['70003']->date_of_birth)->toBeNull()
+        ->and(ImportRowError::query()->pluck('message')->all())->toBe(['Unknown nationality "CAM".']);
+});
+
+it('does not create departments when the user says no', function () {
+    $user = importer();
+    $row = [1, 40001, 'Bilal Ahmed', 'Labour', 'IT', 'Mason', 'P172C'];
+    $id = $this->actingAs($user)->post('/api/v1/imports', ['file' => hrWorkbook([$row])], ['Accept' => 'application/json'])->json('data.id');
+    $this->actingAs($user)->postJson("/api/v1/imports/{$id}/confirm", ['create_projects' => true, 'create_positions' => true, 'create_departments' => false])->assertAccepted();
+
+    expect(Department::query()->count())->toBe(0)
+        ->and(ImportRowError::query()->pluck('message')->all())->toBe(['Unknown department "IT".']);
+});
+
+it('does not start an import in which every row has a problem', function () {
+    $user = importer();
+    $id = $this->actingAs($user)->post('/api/v1/imports', ['file' => hrWorkbook([[1, 40001, 'Bilal Ahmed', 'Temporary', null, 'Mason', 'P172C']])], ['Accept' => 'application/json'])->json('data.id');
+
+    $this->actingAs($user)->postJson("/api/v1/imports/{$id}/confirm", ['create_projects' => true, 'create_positions' => true])->assertUnprocessable();
+});
+
+it('writes formulas from the uploaded file as plain text in the error report', function () {
+    $user = importer();
+    $id = $this->actingAs($user)->post('/api/v1/imports', ['file' => hrWorkbook(sampleRows())], ['Accept' => 'application/json'])->json('data.id');
+    $formula = '=VLOOKUP(A1063,[1]Sheet1!$A$2:$I$17260,9,0)';
+    ImportRowError::query()->create([
+        'import_batch_id' => ImportBatch::query()->where('public_id', $id)->value('id'),
+        'row_no' => 1063, 'column' => 'Department', 'message' => 'Unknown department.', 'row_data' => ['department' => $formula],
+    ]);
+
+    $file = $this->actingAs($user)->get("/api/v1/imports/{$id}/errors")->assertOk()->baseResponse->getFile();
+    $cell = IOFactory::load($file->getPathname())->getActiveSheet()->getCell('I2');
+    expect($cell->isFormula())->toBeFalse()->and($cell->getValue())->toBe($formula);
 });
 
 it('rejects files that are not xlsx', function () {

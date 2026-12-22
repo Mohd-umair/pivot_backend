@@ -36,7 +36,7 @@ final class RunEmployeeImport implements ShouldQueue
         $summary = $batch->summary ?? [];
         /** @var array<string, int|null> $mapping */
         $mapping = $summary['mapping'] ?? [];
-        /** @var array{create_projects?: bool, create_positions?: bool} $options */
+        /** @var array{create_projects?: bool, create_positions?: bool, create_departments?: bool} $options */
         $options = $summary['options'] ?? [];
 
         try {
@@ -46,6 +46,7 @@ final class RunEmployeeImport implements ShouldQueue
                 $mapping,
                 (bool) ($options['create_projects'] ?? false),
                 (bool) ($options['create_positions'] ?? false),
+                (bool) ($options['create_departments'] ?? false),
             ));
 
             $batch->forceFill([

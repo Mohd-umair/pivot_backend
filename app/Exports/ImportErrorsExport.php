@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Exports;
 
+use App\Exports\Support\WritesPlainText;
 use App\Imports\Employees\ImportField;
 use App\Models\ImportBatch;
 use App\Models\ImportRowError;
 use Generator;
 use Maatwebsite\Excel\Concerns\FromGenerator;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithTitle;
 
@@ -17,8 +19,10 @@ use Maatwebsite\Excel\Concerns\WithTitle;
  * The error report: one line per problem with the row number, the reason and
  * the original values, so HR can fix the source file and import it again.
  */
-final readonly class ImportErrorsExport implements FromGenerator, ShouldAutoSize, WithHeadings, WithTitle
+final readonly class ImportErrorsExport implements FromGenerator, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithTitle
 {
+    use WritesPlainText;
+
     public function __construct(private ImportBatch $batch) {}
 
     public function generator(): Generator

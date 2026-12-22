@@ -48,6 +48,8 @@ final class EmployeeImporter
 
     private bool $createPositions = false;
 
+    private bool $createDepartments = false;
+
     private CarbonImmutable $today;
 
     /** @var array<int, Project> */
@@ -62,11 +64,12 @@ final class EmployeeImporter
      * @param  array<string, int|null>  $mapping
      * @return array{created: int, updated: int, unchanged: int, transferred: int, failed: int}
      */
-    public function run(ImportBatch $batch, string $absolutePath, array $mapping, bool $createProjects, bool $createPositions): array
+    public function run(ImportBatch $batch, string $absolutePath, array $mapping, bool $createProjects, bool $createPositions, bool $createDepartments): array
     {
         $this->batch = $batch;
         $this->createProjects = $createProjects;
         $this->createPositions = $createPositions;
+        $this->createDepartments = $createDepartments;
         $this->lookups = new LookupIndex($batch->company_id);
         $this->mapper = new RowMapper($mapping, $this->lookups);
         $this->today = CarbonImmutable::now((string) config('induction.timezone'))->startOfDay();
@@ -156,7 +159,7 @@ final class EmployeeImporter
     }
 
     /**
-     * Project / position text => id (creating them only if the user said so),
+     * Project / position / department text => id (creating them only if the user said so),
      * plus the duplicate check. Returns the row with ids and any problems.
      *
      * @param  MappedRow  $row
@@ -185,12 +188,23 @@ final class EmployeeImporter
             }
         }
 
+        $departmentId = null;
+        if ($row['department'] !== null) {
+            $departmentId = $this->lookups->department($row['department']);
+            if ($departmentId === null && $this->createDepartments) {
+                $departmentId = $this->lookups->createDepartment($row['department']);
+            }
+            if ($departmentId === null) {
+                $problems[] = ['column' => ImportField::Department->label(), 'message' => "Unknown department \"{$row['department']}\"."];
+            }
+        }
+
         $dupRows = $this->duplicates[mb_strtoupper($row['employee_no'])] ?? null;
         if ($dupRows !== null) {
             $problems[] = ['column' => ImportField::EmployeeNo->label(), 'message' => "Employee number {$row['employee_no']} appears ".count($dupRows).' times in the file (rows '.implode(', ', $dupRows).'). Fix the file and import again.'];
         }
 
-        return [[...$row, 'project_id' => $projectId, 'position_id' => $positionId], $problems];
+        return [[...$row, 'project_id' => $projectId, 'position_id' => $positionId, 'department_id' => $departmentId], $problems];
     }
 
     /** @param ResolvedRow $row */

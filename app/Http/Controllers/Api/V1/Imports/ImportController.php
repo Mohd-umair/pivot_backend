@@ -71,6 +71,7 @@ final class ImportController extends Controller
             $user,
             $request->boolean('create_projects'),
             $request->boolean('create_positions'),
+            $request->boolean('create_departments', true),
         );
 
         return (new ImportBatchResource($batch->load('file')))->response()->setStatusCode(202);
