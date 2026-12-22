@@ -45,6 +45,7 @@ use App\Http\Controllers\Api\V1\Ppe\PpeAllotmentController;
 use App\Http\Controllers\Api\V1\Ppe\PpeImportController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemVariantController;
+use App\Http\Controllers\Api\V1\Ppe\PpeExpiringController;
 use App\Http\Controllers\Api\V1\Ppe\PpeReasonController;
 use App\Http\Controllers\Api\V1\Ppe\PpeRegisterController;
 use App\Http\Controllers\Api\V1\Ppe\SubcontractorPpeIssueController;
@@ -237,6 +238,13 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         */
         Route::get('ppe/register', [PpeRegisterController::class, 'index'])->name('ppe.register.index');
         Route::get('ppe/register.xlsx', [PpeRegisterController::class, 'export'])->middleware('throttle:exports')->name('ppe.register.export');
+
+        /*
+        | Expiring PPE: what workers hold that has expired or expires soon, by
+        | their current project (ppe.view or hse.view, PpeExpiringRequest).
+        */
+        Route::get('ppe/expiring', [PpeExpiringController::class, 'index'])->name('ppe.expiring.index');
+        Route::get('ppe/expiring.xlsx', [PpeExpiringController::class, 'export'])->middleware('throttle:exports')->name('ppe.expiring.export');
 
         /*
         | PPE the central store sends to projects, and each project's stock

@@ -30,6 +30,7 @@ return [
 
     ['type' => 'section', 'label' => 'PPE', 'children' => [
         ['type' => 'link', 'label' => 'Issue PPE', 'icon' => 'assignment_ind', 'route' => '/ppe/issue', 'permission' => 'ppe.issue'],
+        ['type' => 'link', 'label' => 'Expiring PPE', 'icon' => 'event_busy', 'route' => '/ppe/expiring', 'permission' => 'ppe.view'],
         ['type' => 'link', 'label' => 'Subcontractor PPE', 'icon' => 'engineering', 'route' => '/ppe/subcontractors', 'permission' => 'ppe.view'],
         ['type' => 'link', 'label' => 'PPE register', 'icon' => 'menu_book', 'route' => '/ppe/register', 'permission' => 'ppe.view'],
         ['type' => 'link', 'label' => 'Project stock', 'icon' => 'local_shipping', 'route' => '/ppe/allotments', 'permission' => 'ppe.view'],
