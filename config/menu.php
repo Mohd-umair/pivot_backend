@@ -21,6 +21,8 @@ return [
         ['path' => '/dashboard', 'label' => 'Dashboard'],
         ['path' => '/employees', 'label' => 'Employees'],
         ['path' => '/employees/new', 'label' => 'Employees: add employee'],
+        ['path' => '/attendance/other-site', 'label' => 'At another site'],
+        ['path' => '/attendance/transfers', 'label' => 'Transfer requests'],
         ['path' => '/inductions', 'label' => 'Inductions'],
         ['path' => '/certificates', 'label' => 'Certificates'],
         ['path' => '/incidents', 'label' => 'Incidents'],

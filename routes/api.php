@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\Admin\UserAssignmentController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
 use App\Http\Controllers\Api\V1\Attendance\AttendanceDeviceController;
 use App\Http\Controllers\Api\V1\Attendance\OtherSiteController;
+use App\Http\Controllers\Api\V1\Attendance\SiteTransferRequestController;
 use App\Http\Controllers\Api\V1\Erp\ErpSyncController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -339,6 +340,13 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::middleware('can:attendance.view')->group(function (): void {
             Route::get('attendance/other-site', [OtherSiteController::class, 'index'])->name('attendance.other-site.index');
             Route::get('attendance/other-site.xlsx', [OtherSiteController::class, 'export'])->middleware('throttle:exports')->name('attendance.other-site.export');
+        });
+
+        // Workers punching at another site: OK (transfers them) or Reject, by the new site's approver.
+        Route::middleware('can:transfers.approve')->prefix('attendance/transfer-requests')->name('attendance.transfer-requests.')->group(function (): void {
+            Route::get('/', [SiteTransferRequestController::class, 'index'])->name('index');
+            Route::post('{id}/approve', [SiteTransferRequestController::class, 'approve'])->whereUlid('id')->name('approve');
+            Route::post('{id}/reject', [SiteTransferRequestController::class, 'reject'])->whereUlid('id')->name('reject');
         });
 
         Route::prefix('admin')->name('admin.')->group(function (): void {
