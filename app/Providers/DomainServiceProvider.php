@@ -9,6 +9,7 @@ use App\Contracts\Audit\SensitiveAccessLogger;
 use App\Contracts\Auth\PermissionCatalog;
 use App\Contracts\Auth\PermissionResolver;
 use App\Contracts\Dashboard\DashboardSummaryProvider;
+use App\Contracts\Attendance\PunchSource;
 use App\Contracts\Erp\EmployeeSource;
 use App\Contracts\Qr\QrCodeGenerator;
 use App\Contracts\Security\BlindIndexer;
@@ -31,6 +32,7 @@ use App\Services\Auth\ConfigPermissionCatalog;
 use App\Services\Auth\DatabasePermissionResolver;
 use App\Services\Auth\LoginService;
 use App\Services\Dashboard\EmployeeDashboardSummaryProvider;
+use App\Services\Attendance\BiotimePunchSource;
 use App\Services\Erp\SqlViewEmployeeSource;
 use App\Services\Help\HelpCatalog;
 use App\Services\Qr\EndroidQrCodeGenerator;
@@ -86,6 +88,14 @@ final class DomainServiceProvider extends ServiceProvider
             (array) config('erp.employees.columns', []),
             config('erp.transfers.view') === null ? null : (string) config('erp.transfers.view'),
             (array) config('erp.transfers.columns', []),
+        ));
+
+        // Another attendance system = another PunchSource class bound here.
+        $this->app->bind(PunchSource::class, static fn (Application $app): PunchSource => new BiotimePunchSource(
+            $app->make('db'),
+            (string) config('attendance.connection', 'biotime'),
+            (string) config('attendance.table'),
+            (int) config('attendance.future_minutes'),
         ));
         $this->app->scoped(DashboardSummaryProvider::class, EmployeeDashboardSummaryProvider::class);
         $this->app->singleton(QrCodeGenerator::class, EndroidQrCodeGenerator::class);
