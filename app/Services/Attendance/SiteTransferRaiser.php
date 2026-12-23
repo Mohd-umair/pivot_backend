@@ -30,10 +30,16 @@ final readonly class SiteTransferRaiser
         private SiteTransferNotifier $notifier,
     ) {}
 
+    /** Days in a row at another site before a request (Admin > Settings). */
+    public function requestDays(): int
+    {
+        return max(1, $this->settings->integer('transfer_request_days', 2));
+    }
+
     /** @return int new requests */
     public function refresh(int $companyId): int
     {
-        $minDays = max(1, $this->settings->integer('transfer_request_days', 2));
+        $minDays = $this->requestDays();
         $away = $this->report->everyone($companyId)->keyBy(static fn (array $r): int => $r['employee']->id);
         $open = $this->latest($companyId, SiteTransferStatus::Pending);
         $rejected = $this->latest($companyId, SiteTransferStatus::Rejected);
