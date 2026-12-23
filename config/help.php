@@ -529,7 +529,9 @@ return [
                     'text' => 'See who is in date and who is due.',
                     'steps' => [
                         'Click a status at the top: Valid, Due soon, Overdue or Missing.',
-                        'Type a name or employee number in the search box to find one worker.',
+                        'Under the status buttons, type in Employee no or Name to find one worker.',
+                        'Use the Position and Project boxes to see only those workers. You can pick more than one position.',
+                        'Click Clear filters to see everyone again.',
                         'Each row shows the last induction date and when the next refresher is due.',
                     ],
                     'permission' => 'hse.view',
@@ -688,7 +690,9 @@ return [
                     'text' => 'See who is waiting for a screening.',
                     'steps' => [
                         'At the top, click Pre-employment (new joiners) or Post-induction (after their induction).',
-                        'Type a name or employee number in the search box to find one worker.',
+                        'Under those two buttons, type in Employee no or Name to find one worker.',
+                        'Use the Position and Project boxes to see only those workers. You can pick more than one position.',
+                        'Click Clear filters to see everyone again.',
                     ],
                     'permission' => 'medical.view',
                 ],

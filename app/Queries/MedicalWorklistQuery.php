@@ -24,7 +24,7 @@ final class MedicalWorklistQuery
      * @param  list<int>|null  $projectIds  null = every project the user can see
      * @return Builder<Employee>
      */
-    public function pending(ScreeningType $type, ?array $projectIds, ?string $like): Builder
+    public function pending(ScreeningType $type, ?array $projectIds, ?string $like, WorkerFilter $workers = new WorkerFilter): Builder
     {
         $query = Employee::query()
             ->where('status', EmployeeStatus::Active)
@@ -32,6 +32,7 @@ final class MedicalWorklistQuery
             ->when($like !== null, fn (Builder $q) => $q->where(fn (Builder $w) => $w
                 ->where('full_name', 'like', $like)
                 ->orWhere('employee_no', 'like', $like)));
+        $workers->apply($query);
 
         return $type === ScreeningType::PostInduction
             ? $query

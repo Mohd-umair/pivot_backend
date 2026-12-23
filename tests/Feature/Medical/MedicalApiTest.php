@@ -8,6 +8,7 @@ use App\Models\DiseaseType;
 use App\Models\Employee;
 use App\Models\Induction;
 use App\Models\MedicalScreening;
+use App\Models\Position;
 use App\Models\Project;
 use App\Models\SensitiveAccessLog;
 use Carbon\CarbonImmutable;
@@ -198,6 +199,33 @@ it('lists pending pre-employment and post-induction screenings by project', func
         ->assertJsonPath('data.0.last_induction_on', '2026-12-01');
 
     $this->actingAs($this->nurse)->getJson("/api/v1/medical/worklist?project={$this->p2->public_id}")->assertForbidden();
+});
+
+it('filters the worklist by employee no, name and position, counts included', function () {
+    $foreman = Position::query()->create(['title' => 'Foreman Filter Test']);
+    $omar = Employee::factory()->onProject($this->p1)->create([
+        'employee_no' => 'ZQ-70022', 'full_name' => 'Omar Filterman', 'position_id' => $foreman->id,
+    ]);
+
+    foreach (['employee_no=70022', 'name=filterman', "position[]={$foreman->public_id}"] as $query) {
+        $this->actingAs($this->nurse)->getJson("/api/v1/medical/worklist?{$query}")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $omar->public_id)
+            ->assertJsonPath('meta.counts.pre_employment', 1);
+    }
+    $this->getJson("/api/v1/medical/worklist?name=ravi&position[]={$foreman->public_id}")->assertOk()->assertJsonCount(0, 'data');
+});
+
+it('gives the worklist filter choices to medical users only', function () {
+    $foreman = Position::query()->create(['title' => 'Foreman Filter Test']);
+    Employee::factory()->onProject($this->p1)->create(['position_id' => $foreman->id]);
+
+    $data = $this->actingAs($this->nurse)->getJson('/api/v1/medical/worklist/filters')->assertOk()->json('data');
+    expect(array_column($data['projects'], 'code'))->toBe(['P172C'])
+        ->and(array_column($data['positions'], 'id'))->toContain($foreman->public_id);
+
+    $this->actingAs($this->hseAdmin)->getJson('/api/v1/medical/worklist/filters')->assertForbidden();
 });
 
 it('serves the disease list to medical users only', function () {
