@@ -462,6 +462,15 @@ return [
             'intro' => 'Workers who punch at another site than their current project. It is only a list: transfers are approved on the Transfer requests page. Open it with At another site in the left menu.',
             'actions' => [
                 [
+                    'text' => 'Understand the numbers at the top.',
+                    'steps' => [
+                        'The first number is how many workers last punched at a project that is not their own. Example: the app says P172C, but they punched on a machine at P155.',
+                        'The second number is the part of them who did this for several days in a row. Only these get a transfer request.',
+                        'The last line says when the app last read the punch machines. Later punches are not counted yet.',
+                    ],
+                    'permission' => 'attendance.view',
+                ],
+                [
                     'text' => 'See who is working at another site.',
                     'steps' => [
                         'Each row shows the worker, their current project, and where they punched.',

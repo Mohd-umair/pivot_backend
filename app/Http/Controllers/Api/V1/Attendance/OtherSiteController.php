@@ -14,6 +14,7 @@ use App\Models\AttendanceDevice;
 use App\Models\User;
 use App\Services\Attendance\AttendanceSyncRunner;
 use App\Services\Attendance\OtherSiteReport;
+use App\Services\Attendance\SiteTransferRaiser;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Maatwebsite\Excel\Facades\Excel;
@@ -25,6 +26,7 @@ final class OtherSiteController extends Controller
     public function __construct(
         private readonly OtherSiteReport $report,
         private readonly AttendanceSyncRunner $runner,
+        private readonly SiteTransferRaiser $transfers,
     ) {}
 
     public function index(OtherSiteRequest $request): AnonymousResourceCollection
@@ -35,6 +37,7 @@ final class OtherSiteController extends Controller
         $filters = $request->filters();
         $away = $this->report->away($companyId, $filters);
         $rows = $away->filter(static fn (array $r): bool => $r['days'] >= $filters['min_days'])->values();
+        $requestDays = $this->transfers->requestDays();
         $page = LengthAwarePaginator::resolveCurrentPage();
 
         return OtherSiteRowResource::collection(new LengthAwarePaginator(
@@ -42,8 +45,10 @@ final class OtherSiteController extends Controller
         ))->additional([
             'totals' => [
                 'away' => $away->count(),
-                'two_days' => $away->filter(static fn (array $r): bool => $r['days'] >= 2)->count(),
+                // Long enough for a transfer request; the days come from Settings.
+                'request' => $away->filter(static fn (array $r): bool => $r['days'] >= $requestDays)->count(),
             ],
+            'request_days' => $requestDays,
             'devices_without_project' => AttendanceDevice::query()->where('company_id', $companyId)
                 ->where('is_counted', true)->whereDoesntHave('projects')->count(),
             'sync' => $this->runner->status($companyId),

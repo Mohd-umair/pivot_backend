@@ -135,6 +135,9 @@ it('uses the number of days from Settings', function () {
 
     transferSync(['1', 'B', 22, 23]);
     expect(SiteTransferRequest::query()->count())->toBe(0);
+    $this->actingAs(userWith(['attendance.view', 'employees.view']))->getJson('/api/v1/attendance/other-site')->assertOk()
+        ->assertJsonPath('totals', ['away' => 1, 'request' => 0])->assertJsonPath('request_days', 3);
+    app('auth')->forgetGuards();
 
     onDay(24);
     transferSync(['1', 'B', 22, 23, 24]);
