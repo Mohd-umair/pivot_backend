@@ -73,6 +73,14 @@ return [
             ],
         ],
 
+        'transfers' => [
+            'label' => 'Transfers',
+            // Can be granted per project: a site manager decides who joins their own site.
+            'permissions' => [
+                'transfers.approve' => ['label' => 'Approve transfer requests', 'description' => 'Press OK or Reject when a worker of another project punches at this site. Gets an alert for each new request.'],
+            ],
+        ],
+
         'attendance' => [
             'label' => 'Site attendance',
             // The list compares every project, so only a company-wide grant counts.

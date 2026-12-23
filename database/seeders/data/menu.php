@@ -16,6 +16,7 @@ return [
     ['type' => 'section', 'label' => 'RECORDS', 'children' => [
         ['type' => 'link', 'label' => 'Employees', 'icon' => 'badge', 'route' => '/employees', 'permission' => 'employees.view'],
         ['type' => 'link', 'label' => 'At another site', 'icon' => 'wrong_location', 'route' => '/attendance/other-site', 'permission' => 'attendance.view'],
+        ['type' => 'link', 'label' => 'Transfer requests', 'icon' => 'move_location', 'route' => '/attendance/transfers', 'permission' => 'transfers.approve'],
         ['type' => 'link', 'label' => 'Inductions', 'icon' => 'school', 'route' => '/inductions', 'permission' => 'hse.view'],
         ['type' => 'link', 'label' => 'Certificates', 'icon' => 'workspace_premium', 'route' => '/certificates', 'permission' => 'hse.view'],
         ['type' => 'link', 'label' => 'Incidents', 'icon' => 'report', 'route' => '/incidents', 'permission' => 'hse.view'],

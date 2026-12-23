@@ -87,6 +87,7 @@ final class ErpEmployeeSync
         private readonly EmployeeTransferService $assignments,
         private readonly HelmetTagIssuer $tags,
         private readonly ImportedRecords $records,
+        private readonly ApprovedTransferHold $hold,
     ) {}
 
     /**
@@ -112,6 +113,7 @@ final class ErpEmployeeSync
         $this->duplicates = array_fill_keys($this->source->duplicateEmployeeNumbers(), true);
         $this->transfers = $this->source->latestTransfers();
         $this->lookups = new LookupIndex($companyId);
+        $this->hold->load($companyId);
         $this->mapper = new RowMapper($this->cellMapping(), $this->lookups);
 
         $work = function (): void {
@@ -310,9 +312,10 @@ final class ErpEmployeeSync
             $employee->save();
         }
 
+        $held = $ids['project'] !== null && $this->hold->keeps($employee, $ids['project']);
         if ($ids['project'] !== null && $employee->current_project_id === null) {
             $this->assignments->start($employee, $this->project($ids['project']), $this->today);
-        } elseif ($ids['project'] !== null && $employee->current_project_id !== $ids['project']) {
+        } elseif ($ids['project'] !== null && ! $held && $employee->current_project_id !== $ids['project']) {
             $this->assignments->transfer($employee, $this->project($ids['project']), $this->transferDate($employee, $erp), 'ERP transfer');
             $this->counts['transferred']++;
         }
