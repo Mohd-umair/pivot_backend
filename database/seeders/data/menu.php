@@ -13,24 +13,21 @@ declare(strict_types=1);
 return [
     ['type' => 'link', 'label' => 'Dashboard', 'icon' => 'dashboard', 'route' => '/dashboard', 'permission' => null],
 
-    ['type' => 'section', 'label' => 'RECORDS', 'children' => [
-        ['type' => 'link', 'label' => 'Employees', 'icon' => 'badge', 'route' => '/employees', 'permission' => 'employees.view'],
+    ['type' => 'link', 'label' => 'Employees', 'icon' => 'badge', 'route' => '/employees', 'permission' => 'employees.view'],
+
+    ['type' => 'group', 'label' => 'Attendance', 'icon' => 'schedule', 'children' => [
         ['type' => 'link', 'label' => 'At another site', 'icon' => 'wrong_location', 'route' => '/attendance/other-site', 'permission' => 'attendance.view'],
         ['type' => 'link', 'label' => 'Transfer requests', 'icon' => 'move_location', 'route' => '/attendance/transfers', 'permission' => 'transfers.approve'],
+    ]],
+
+    ['type' => 'group', 'label' => 'Records', 'icon' => 'assignment', 'children' => [
         ['type' => 'link', 'label' => 'Inductions', 'icon' => 'school', 'route' => '/inductions', 'permission' => 'hse.view'],
         ['type' => 'link', 'label' => 'Certificates', 'icon' => 'workspace_premium', 'route' => '/certificates', 'permission' => 'hse.view'],
         ['type' => 'link', 'label' => 'Incidents', 'icon' => 'report', 'route' => '/incidents', 'permission' => 'hse.view'],
         ['type' => 'link', 'label' => 'Medical', 'icon' => 'medical_services', 'route' => '/medical', 'permission' => 'medical.view'],
     ]],
 
-    ['type' => 'section', 'label' => 'TOOLS', 'children' => [
-        ['type' => 'link', 'label' => 'QR & Stickers', 'icon' => 'qr_code_2', 'route' => '/qr-stickers', 'permission' => 'qr.manage'],
-        ['type' => 'link', 'label' => 'Scan helmet', 'icon' => 'qr_code_scanner', 'route' => '/scan', 'permission' => 'qr.scan'],
-        ['type' => 'link', 'label' => 'Import', 'icon' => 'upload_file', 'route' => '/import', 'permission' => 'import.run'],
-        ['type' => 'link', 'label' => 'Reports', 'icon' => 'bar_chart', 'route' => '/reports', 'permission' => 'reports.export'],
-    ]],
-
-    ['type' => 'section', 'label' => 'PPE', 'children' => [
+    ['type' => 'group', 'label' => 'PPE', 'icon' => 'safety_check', 'children' => [
         ['type' => 'link', 'label' => 'Issue PPE', 'icon' => 'assignment_ind', 'route' => '/ppe/issue', 'permission' => 'ppe.issue'],
         ['type' => 'link', 'label' => 'Expiring PPE', 'icon' => 'event_busy', 'route' => '/ppe/expiring', 'permission' => 'ppe.view'],
         ['type' => 'link', 'label' => 'Subcontractor PPE', 'icon' => 'engineering', 'route' => '/ppe/subcontractors', 'permission' => 'ppe.view'],
@@ -42,19 +39,24 @@ return [
         ['type' => 'link', 'label' => 'Standard kits', 'icon' => 'checklist', 'route' => '/ppe/kits', 'permission' => 'ppe.settings'],
     ]],
 
-    ['type' => 'section', 'label' => 'ADMINISTRATION', 'children' => [
-        ['type' => 'group', 'label' => 'Admin', 'icon' => 'admin_panel_settings', 'children' => [
-            ['type' => 'link', 'label' => 'Users', 'icon' => 'group', 'route' => '/admin/users', 'permission' => 'users.manage'],
-            ['type' => 'link', 'label' => 'Roles', 'icon' => 'shield_person', 'route' => '/admin/roles', 'permission' => 'roles.manage'],
-            ['type' => 'link', 'label' => 'Projects', 'icon' => 'apartment', 'route' => '/admin/projects', 'permission' => 'settings.manage'],
-            ['type' => 'group', 'label' => 'Settings', 'icon' => 'settings', 'children' => [
-                ['type' => 'link', 'label' => 'Menu', 'icon' => 'menu', 'route' => '/admin/settings/menu', 'permission' => 'menu.manage'],
-                ['type' => 'link', 'label' => 'Document types', 'icon' => 'description', 'route' => '/admin/settings/document-types', 'permission' => 'settings.manage'],
-                ['type' => 'link', 'label' => 'Alert rules', 'icon' => 'notifications', 'route' => '/admin/settings/alert-rules', 'permission' => 'settings.manage'],
-            ]],
-            ['type' => 'link', 'label' => 'Audit log', 'icon' => 'history', 'route' => '/admin/audit', 'permission' => 'audit.view'],
-            ['type' => 'link', 'label' => 'ERP sync', 'icon' => 'sync', 'route' => '/admin/erp-sync', 'permission' => 'erp.sync'],
-            ['type' => 'link', 'label' => 'Punch devices', 'icon' => 'fingerprint', 'route' => '/admin/punch-devices', 'permission' => 'attendance.devices'],
+    ['type' => 'group', 'label' => 'Tools', 'icon' => 'handyman', 'children' => [
+        ['type' => 'link', 'label' => 'QR & Stickers', 'icon' => 'qr_code_2', 'route' => '/qr-stickers', 'permission' => 'qr.manage'],
+        ['type' => 'link', 'label' => 'Scan helmet', 'icon' => 'qr_code_scanner', 'route' => '/scan', 'permission' => 'qr.scan'],
+        ['type' => 'link', 'label' => 'Import', 'icon' => 'upload_file', 'route' => '/import', 'permission' => 'import.run'],
+        ['type' => 'link', 'label' => 'Reports', 'icon' => 'bar_chart', 'route' => '/reports', 'permission' => 'reports.export'],
+    ]],
+
+    ['type' => 'group', 'label' => 'Admin', 'icon' => 'admin_panel_settings', 'children' => [
+        ['type' => 'link', 'label' => 'Users', 'icon' => 'group', 'route' => '/admin/users', 'permission' => 'users.manage'],
+        ['type' => 'link', 'label' => 'Roles', 'icon' => 'shield_person', 'route' => '/admin/roles', 'permission' => 'roles.manage'],
+        ['type' => 'link', 'label' => 'Projects', 'icon' => 'apartment', 'route' => '/admin/projects', 'permission' => 'settings.manage'],
+        ['type' => 'group', 'label' => 'Settings', 'icon' => 'settings', 'children' => [
+            ['type' => 'link', 'label' => 'Menu', 'icon' => 'menu', 'route' => '/admin/settings/menu', 'permission' => 'menu.manage'],
+            ['type' => 'link', 'label' => 'Document types', 'icon' => 'description', 'route' => '/admin/settings/document-types', 'permission' => 'settings.manage'],
+            ['type' => 'link', 'label' => 'Alert rules', 'icon' => 'notifications', 'route' => '/admin/settings/alert-rules', 'permission' => 'settings.manage'],
         ]],
+        ['type' => 'link', 'label' => 'Audit log', 'icon' => 'history', 'route' => '/admin/audit', 'permission' => 'audit.view'],
+        ['type' => 'link', 'label' => 'ERP sync', 'icon' => 'sync', 'route' => '/admin/erp-sync', 'permission' => 'erp.sync'],
+        ['type' => 'link', 'label' => 'Punch devices', 'icon' => 'fingerprint', 'route' => '/admin/punch-devices', 'permission' => 'attendance.devices'],
     ]],
 ];
