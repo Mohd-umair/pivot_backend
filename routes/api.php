@@ -11,6 +11,8 @@ use App\Http\Controllers\Api\V1\Admin\RoleController;
 use App\Http\Controllers\Api\V1\Admin\SettingController;
 use App\Http\Controllers\Api\V1\Admin\UserAssignmentController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
+use App\Http\Controllers\Api\V1\Attendance\AttendanceDeviceController;
+use App\Http\Controllers\Api\V1\Attendance\OtherSiteController;
 use App\Http\Controllers\Api\V1\Erp\ErpSyncController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -333,6 +335,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             });
         });
         
+        // Workers punching at another site than their current project (view only).
+        Route::middleware('can:attendance.view')->group(function (): void {
+            Route::get('attendance/other-site', [OtherSiteController::class, 'index'])->name('attendance.other-site.index');
+            Route::get('attendance/other-site.xlsx', [OtherSiteController::class, 'export'])->middleware('throttle:exports')->name('attendance.other-site.export');
+        });
+
         Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::middleware('can:roles.manage')->group(function (): void {
                 Route::get('permissions', PermissionController::class)->name('permissions.index');
@@ -382,6 +390,14 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('erp-sync/runs/{erpSyncRun}', [ErpSyncController::class, 'show'])->name('erp-sync.runs.show');
                 Route::get('erp-sync/runs/{erpSyncRun}/errors', [ErpSyncController::class, 'errors'])->name('erp-sync.runs.errors');
                 Route::get('erp-sync/runs/{erpSyncRun}/errors.xlsx', [ErpSyncController::class, 'export'])->middleware('throttle:exports')->name('erp-sync.runs.errors.export');
+            });
+
+            // Punch devices (Admin > Punch devices): the project(s) each stands on, "Update now".
+            Route::middleware('can:attendance.devices')->prefix('attendance')->name('attendance.')->group(function (): void {
+                Route::get('devices', [AttendanceDeviceController::class, 'index'])->name('devices.index');
+                Route::post('devices/suggestions', [AttendanceDeviceController::class, 'suggestions'])->name('devices.suggestions');
+                Route::patch('devices/{attendanceDevice}', [AttendanceDeviceController::class, 'update'])->name('devices.update');
+                Route::post('sync', [AttendanceDeviceController::class, 'sync'])->middleware('throttle:6,1')->name('sync');
             });
 
             // Audit viewer (Phase 6): changes and sensitive access.

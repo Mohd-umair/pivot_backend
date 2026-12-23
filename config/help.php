@@ -456,6 +456,41 @@ return [
             ],
         ],
 
+        'attendance.other-site' => [
+            'title' => 'At another site',
+            'route' => '/attendance/other-site',
+            'intro' => 'Workers who punch at another site than their current project. It is only a list: nobody is transferred from here. Open it with At another site in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'See who is working at another site.',
+                    'steps' => [
+                        'Each row shows the worker, their current project, and where they punched.',
+                        'Days in a row is how many working days they punched only at that site.',
+                        'Under Away for, choose 1 day or more to also see one-day visits, or more days to see only long stays.',
+                        'Type a name or employee number in the search box to find one person.',
+                    ],
+                    'permission' => 'attendance.view',
+                ],
+                [
+                    'text' => 'See one project only.',
+                    'steps' => [
+                        'Choose the project in the project list at the top of the app.',
+                        'You now see its own workers who are away, and workers of other projects who punch there.',
+                    ],
+                    'permission' => 'attendance.view',
+                ],
+                [
+                    'text' => 'Download the list as an Excel file.',
+                    'steps' => [
+                        'Set the filters you want first.',
+                        'Click Download Excel at the top right.',
+                    ],
+                    'result' => 'An Excel file downloads with every worker that matches, not only the page on screen.',
+                    'permission' => 'attendance.view',
+                ],
+            ],
+        ],
+
         'import' => [
             'title' => 'Import HR list',
             'route' => '/import',
@@ -1272,6 +1307,53 @@ return [
                     ],
                     'result' => 'An Excel file downloads with every problem that matches the search, not only the page on screen.',
                     'permission' => 'erp.sync',
+                ],
+            ],
+        ],
+
+        'admin.punch-devices' => [
+            'title' => 'Punch devices',
+            'route' => '/admin/punch-devices',
+            'intro' => 'The face and finger devices where workers punch, and the project each one stands on. The app needs this to know at which site a worker is. Open it with Admin, then Punch devices, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'Set the project of many devices at once.',
+                    'steps' => [
+                        'Click Use suggestions at the top right. The app reads the project number in each device name.',
+                        'Read the message and click Use suggestions again to confirm.',
+                        'Look through the list and correct a device if its project is wrong.',
+                    ],
+                    'result' => 'Counted devices that had no project now show the suggested one. Devices you already set stay as they are.',
+                    'permission' => 'attendance.devices',
+                ],
+                [
+                    'text' => 'Set or change the project of one device.',
+                    'steps' => [
+                        'Find the device. You can type its name or serial number in Search.',
+                        'Click Edit on its row.',
+                        'Under Projects, tick the project. If one device serves several projects, tick all of them.',
+                        'Click Save.',
+                    ],
+                    'result' => 'The list of workers at another site uses the new project at once.',
+                    'permission' => 'attendance.devices',
+                ],
+                [
+                    'text' => 'Leave out a device, such as one in an office.',
+                    'steps' => [
+                        'Click Edit on its row.',
+                        'Switch off Count punches on this device.',
+                        'Click Save.',
+                    ],
+                    'result' => 'The device shows Not counted and its punches are no longer used.',
+                    'permission' => 'attendance.devices',
+                ],
+                [
+                    'text' => 'Bring in the latest punches now.',
+                    'steps' => [
+                        'Click Update now at the top right.',
+                        'Wait until the line under the title shows the new time. The page updates by itself.',
+                    ],
+                    'permission' => 'attendance.devices',
                 ],
             ],
         ],

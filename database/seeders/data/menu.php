@@ -15,6 +15,7 @@ return [
 
     ['type' => 'section', 'label' => 'RECORDS', 'children' => [
         ['type' => 'link', 'label' => 'Employees', 'icon' => 'badge', 'route' => '/employees', 'permission' => 'employees.view'],
+        ['type' => 'link', 'label' => 'At another site', 'icon' => 'wrong_location', 'route' => '/attendance/other-site', 'permission' => 'attendance.view'],
         ['type' => 'link', 'label' => 'Inductions', 'icon' => 'school', 'route' => '/inductions', 'permission' => 'hse.view'],
         ['type' => 'link', 'label' => 'Certificates', 'icon' => 'workspace_premium', 'route' => '/certificates', 'permission' => 'hse.view'],
         ['type' => 'link', 'label' => 'Incidents', 'icon' => 'report', 'route' => '/incidents', 'permission' => 'hse.view'],
@@ -52,6 +53,7 @@ return [
             ]],
             ['type' => 'link', 'label' => 'Audit log', 'icon' => 'history', 'route' => '/admin/audit', 'permission' => 'audit.view'],
             ['type' => 'link', 'label' => 'ERP sync', 'icon' => 'sync', 'route' => '/admin/erp-sync', 'permission' => 'erp.sync'],
+            ['type' => 'link', 'label' => 'Punch devices', 'icon' => 'fingerprint', 'route' => '/admin/punch-devices', 'permission' => 'attendance.devices'],
         ]],
     ]],
 ];
