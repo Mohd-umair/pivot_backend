@@ -9,6 +9,7 @@ use App\Contracts\Auth\PermissionResolver;
 use App\Models\Project;
 use App\Models\User;
 use App\Models\UserRoleAssignment;
+use App\Services\Menu\MenuService;
 use App\Support\Auth\EffectivePermissions;
 
 /**
@@ -38,10 +39,12 @@ final readonly class HelpService
         private HelpCatalog $help,
         private PermissionCatalog $catalog,
         private PermissionResolver $resolver,
+        private MenuService $menu,
     ) {}
 
     /**
-     * Global help: every page with at least one action the user can do.
+     * Global help: every page with at least one action the user can do,
+     * except pages hidden from the sidebar (the help would send people to a missing link).
      *
      * @return array{roles: list<RoleOut>, pages: list<array<string, mixed>>}
      */
@@ -51,7 +54,11 @@ final readonly class HelpService
         $grants = $this->grants($user);
 
         $pages = [];
+        $hidden = $this->menu->hiddenRoutes($user);
         foreach ($this->help->pages() as $page) {
+            if (in_array($page['route'], $hidden, true)) {
+                continue;
+            }
             $built = $this->buildPage($page, $effective, $grants, null);
             if ($built['actions'] !== []) {
                 $pages[] = $built;
