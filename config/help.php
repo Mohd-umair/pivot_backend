@@ -459,7 +459,7 @@ return [
         'attendance.other-site' => [
             'title' => 'At another site',
             'route' => '/attendance/other-site',
-            'intro' => 'Workers who punch at another site than their current project. It is only a list: nobody is transferred from here. Open it with At another site in the left menu.',
+            'intro' => 'Workers who punch at another site than their current project. It is only a list: transfers are approved on the Transfer requests page. Open it with At another site in the left menu.',
             'actions' => [
                 [
                     'text' => 'See who is working at another site.',
@@ -487,6 +487,52 @@ return [
                     ],
                     'result' => 'An Excel file downloads with every worker that matches, not only the page on screen.',
                     'permission' => 'attendance.view',
+                ],
+            ],
+        ],
+
+        'attendance.transfers' => [
+            'title' => 'Transfer requests',
+            'route' => '/attendance/transfers',
+            'intro' => 'Workers of other projects who have been punching at your site. Nobody is moved until you press OK. Open it with Transfer requests in the left menu, or from the bell at the top.',
+            'actions' => [
+                [
+                    'text' => 'Move a worker to your project.',
+                    'steps' => [
+                        'Stay on the Waiting for OK tab. Each row shows the worker, their current project, and where they punch.',
+                        'Click OK on the row.',
+                        'If several projects use that punch device, choose the right one under New project.',
+                        'Click Transfer.',
+                    ],
+                    'result' => 'The worker is on the new project from today, and the transfer shows in their Project assignments.',
+                    'permission' => 'transfers.approve',
+                ],
+                [
+                    'text' => 'Say no when the worker should stay on their current project.',
+                    'steps' => [
+                        'Click Reject on the row.',
+                        'Write a reason if you like.',
+                        'Click Reject request.',
+                    ],
+                    'result' => 'Nothing changes for the worker. You are not asked again while they stay at that site.',
+                    'permission' => 'transfers.approve',
+                ],
+                [
+                    'text' => 'See what was decided before, and by whom.',
+                    'steps' => [
+                        'Click the Decided tab.',
+                        'Type a name or employee number in the search box to find one person.',
+                    ],
+                    'permission' => 'transfers.approve',
+                ],
+                [
+                    'text' => 'See who still has the old project in the ERP.',
+                    'steps' => [
+                        'Click the ERP update pending tab.',
+                        'Ask the ERP team to change the project of each worker to the one under New project.',
+                    ],
+                    'result' => 'A worker leaves this list by itself after the ERP is changed and synced. Until then they stay on the new project here.',
+                    'permission' => 'transfers.approve',
                 ],
             ],
         ],
@@ -1211,15 +1257,15 @@ return [
         'admin.settings' => [
             'title' => 'Settings',
             'route' => '/admin/settings',
-            'intro' => 'Compliance limits and the daily alerts (email or in the app). Open it with Admin, then Settings, in the left menu.',
+            'intro' => 'Limits and the daily alerts (email or in the app). Open it with Admin, then Settings, in the left menu.',
             'actions' => [
                 [
-                    'text' => 'Change the compliance limits.',
+                    'text' => 'Change the limits, such as the due-soon window or the days before a transfer request.',
                     'steps' => [
-                        'Change the numbers under Compliance thresholds (each shows its default).',
+                        'Change the numbers under Limits (each shows its default).',
                         'Click Save settings.',
                     ],
-                    'result' => 'Every status, the Dashboard and the alerts use the new numbers.',
+                    'result' => 'The app uses the new numbers from now on. The line next to each number says where.',
                     'permission' => 'settings.manage',
                 ],
                 [

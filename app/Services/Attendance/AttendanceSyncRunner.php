@@ -18,7 +18,10 @@ use Throwable;
 /** Starts attendance updates and records how they ended. Only one at a time. */
 final readonly class AttendanceSyncRunner
 {
-    public function __construct(private AttendanceSyncer $syncer) {}
+    public function __construct(
+        private AttendanceSyncer $syncer,
+        private SiteTransferRaiser $transfers,
+    ) {}
 
     /** "Update now" in the app: queued, so the page answers at once. */
     public function queue(User $user): AttendanceSync
@@ -53,6 +56,15 @@ final readonly class AttendanceSyncRunner
                 'message' => 'The attendance database could not be read. Ask IT to run "php artisan biotime:check" on the server. The numbers from the last good update are kept.',
                 'finished_at' => now(),
             ])->save();
+
+            return $sync;
+        }
+
+        try {
+            $sync->forceFill(['counts' => [...($sync->counts ?? []), 'new_transfer_requests' => $this->transfers->refresh($sync->company_id)]])->save();
+        } catch (Throwable $e) {
+            // The punches are in; the next update tries the requests again.
+            Log::error('Transfer requests could not be updated', ['sync' => $sync->public_id, 'error' => $e->getMessage()]);
         }
 
         return $sync;

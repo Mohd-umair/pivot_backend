@@ -102,5 +102,11 @@ return [
             'description' => 'Days before a due date that an item counts as "Due soon". Changes every status at once.',
             'rules' => ['integer', 'min:1', 'max:365'],
         ],
+        'transfer_request_days' => [
+            'value' => 2,
+            'label' => 'Days at another site before a transfer request',
+            'description' => 'A worker who punches at another site for this many days in a row gets a transfer request. Used from the next attendance update.',
+            'rules' => ['integer', 'min:1', 'max:14'],
+        ],
     ],
 ];

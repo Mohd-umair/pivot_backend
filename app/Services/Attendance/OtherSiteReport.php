@@ -8,6 +8,7 @@ use App\Enums\EmployeeStatus;
 use App\Models\AttendanceDevice;
 use App\Models\Employee;
 use App\Models\Project;
+use App\Models\Scopes\ProjectScope;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -42,6 +43,16 @@ final class OtherSiteReport
     }
 
     /**
+     * Everyone away in the whole company, whoever is signed in (for the transfer requests).
+     *
+     * @return Collection<int, Row>
+     */
+    public function everyone(int $companyId): Collection
+    {
+        return $this->collect($companyId, ['project_id' => null, 'min_days' => 1, 'search' => null], everyone: true);
+    }
+
+    /**
      * Everyone away, for the totals above the list (the day filter left out).
      *
      * @param  Filters  $filters
@@ -49,13 +60,22 @@ final class OtherSiteReport
      */
     public function away(int $companyId, array $filters): Collection
     {
+        return $this->collect($companyId, $filters, everyone: false);
+    }
+
+    /**
+     * @param  Filters  $filters
+     * @return Collection<int, Row>
+     */
+    private function collect(int $companyId, array $filters, bool $everyone): Collection
+    {
         $devices = AttendanceDevice::query()->where('company_id', $companyId)->where('is_counted', true)
             ->whereHas('projects')->with('projects')->get()->keyBy('id');
         if ($devices->isEmpty()) {
             return new Collection;
         }
 
-        $employees = $this->candidates($companyId, $devices->modelKeys(), $filters['search']);
+        $employees = $this->candidates($companyId, $devices->modelKeys(), $filters['search'], $everyone);
         $rows = [];
         foreach ($employees->chunk(500) as $chunk) {
             $days = DB::table('attendance_days')
@@ -83,7 +103,7 @@ final class OtherSiteReport
      * @param  list<int>  $deviceIds
      * @return \Illuminate\Database\Eloquent\Collection<int, Employee>
      */
-    private function candidates(int $companyId, array $deviceIds, ?string $search): \Illuminate\Database\Eloquent\Collection
+    private function candidates(int $companyId, array $deviceIds, ?string $search, bool $everyone): \Illuminate\Database\Eloquent\Collection
     {
         $home = 'EXISTS (SELECT 1 FROM attendance_device_project dp
                           WHERE dp.attendance_device_id = ad.attendance_device_id AND dp.project_id = e.current_project_id)';
@@ -101,6 +121,7 @@ final class OtherSiteReport
 
         // Employee's own scope keeps this to the workers the user may see.
         return Employee::query()->whereIn('id', $ids)
+            ->when($everyone, static fn ($q) => $q->withoutGlobalScope(ProjectScope::class))
             ->where('status', '!=', EmployeeStatus::Left)
             ->when($search !== '', static fn ($q) => $q->where(static fn ($w) => $w
                 ->where('employee_no', 'like', $like)->orWhere('full_name', 'like', $like)))
