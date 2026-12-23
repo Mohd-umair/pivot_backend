@@ -159,7 +159,7 @@ return [
                         'Click a box and tick one or more options.',
                         'Each filter shows as a small tag above the list. Click its x to remove it, or Clear all to remove them all.',
                     ],
-                    'result' => 'The list, and the count under the page title, show only the matching employees.',
+                    'result' => 'The list, and the number cards under the page title, show only the matching employees.',
                     'permission' => 'employees.view',
                 ],
                 [
@@ -977,7 +977,7 @@ return [
                         'Choose an Item to see one kind of PPE, or type a worker\'s name or employee number in the "Search name or employee no" box.',
                         'Click Clear filters to see everything again.',
                     ],
-                    'result' => 'The line above the table shows how many items have expired and how many are due soon.',
+                    'result' => 'The number cards at the top show how many items have expired and how many are due soon.',
                     'permission' => ['ppe.view', 'hse.view'],
                 ],
                 [
@@ -1016,7 +1016,7 @@ return [
                         'Tick Only deductions to see only PPE the workers pay for.',
                         'Click Clear filters to see everything again.',
                     ],
-                    'result' => 'The line above the table shows how many items, pieces and deductions (AED) match.',
+                    'result' => 'The number cards at the top show how many items, pieces and deductions (AED) match.',
                     'permission' => ['ppe.view', 'hse.view'],
                 ],
                 [

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Employees;
 
+use App\Contracts\Auth\PermissionResolver;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Employees\IndexEmployeesRequest;
 use App\Http\Requests\Employees\StoreEmployeeRequest;
@@ -12,7 +13,9 @@ use App\Http\Resources\Employees\EmployeeListResource;
 use App\Http\Resources\Employees\EmployeeResource;
 use App\Models\Employee;
 use App\Models\Project;
+use App\Models\User;
 use App\Queries\EmployeeListQuery;
+use App\Queries\EmployeeListSummary;
 use App\Services\Employees\EmployeeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -39,6 +42,19 @@ final class EmployeeController extends Controller
         return EmployeeListResource::collection(
             $query->build($filters)->paginate($request->perPage())->withQueryString()
         );
+    }
+
+    /** Numbers for the cards above the list, for the same filters. */
+    public function summary(IndexEmployeesRequest $request, EmployeeListSummary $summary, PermissionResolver $permissions): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        /** @var array{search?: string|null, project?: list<string>, contract_type?: list<string>, position?: list<string>, status?: list<string>, compliance?: string|null, tag?: string|null, with_tag?: bool|string, sort?: string|null, direction?: string|null} $filters */
+        $filters = $request->validated();
+
+        return response()->json([
+            'data' => $summary->counts($filters, $permissions->for($user)->has('hse.view')),
+        ]);
     }
 
     public function show(Employee $employee): EmployeeResource
