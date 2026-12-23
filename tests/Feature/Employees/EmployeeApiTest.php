@@ -120,6 +120,31 @@ it('filters by induction compliance', function () {
         ->assertJsonPath('meta.total', 3);
 });
 
+it('counts the employees for the cards, with the same filters as the list', function () {
+    $user = userWith(['employees.view', 'hse.view']);
+    $this->mine[0]->update(['status' => 'left']);
+    Induction::factory()->conductedOn(now('Asia/Dubai')->subYear()->toDateString())->create(['employee_id' => $this->mine[1]->id, 'project_id' => $this->p1->id]);
+
+    $this->actingAs($user)->getJson('/api/v1/employees/summary?project[]='.$this->p1->public_id)
+        ->assertOk()
+        ->assertExactJson(['data' => [
+            'total' => 3,
+            'active' => 2,
+            'id_missing' => 2,
+            'induction_missing' => 1,
+            'induction_overdue' => 1,
+        ]]);
+});
+
+it('counts only the user\'s projects and hides induction numbers without hse.view', function () {
+    $this->actingAs(userWith(['employees.view'], $this->p1))
+        ->getJson('/api/v1/employees/summary')
+        ->assertOk()
+        ->assertJsonPath('data.total', 3)
+        ->assertJsonPath('data.induction_missing', null)
+        ->assertJsonPath('data.induction_overdue', null);
+});
+
 it('requires employees.view for the list', function () {
     $this->actingAs(userWith(['qr.scan']))->getJson('/api/v1/employees')->assertForbidden();
 });
