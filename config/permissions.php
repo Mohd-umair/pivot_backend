@@ -73,6 +73,16 @@ return [
             ],
         ],
 
+        'attendance' => [
+            'label' => 'Site attendance',
+            // The list compares every project, so only a company-wide grant counts.
+            'company_wide_only' => true,
+            'permissions' => [
+                'attendance.view' => ['label' => 'View workers at another site', 'description' => 'See workers who punch at another site than their current project. Also needs View employees.'],
+                'attendance.devices' => ['label' => 'Set up punch devices', 'description' => 'Choose the project of each punch device and update the punches. Includes View workers at another site.', 'includes' => ['attendance.view']],
+            ],
+        ],
+
          'ppe_setup' => [
             'label' => 'PPE setup',
             // The item list is shared by every project, so only a company-wide grant counts.

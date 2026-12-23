@@ -29,6 +29,16 @@ if (config('erp.enabled')) {
         ->runInBackground();
 }
 
+// Attendance punches (config/attendance.php): only when ATTENDANCE_SYNC_ENABLED=true.
+if (config('attendance.enabled')) {
+    Schedule::command('attendance:sync')
+        ->cron(($m = (int) config('attendance.every_minutes', 60)) < 60 ? "*/{$m} * * * *" : '5 */'.min(24, intdiv($m, 60)).' * * *')
+        ->timezone($timezone)
+        ->withoutOverlapping(60)
+        ->onOneServer()
+        ->runInBackground();
+}
+
 // Housekeeping: failed jobs older than 30 days, expired API tokens.
 Schedule::command('queue:prune-failed', ['--hours' => 720])->dailyAt('03:30')->timezone($timezone);
 Schedule::command('sanctum:prune-expired', ['--hours' => 24])->dailyAt('03:40')->timezone($timezone);
