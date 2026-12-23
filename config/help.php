@@ -1393,6 +1393,17 @@ return [
                     'permission' => 'attendance.devices',
                 ],
                 [
+                    'text' => 'Check a device that may have been moved.',
+                    'steps' => [
+                        'Under Show, choose Maybe moved. These are devices where most workers belong to another project.',
+                        'Ask the site where the device stands now. Give them the serial number under its name: the name may be old, the serial number never changes.',
+                        'If it was moved, click Edit, change the project under Projects, and click Save.',
+                        'If it stands at a gate used by several projects, tick all of them.',
+                    ],
+                    'result' => 'The question under the project goes away. The app never changes the project by itself.',
+                    'permission' => 'attendance.devices',
+                ],
+                [
                     'text' => 'Leave out a device, such as one in an office.',
                     'steps' => [
                         'Click Edit on its row.',

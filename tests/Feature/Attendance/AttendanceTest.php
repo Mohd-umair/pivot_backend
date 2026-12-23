@@ -252,6 +252,27 @@ it('flags a device renamed after its project was set, and one with a wrong clock
         ->and($device['projects'][0]['code'])->toBe('P165');
 });
 
+it('asks whether a device was moved when most workers there belong to other projects', function () {
+    foreach (range(1, 12) as $no) {
+        ($this->worker)((string) $no, $no <= 8 ? $this->p172 : $this->p165);
+    }
+    ($this->worker)('20', $this->p172);
+    // A: 8 of 12 from P172. B: all from P172, its own project. AB: one stray worker says nothing.
+    $punches = array_map(fn (int $no): array => [(string) $no, 'A', '2026-12-23'], range(1, 12));
+    fakePunches([...$punches, ...array_map(fn (array $p): array => [$p[0], 'A', '2026-12-22'], $punches), ['20', 'B', '2026-12-23'], ['20', 'AB', '2026-12-23']]);
+    syncAndMap();
+    $admin = userWith(['attendance.devices']);
+    $hints = fn () => collect($this->actingAs($admin)->getJson('/api/v1/admin/attendance/devices')->assertOk()->json('data'))->pluck('maybe_moved', 'serial');
+
+    expect($hints()['A'])->toMatchArray(['workers' => 12, 'others' => 8])
+        ->and(array_column($hints()['A']['projects'], 'code'))->toBe(['P172'])
+        ->and($hints()['B'])->toBeNull()->and($hints()['AB'])->toBeNull()->and($hints()['HO'])->toBeNull();
+
+    // Shared gate: both projects ticked, no question any more.
+    AttendanceDevice::query()->where('serial', 'A')->sole()->projects()->sync([$this->p165->id, $this->p172->id]);
+    expect($hints()['A'])->toBeNull();
+});
+
 it('refuses a project of another company', function () {
     fakePunches([]);
     $this->artisan('attendance:sync')->assertSuccessful();

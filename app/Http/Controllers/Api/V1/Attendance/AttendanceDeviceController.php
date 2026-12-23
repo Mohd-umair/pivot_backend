@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Attendance\AttendanceDeviceService;
 use App\Services\Attendance\AttendanceSyncRunner;
 use App\Services\Attendance\DeviceProjectSuggester;
+use App\Services\Attendance\MovedDeviceFinder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -23,6 +24,7 @@ final class AttendanceDeviceController extends Controller
     public function __construct(
         private readonly AttendanceDeviceService $devices,
         private readonly AttendanceSyncRunner $runner,
+        private readonly MovedDeviceFinder $moved,
     ) {}
 
     /** Every device (there are under a hundred), the projects to choose from, and the last update. */
@@ -34,11 +36,18 @@ final class AttendanceDeviceController extends Controller
         $projects = $this->devices->projects($companyId);
         $publicIds = $projects->pluck('public_id', 'id');
         $suggester = new DeviceProjectSuggester($projects);
+        $devices = $this->devices->all($companyId);
+        $moved = $this->moved->find($devices, $projects);
 
         return new JsonResponse([
-            'data' => $this->devices->all($companyId)->map(static fn (AttendanceDevice $d): array => [
+            'data' => $devices->map(static fn (AttendanceDevice $d): array => [
                 ...(new AttendanceDeviceResource($d))->resolve($request),
                 'suggested' => array_map(static fn (int $id): string => (string) $publicIds[$id], $suggester->suggest($d->name)),
+                // Most workers there belong to other projects: the device may have been moved.
+                'maybe_moved' => ($hint = $moved[$d->id] ?? null) === null ? null : [
+                    ...$hint,
+                    'projects' => array_map(static fn (Project $p): array => (new ProjectResource($p))->resolve($request), $hint['projects']),
+                ],
             ])->all(),
             'projects' => $projects->map(static fn (Project $p): array => (new ProjectResource($p))->resolve($request))->all(),
             'sync' => $this->runner->status($companyId),
