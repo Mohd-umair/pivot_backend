@@ -76,7 +76,7 @@ it('adds a link inside a group at the end, logs it and shows it in the sidebar a
         ->and($item->company_id)->toBe($user->company_id)
         ->and(Activity::query()->where('log_name', 'settings')->where('subject_id', $item->id)->where('event', 'created')->exists())->toBeTrue();
 
-    $this->getJson('/api/v1/me/menu')->assertJsonPath('data.6.children.3.children.3.label', 'Lookups');
+    $this->getJson('/api/v1/me/menu')->assertJsonPath('data.5.children.3.children.3.label', 'Lookups');
 });
 
 it('validates fields', function (array $payload, string $field) {

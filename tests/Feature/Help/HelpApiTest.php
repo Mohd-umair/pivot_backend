@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Contracts\Auth\PermissionCatalog;
+use App\Models\MenuItem;
 use App\Models\Project;
 use App\Services\Help\HelpCatalog;
+use Database\Seeders\MenuSeeder;
 
 /** @return list<string> action texts of one page in a /me/help/{page} response */
 function helpTexts(array $data): array
@@ -179,6 +181,17 @@ it('gives a super admin every page and every action', function () {
     foreach ($data['pages'] as $page) {
         expect(array_column($page['actions'], 'text'))->toBe(configTexts($page['key']));
     }
+});
+
+it('leaves a page out of the global help while its menu link is hidden', function () {
+    $this->seed(MenuSeeder::class);
+    $user = userWith(['transfers.approve']);
+    $keys = fn (): array => array_column($this->actingAs($user)->getJson('/api/v1/me/help')->json('data.pages'), 'key');
+
+    expect($keys())->not->toContain('attendance.transfers');
+
+    MenuItem::query()->where('route', '/attendance/transfers')->sole()->update(['is_active' => true]);
+    expect($keys())->toContain('attendance.transfers');
 });
 
 it('marks actions every signed-in user can do', function () {

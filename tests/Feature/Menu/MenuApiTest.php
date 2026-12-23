@@ -29,21 +29,28 @@ it('shows the full tree, nested groups included, to a holder of every permission
     expect(menuLabels($response->json('data')))->toBe([
         'Dashboard',
         'Employees',
-        ['Attendance' => ['At another site', 'Transfer requests']],
         ['Records' => ['Inductions', 'Certificates', 'Incidents', 'Medical']],
         ['PPE' => [
             'Issue PPE', 'Expiring PPE', 'Subcontractor PPE', 'PPE register', 'Monthly PPE report',
             'Project stock', 'PPE items', 'PPE reasons', 'Standard kits',
         ]],
         ['Tools' => ['QR & Stickers', 'Scan helmet', 'Import', 'Reports']],
-        ['Admin' => ['Users', 'Roles', 'Projects', ['Settings' => ['Menu', 'Document types', 'Alert rules']], 'Audit log', 'ERP sync', 'Punch devices']],
+        ['Admin' => ['Users', 'Roles', 'Projects', ['Settings' => ['Menu', 'Document types', 'Alert rules']], 'Audit log', 'ERP sync']],
     ]);
 
     $response->assertJsonPath('data.0.type', 'link')
         ->assertJsonPath('data.0.icon', 'dashboard')
         ->assertJsonPath('data.0.route', '/dashboard')
         ->assertJsonPath('data.2.type', 'group')
-        ->assertJsonPath('data.6.children.3.type', 'group');
+        ->assertJsonPath('data.5.children.3.type', 'group');
+});
+
+it('shows the hidden attendance links again when an admin switches them on', function () {
+    MenuItem::query()->where('route', '/attendance/transfers')->sole()->update(['is_active' => true]);
+
+    $labels = menuLabels($this->actingAs(userWith(['transfers.approve']))->getJson('/api/v1/me/menu')->json('data'));
+
+    expect($labels)->toBe(['Dashboard', ['Attendance' => ['Transfer requests']]]);
 });
 
 it('hides items the user lacks and drops groups left empty', function () {
@@ -113,7 +120,7 @@ it('reflects menu changes at once (cache is cleared on save, delete and restore)
 
     MenuItem::query()->where('label', 'Tools')->sole()->update(['is_active' => false]);
     expect(collect($this->getJson('/api/v1/me/menu')->json('data'))->pluck('label')->all())
-        ->toBe(['Home', 'Employees', 'Attendance', 'Records', 'PPE', 'Admin']);
+        ->toBe(['Home', 'Employees', 'Records', 'PPE', 'Admin']);
 });
 
 it('adds a company\'s own items to the shared menu, and only for that company', function () {

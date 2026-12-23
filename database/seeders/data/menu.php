@@ -8,6 +8,7 @@ declare(strict_types=1);
 |
 | permission: a key from config/permissions.php, or null = everyone signed in.
 | icon:       a Material Symbols name.
+| active:     false = in the menu table but hidden until an admin shows it.
 | Order in this file = sort_order.
 */
 return [
@@ -16,8 +17,8 @@ return [
     ['type' => 'link', 'label' => 'Employees', 'icon' => 'badge', 'route' => '/employees', 'permission' => 'employees.view'],
 
     ['type' => 'group', 'label' => 'Attendance', 'icon' => 'schedule', 'children' => [
-        ['type' => 'link', 'label' => 'At another site', 'icon' => 'wrong_location', 'route' => '/attendance/other-site', 'permission' => 'attendance.view'],
-        ['type' => 'link', 'label' => 'Transfer requests', 'icon' => 'move_location', 'route' => '/attendance/transfers', 'permission' => 'transfers.approve'],
+        ['type' => 'link', 'label' => 'At another site', 'icon' => 'wrong_location', 'route' => '/attendance/other-site', 'permission' => 'attendance.view', 'active' => false],
+        ['type' => 'link', 'label' => 'Transfer requests', 'icon' => 'move_location', 'route' => '/attendance/transfers', 'permission' => 'transfers.approve', 'active' => false],
     ]],
 
     ['type' => 'group', 'label' => 'Records', 'icon' => 'assignment', 'children' => [
@@ -57,6 +58,6 @@ return [
         ]],
         ['type' => 'link', 'label' => 'Audit log', 'icon' => 'history', 'route' => '/admin/audit', 'permission' => 'audit.view'],
         ['type' => 'link', 'label' => 'ERP sync', 'icon' => 'sync', 'route' => '/admin/erp-sync', 'permission' => 'erp.sync'],
-        ['type' => 'link', 'label' => 'Punch devices', 'icon' => 'fingerprint', 'route' => '/admin/punch-devices', 'permission' => 'attendance.devices'],
+        ['type' => 'link', 'label' => 'Punch devices', 'icon' => 'fingerprint', 'route' => '/admin/punch-devices', 'permission' => 'attendance.devices', 'active' => false],
     ]],
 ];

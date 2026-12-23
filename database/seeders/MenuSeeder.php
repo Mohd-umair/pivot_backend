@@ -12,7 +12,7 @@ use Illuminate\Database\Seeder;
  * Idempotent: a row is found by its parent + label, so re-running adds only
  * what is missing and never overwrites what admins changed in the database.
  *
- * @phpstan-type MenuSeed array{type: string, label: string, icon?: string|null, route?: string|null, permission?: string|null, children?: list<array<string, mixed>>}
+ * @phpstan-type MenuSeed array{type: string, label: string, icon?: string|null, route?: string|null, permission?: string|null, active?: bool, children?: list<array<string, mixed>>}
  */
 class MenuSeeder extends Seeder
 {
@@ -35,6 +35,7 @@ class MenuSeeder extends Seeder
                     'icon' => $item['icon'] ?? null,
                     'route' => $item['route'] ?? null,
                     'permission_key' => $item['permission'] ?? null,
+                    'is_active' => $item['active'] ?? true,
                     'sort_order' => ($index + 1) * 10, // gaps leave room to insert items later
                 ],
             );
