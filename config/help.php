@@ -1146,6 +1146,16 @@ return [
             'intro' => 'The list of PPE that can be given to workers, with colours, sizes, ERP item codes and how long each item lasts. Open it with PPE, then PPE items, in the left menu.',
             'actions' => [
                 [
+                    'text' => 'Find a PPE item.',
+                    'steps' => [
+                        'Type in Search item, colour, size or ERP code at the top of the page. You can type more than one word, for example shoes 42.',
+                        'Click the item in the list to open it.',
+                        'Empty the search box to see all items again.',
+                    ],
+                    'result' => 'The list shows only the items that match. When the match is a colour, size, who it is for or an ERP item code, the opened item shows only the variants that match.',
+                    'permission' => 'ppe.settings',
+                ],
+                [
                     'text' => 'Add a PPE item and set how long it lasts.',
                     'steps' => [
                         'Click New item at the top right.',
