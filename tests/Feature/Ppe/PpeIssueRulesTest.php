@@ -72,3 +72,22 @@ it('offers PPE items with variants and reasons in the form options', function ()
         ->and($vest['variants'][0]['label'])->toBe('Orange, Labour')
         ->and(collect($options['ppe_reasons'])->firstWhere('name', 'Missing')['deducts'])->toBeTrue();
 });
+
+it('gives one item in two variants in the same issue', function () {
+    $red = $this->vest->variants()->create(['colour' => 'Red', 'is_active' => true]);
+    $blue = $this->vest->variants()->create(['colour' => 'Blue', 'is_active' => true]);
+    $items = fn (): array => ['items' => [
+        ['item' => $this->vest->public_id, 'variant' => $red->public_id, 'qty' => 1],
+        ['item' => $this->vest->public_id, 'variant' => $blue->public_id, 'qty' => 2],
+    ]];
+
+    $lines = $this->postJson($this->url, vestIssue('2026-12-10', $items()))->assertCreated()->json('data.items');
+    expect(collect($lines)->mapWithKeys(fn (array $l): array => [$l['variant']['id'] => $l['qty']])->all())
+        ->toEqual([$red->public_id => 1, $blue->public_id => 2]);
+
+    // Still valid is per item: both lines are flagged, and give_anyway accepts both.
+    $this->postJson($this->url, vestIssue('2026-12-11', $items()))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['items.0.item', 'items.1.item']);
+    $this->postJson($this->url, vestIssue('2026-12-11', [...$items(), 'give_anyway' => true]))->assertCreated();
+});

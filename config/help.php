@@ -900,7 +900,7 @@ return [
                         'In Search by name type at least 2 letters of the name, or in Search by employee number type at least the first 2 digits.',
                         'Click the worker in the list. Their details appear at the top of Give items.',
                         'Choose the Item, then its Colour / size, and type the Quantity.',
-                        'Click Add more for the next item. Items you already chose are no longer in the list.',
+                        'Click Add more for the next item. To give the same item in another colour or size, choose it again on the new line.',
                         'To take an item off, click the X at the end of its line.',
                         'Check the Issued on date and choose the Reason. If the worker pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
                         'Click Save. If an item is still valid, tick Give anyway and click Save again only if the worker really needs a new one.',
