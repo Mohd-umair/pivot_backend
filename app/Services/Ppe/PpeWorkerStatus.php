@@ -161,7 +161,16 @@ final readonly class PpeWorkerStatus
         return $latest;
     }
 
-    private function status(?PpeIssueItem $last): ComplianceStatus
+    /** Whole days until the line expires: 0 = today, negative = expired; null = never expires. */
+    public function daysLeft(PpeIssueItem $line): ?int
+    {
+        return $line->expires_on === null
+            ? null
+            : (int) $this->window->today()->diffInDays(CarbonImmutable::parse($line->expires_on->toDateString(), $this->window->today()->timezone));
+    }
+
+    /** Valid, due soon, overdue (expired) or missing (never given). */
+    public function status(?PpeIssueItem $last): ComplianceStatus
     {
         if ($last === null) {
             return ComplianceStatus::Missing;
