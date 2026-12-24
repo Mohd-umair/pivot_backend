@@ -262,6 +262,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('ppe/workers/ids', [PpeWorkerController::class, 'ids'])->name('ppe.workers.ids');
         Route::get('ppe/workers/filters', [PpeWorkerController::class, 'filters'])->name('ppe.workers.filters');
         Route::post('ppe/workers/held', [PpeBulkIssueController::class, 'held'])->name('ppe.workers.held');
+        Route::post('ppe/workers/sizes', [PpeBulkIssueController::class, 'sizes'])->name('ppe.workers.sizes');
         Route::post('ppe/bulk-issues', [PpeBulkIssueController::class, 'store'])->name('ppe.bulk-issues.store');
 
         /*

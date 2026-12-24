@@ -47,6 +47,36 @@ final class PpeBulkIssueController extends Controller
         return response()->json(['data' => $rows]);
     }
 
+    /** The chosen workers with what they got last of one item, for a size per worker. */
+    public function sizes(Request $request, PpeRegister $access): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($access->canIssue($user), 403);
+        /** @var array{employees: list<string>, item: string} $data */
+        $data = $request->validate([...PpeBulkIssueRequest::workerRules(), 'item' => ['required', 'string', 'max:26']]);
+
+        $item = PpeItem::query()->where('public_id', $data['item'])->firstOrFail();
+        $employees = $this->employees($user, $data['employees']);
+        $last = $this->status->lastOf($employees->modelKeys(), $item->id);
+
+        return response()->json(['data' => $employees->map(static function (Employee $e) use ($last): array {
+            $line = $last[$e->id] ?? null;
+
+            return [
+                'id' => $e->public_id,
+                'employee_no' => $e->employee_no,
+                'full_name' => $e->full_name,
+                'last' => $line === null ? null : [
+                    'variant' => $line->variant?->public_id,
+                    'label' => $line->variant?->label() ?? $line->size,
+                    'size' => $line->size,
+                    'issued_on' => $line->issue->issued_on->toDateString(),
+                ],
+            ];
+        })->values()]);
+    }
+
     /** One PPE issue per worker, all or none. */
     public function store(PpeBulkIssueRequest $request, PpeIssueService $ppe): JsonResponse
     {

@@ -122,6 +122,17 @@ final readonly class PpeWorkerStatus
     }
 
     /**
+     * The line each of these workers got last of one item, to give the same size again.
+     *
+     * @param  list<int>  $employeeIds
+     * @return array<int, PpeIssueItem> by employee id; workers who never got it are left out
+     */
+    public function lastOf(array $employeeIds, int $itemId): array
+    {
+        return array_map(static fn (array $lines): PpeIssueItem => $lines[$itemId], $this->latestLines($employeeIds, [$itemId]));
+    }
+
+    /**
      * Newest line (not returned, issue not deleted) per worker and item.
      *
      * @param  list<int>  $employeeIds
@@ -137,7 +148,7 @@ final readonly class PpeWorkerStatus
             ->whereNull('ppe_issues.deleted_at')
             ->whereNull('ppe_issue_items.returned_on')
             ->when($itemIds !== null, fn ($q) => $q->whereIn('ppe_issue_items.ppe_item_id', $itemIds))
-            ->with('issue')
+            ->with(['issue', 'variant'])
             ->orderByDesc('ppe_issues.issued_on')
             ->orderByDesc('ppe_issues.id')
             ->get();

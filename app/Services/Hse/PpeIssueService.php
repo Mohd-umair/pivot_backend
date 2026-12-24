@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  * A reason the worker pays for keeps the amount: the one typed, else the
  * reason's usual amount, copied so later changes to the reason leave it alone.
  *
- * @phpstan-type PpeLine array{ppe_item_id: int, ppe_item_variant_id?: int|null, qty: int, size?: string|null}
+ * @phpstan-type PpeLine array{ppe_item_id: int, ppe_item_variant_id?: int|null, qty: int, size?: string|null, workers?: array<string, array{ppe_item_variant_id: int|null, size: string|null, qty: int}>}
  * @phpstan-type PpeData array{issue_type: string, issued_on: string, items: list<PpeLine>, ppe_reason_id?: int|null, deduction_amount?: float|int|string|null, remarks?: string|null}
  */
 final readonly class PpeIssueService
@@ -50,6 +50,8 @@ final readonly class PpeIssueService
 
     /**
      * The same PPE for several workers, one issue each; all of them or none.
+     * A line's `workers` (employee public id => variant, size, qty) replaces the
+     * line's own variant, size and quantity for those workers.
      *
      * @param  Collection<int, Employee>  $employees
      * @param  PpeData  $data
@@ -61,10 +63,14 @@ final readonly class PpeIssueService
         return DB::transaction(function () use ($employees, $data, $skip): int {
             $saved = 0;
             foreach ($employees as $employee) {
-                $items = array_values(array_filter(
-                    $data['items'],
-                    static fn (array $line): bool => ! in_array($line['ppe_item_id'], $skip[$employee->id] ?? [], true),
-                ));
+                $items = [];
+                foreach ($data['items'] as $line) {
+                    if (! in_array($line['ppe_item_id'], $skip[$employee->id] ?? [], true)) {
+                        $own = $line['workers'][$employee->public_id] ?? [];
+                        unset($line['workers']);
+                        $items[] = [...$line, ...$own];
+                    }
+                }
                 if ($items !== []) {
                     $this->issue($employee, [...$data, 'items' => $items]);
                     $saved++;
