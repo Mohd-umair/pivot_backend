@@ -72,11 +72,25 @@ final readonly class PpeWorkerStatus
      */
     public function stillValid(Employee $employee, array $itemIds, string $issuedOn): array
     {
+        return $this->stillValidFor([$employee->id], $itemIds, $issuedOn)[$employee->id] ?? [];
+    }
+
+    /**
+     * The same check for several workers at once.
+     *
+     * @param  list<int>  $employeeIds
+     * @param  list<int>  $itemIds
+     * @return array<int, array<int, PpeIssueItem>> employee id => item id => latest line
+     */
+    public function stillValidFor(array $employeeIds, array $itemIds, string $issuedOn): array
+    {
         $limit = CarbonImmutable::parse($issuedOn)->addDays($this->window->dueSoonDays() + 1)->toDateString();
         $held = [];
-        foreach ($this->latestLines($employee, $itemIds) as $itemId => $line) {
-            if ($line->expires_on !== null && $line->expires_on->toDateString() >= $limit) {
-                $held[$itemId] = $line;
+        foreach ($this->latestLines($employeeIds, $itemIds) as $employeeId => $lines) {
+            foreach ($lines as $itemId => $line) {
+                if ($line->expires_on !== null && $line->expires_on->toDateString() >= $limit) {
+                    $held[$employeeId][$itemId] = $line;
+                }
             }
         }
 
@@ -84,27 +98,67 @@ final readonly class PpeWorkerStatus
     }
 
     /**
-     * Newest line (not returned, issue not deleted) per item.
+     * How many of these workers hold each item, by status. Items nobody holds
+     * are left out; the other workers were never given the item.
      *
-     * @param  list<int>|null  $itemIds  null = every item
-     * @return array<int, PpeIssueItem>
+     * @param  list<int>  $employeeIds
+     * @return array<int, array{valid: int, due_soon: int, overdue: int}> by item id
      */
-    private function latestLines(Employee $employee, ?array $itemIds): array
+    public function counts(array $employeeIds): array
     {
-        return PpeIssueItem::query()
+        $counts = [];
+        foreach ($this->latestLines($employeeIds, null) as $lines) {
+            foreach ($lines as $itemId => $line) {
+                $counts[$itemId] ??= ['valid' => 0, 'due_soon' => 0, 'overdue' => 0];
+                match ($this->status($line)) {
+                    ComplianceStatus::Overdue => $counts[$itemId]['overdue']++,
+                    ComplianceStatus::DueSoon => $counts[$itemId]['due_soon']++,
+                    default => $counts[$itemId]['valid']++,
+                };
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * The line each of these workers got last of one item, to give the same size again.
+     *
+     * @param  list<int>  $employeeIds
+     * @return array<int, PpeIssueItem> by employee id; workers who never got it are left out
+     */
+    public function lastOf(array $employeeIds, int $itemId): array
+    {
+        return array_map(static fn (array $lines): PpeIssueItem => $lines[$itemId], $this->latestLines($employeeIds, [$itemId]));
+    }
+
+    /**
+     * Newest line (not returned, issue not deleted) per worker and item.
+     *
+     * @param  list<int>  $employeeIds
+     * @param  list<int>|null  $itemIds  null = every item
+     * @return array<int, array<int, PpeIssueItem>> employee id => item id => line
+     */
+    private function latestLines(array $employeeIds, ?array $itemIds): array
+    {
+        $lines = PpeIssueItem::query()
             ->select('ppe_issue_items.*')
             ->join('ppe_issues', 'ppe_issues.id', '=', 'ppe_issue_items.ppe_issue_id')
-            ->where('ppe_issues.employee_id', $employee->id)
+            ->whereIn('ppe_issues.employee_id', $employeeIds)
             ->whereNull('ppe_issues.deleted_at')
             ->whereNull('ppe_issue_items.returned_on')
             ->when($itemIds !== null, fn ($q) => $q->whereIn('ppe_issue_items.ppe_item_id', $itemIds))
-            ->with('issue')
+            ->with(['issue', 'variant'])
             ->orderByDesc('ppe_issues.issued_on')
             ->orderByDesc('ppe_issues.id')
-            ->get()
-            ->unique('ppe_item_id')
-            ->keyBy('ppe_item_id')
-            ->all();
+            ->get();
+
+        $latest = [];
+        foreach ($lines as $line) {
+            $latest[(int) $line->issue?->employee_id][$line->ppe_item_id] ??= $line;
+        }
+
+        return $latest;
     }
 
     private function status(?PpeIssueItem $last): ComplianceStatus

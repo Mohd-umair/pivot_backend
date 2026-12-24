@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Queries;
+
+use App\Enums\EmployeeStatus;
+use App\Models\Employee;
+use App\Models\Project;
+use App\Models\User;
+use App\Services\Ppe\PpeRegister;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * Workers the user may give PPE to: on projects where they hold ppe.issue or
+ * hse.edit, and visible to them (ProjectScope: employees.view). Workers who
+ * left are not offered.
+ */
+final readonly class PpeWorkerQuery
+{
+    public function __construct(private PpeRegister $access) {}
+
+    /** @return Builder<Employee> */
+    public function base(User $user): Builder
+    {
+        $projectIds = $this->access->issueProjectIds($user);
+
+        return Employee::query()
+            ->where('status', '!=', EmployeeStatus::Left)
+            ->when($projectIds !== null, fn (Builder $q) => $q->whereIn('current_project_id', $projectIds ?? []));
+    }
+
+    /**
+     * @param  array{project: string|null, contract_type: string|null}  $filters
+     * @return Builder<Employee>
+     */
+    public function filtered(User $user, WorkerFilter $workers, array $filters): Builder
+    {
+        $query = $this->base($user)
+            ->when($filters['project'] !== null, fn (Builder $q) => $q->whereIn(
+                'current_project_id', Project::query()->where('public_id', $filters['project'])->select('id')
+            ))
+            ->when($filters['contract_type'] !== null, fn (Builder $q) => $q->where('contract_type', $filters['contract_type']));
+        $workers->apply($query);
+
+        return $query->orderBy('employee_no')->orderBy('employees.id'); // stable paging
+    }
+}

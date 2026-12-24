@@ -48,6 +48,7 @@ use App\Http\Controllers\Api\V1\Medical\MedicalWorklistFiltersController;
 
 use App\Http\Controllers\Api\V1\Ppe\EmployeePpeStatusController;
 use App\Http\Controllers\Api\V1\Ppe\PpeAllotmentController;
+use App\Http\Controllers\Api\V1\Ppe\PpeBulkIssueController;
 use App\Http\Controllers\Api\V1\Ppe\PpeImportController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemController;
 use App\Http\Controllers\Api\V1\Ppe\PpeKitController;
@@ -57,6 +58,7 @@ use App\Http\Controllers\Api\V1\Ppe\PpeRegisterImportController;
 use App\Http\Controllers\Api\V1\Ppe\PpeExpiringController;
 use App\Http\Controllers\Api\V1\Ppe\PpeReasonController;
 use App\Http\Controllers\Api\V1\Ppe\PpeRegisterController;
+use App\Http\Controllers\Api\V1\Ppe\PpeWorkerController;
 use App\Http\Controllers\Api\V1\Ppe\SubcontractorPpeIssueController;
 
 use App\Http\Controllers\Api\V1\Me\NotificationController;
@@ -250,6 +252,18 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         */
         Route::get('ppe/register', [PpeRegisterController::class, 'index'])->name('ppe.register.index');
         Route::get('ppe/register.xlsx', [PpeRegisterController::class, 'export'])->middleware('throttle:exports')->name('ppe.register.export');
+
+        /*
+        | Issue PPE to one or many workers at once: the workers the user may
+        | give PPE to (ppe.issue or hse.edit on their project, checked by the
+        | requests), what the chosen ones hold, and saving for all of them.
+        */
+        Route::get('ppe/workers', [PpeWorkerController::class, 'index'])->name('ppe.workers.index');
+        Route::get('ppe/workers/ids', [PpeWorkerController::class, 'ids'])->name('ppe.workers.ids');
+        Route::get('ppe/workers/filters', [PpeWorkerController::class, 'filters'])->name('ppe.workers.filters');
+        Route::post('ppe/workers/held', [PpeBulkIssueController::class, 'held'])->name('ppe.workers.held');
+        Route::post('ppe/workers/sizes', [PpeBulkIssueController::class, 'sizes'])->name('ppe.workers.sizes');
+        Route::post('ppe/bulk-issues', [PpeBulkIssueController::class, 'store'])->name('ppe.bulk-issues.store');
 
         /*
         | Expiring PPE: what workers hold that has expired or expires soon, by

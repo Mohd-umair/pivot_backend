@@ -28,6 +28,9 @@ final readonly class PpeRegister
     /** Either permission lets a user read a project's PPE. */
     public const array PERMISSIONS = ['ppe.view', 'hse.view'];
 
+    /** Either permission lets a user give PPE on a project. */
+    public const array ISSUE_PERMISSIONS = ['ppe.issue', 'hse.edit'];
+
     public function __construct(private PermissionResolver $permissions) {}
 
     /** May the user read PPE on this project, or on any project when null? */
@@ -58,17 +61,17 @@ final readonly class PpeRegister
      */
     public function projectIds(User $user): ?array
     {
-        $permissions = $this->permissions->for($user);
-        $ids = [];
-        foreach (self::PERMISSIONS as $permission) {
-            $some = $permissions->projectIdsWith($permission);
-            if ($some === null) {
-                return null;
-            }
-            $ids = [...$ids, ...$some];
-        }
+        return $this->permissions->for($user)->projectIdsWithAny(...self::PERMISSIONS);
+    }
 
-        return array_values(array_unique($ids));
+    /**
+     * Projects where the user may give PPE; null means all of them.
+     *
+     * @return list<int>|null
+     */
+    public function issueProjectIds(User $user): ?array
+    {
+        return $this->permissions->for($user)->projectIdsWithAny(...self::ISSUE_PERMISSIONS);
     }
 
     /**
