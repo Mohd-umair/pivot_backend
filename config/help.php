@@ -917,6 +917,19 @@ return [
                     'permission' => ['ppe.issue', 'hse.edit'],
                 ],
                 [
+                    'text' => 'Give several items to one worker.',
+                    'steps' => [
+                        'Find the worker, then click Give items above the table. The worker\'s details appear at the top.',
+                        'Choose the Item, then its Colour / size, and type the Quantity.',
+                        'Click Add more for the next item. Items you already chose are no longer in the list.',
+                        'To take an item off, click the X at the end of its line.',
+                        'Check the Issued on date and choose the Reason. If the worker pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
+                        'Click Save. If an item is still valid, tick Give anyway and click Save again only if the worker really needs a new one.',
+                    ],
+                    'result' => 'You see "PPE saved" and the What they have table opens with the new items.',
+                    'permission' => ['ppe.issue', 'hse.edit'],
+                ],
+                [
                     'text' => 'Change or delete a PPE record.',
                     'steps' => [
                         'Find the worker. Under PPE issued, click the pencil icon on the row to change it, or the bin icon to delete it.',
