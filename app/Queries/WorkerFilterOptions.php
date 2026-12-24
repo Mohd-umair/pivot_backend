@@ -14,9 +14,9 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Choices for the Project and Position filters of a worker list: the projects
- * where the user holds both employees.view and the list's own permission, and
- * the positions of the active workers on those projects. So every choice can
- * return rows and none is refused.
+ * where the user holds employees.view and the list's own permission (or one of
+ * them, when it has several), and the positions of the active workers on those
+ * projects. So every choice can return rows and none is refused.
  */
 final readonly class WorkerFilterOptions
 {
@@ -25,10 +25,10 @@ final readonly class WorkerFilterOptions
     /**
      * @return array{projects: list<array{id: string, code: string, name: string}>, positions: list<array{id: string, title: string}>}
      */
-    public function for(User $user, string $permission): array
+    public function for(User $user, string ...$permissions): array
     {
         $granted = $this->permissions->for($user);
-        $projectIds = $granted->projectIdsWith($permission);
+        $projectIds = $granted->projectIdsWithAny(...$permissions);
 
         $projects = Project::query()
             ->accessible($granted->projectIdsWith('employees.view'))
