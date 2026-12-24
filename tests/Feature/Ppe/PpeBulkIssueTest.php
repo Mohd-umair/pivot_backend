@@ -132,11 +132,24 @@ it('gives each worker their own size, and offers it again next time', function (
     $this->postJson('/api/v1/ppe/workers/sizes', ['item' => $this->vest->public_id, 'employees' => [$this->staff->public_id, $this->b->public_id]])
         ->assertOk()
         ->assertJsonPath('data.0.employee_no', '70002')
-        ->assertJsonPath('data.0.last', ['variant' => $l->public_id, 'label' => 'L', 'size' => 'L', 'issued_on' => '2026-12-15'])
+        ->assertJsonPath('data.0.last', ['variant' => $l->public_id, 'label' => 'L', 'size' => 'L', 'issued_on' => '2026-12-15', 'status' => 'valid', 'days_left' => 180])
         ->assertJsonPath('data.1.last', null);
     $this->postJson('/api/v1/ppe/workers/sizes', ['item' => $this->vest->public_id, 'employees' => [$this->foreign->public_id]])
         ->assertUnprocessable()->assertJsonValidationErrors('employees');
 });
+
+it('says for each worker how long the last one is still valid', function (string $issuedOn, bool $expires, string $status, ?int $days) {
+    $item = $expires ? $this->vest : $this->mask;
+    $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a], [$item], ['issued_on' => $issuedOn]))->assertCreated();
+
+    $this->postJson('/api/v1/ppe/workers/sizes', ['item' => $item->public_id, 'employees' => [$this->a->public_id]])
+        ->assertOk()->assertJsonPath('data.0.last.status', $status)->assertJsonPath('data.0.last.days_left', $days);
+})->with([
+    'due soon' => ['2026-06-30', true, 'due_soon', 12],
+    'expires today' => ['2026-06-18', true, 'due_soon', 0],
+    'expired' => ['2026-06-13', true, 'overdue', -5],
+    'never expires' => ['2026-01-10', false, 'valid', null],
+]);
 
 it('refuses a wrong size, quantity or worker in the size list', function () {
     $size = $this->vest->variants()->create(['size' => 'M']);

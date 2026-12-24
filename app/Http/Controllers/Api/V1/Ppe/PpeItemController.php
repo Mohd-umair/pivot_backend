@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Ppe\PpeItemRequest;
 use App\Http\Resources\Ppe\PpeItemResource;
 use App\Models\PpeItem;
+use App\Services\Ppe\PpeItemUpdater;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -32,11 +33,12 @@ final class PpeItemController extends Controller
         return (new PpeItemResource($item->load('variants')))->response()->setStatusCode(201);
     }
 
-    public function update(PpeItemRequest $request, PpeItem $ppeItem): PpeItemResource
+    /** `meta.given_updated`: PPE already given whose expiry date changed (apply_to_given). */
+    public function update(PpeItemRequest $request, PpeItem $ppeItem, PpeItemUpdater $updater): PpeItemResource
     {
-        $ppeItem->update($request->validated());
+        $updated = $updater->update($ppeItem, $request->safe()->except('apply_to_given'), $request->boolean('apply_to_given'));
 
-        return new PpeItemResource($ppeItem->load('variants'));
+        return (new PpeItemResource($ppeItem->load('variants')))->additional(['meta' => ['given_updated' => $updated]]);
     }
 
     /** Soft delete: past issues keep pointing at it (their relation uses withTrashed). */

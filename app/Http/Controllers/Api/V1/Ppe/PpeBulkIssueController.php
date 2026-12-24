@@ -47,7 +47,7 @@ final class PpeBulkIssueController extends Controller
         return response()->json(['data' => $rows]);
     }
 
-    /** The chosen workers with what they got last of one item, for a size per worker. */
+    /** The chosen workers with what they got last of one item and its status, for a size per worker. */
     public function sizes(Request $request, PpeRegister $access): JsonResponse
     {
         /** @var User $user */
@@ -58,9 +58,10 @@ final class PpeBulkIssueController extends Controller
 
         $item = PpeItem::query()->where('public_id', $data['item'])->firstOrFail();
         $employees = $this->employees($user, $data['employees']);
-        $last = $this->status->lastOf($employees->modelKeys(), $item->id);
+        $status = $this->status;
+        $last = $status->lastOf($employees->modelKeys(), $item->id);
 
-        return response()->json(['data' => $employees->map(static function (Employee $e) use ($last): array {
+        return response()->json(['data' => $employees->map(static function (Employee $e) use ($last, $status): array {
             $line = $last[$e->id] ?? null;
 
             return [
@@ -72,6 +73,8 @@ final class PpeBulkIssueController extends Controller
                     'label' => $line->variant?->label() ?? $line->size,
                     'size' => $line->size,
                     'issued_on' => $line->issue->issued_on->toDateString(),
+                    'status' => $status->status($line)->value,
+                    'days_left' => $status->daysLeft($line),
                 ],
             ];
         })->values()]);

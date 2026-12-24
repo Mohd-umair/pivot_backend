@@ -901,7 +901,7 @@ return [
                         'Tick the box in front of each worker. To tick everyone who matches the filters, on all pages, click Select all. Your ticks stay when you change a filter or the page. To start again, click Clear selection. Then click Next.',
                         'In Items, tick each item you want to give. To find an item, type in Search item, code, colour or size, or choose in Which items to show: All items, Only items I ticked, or Only items they need (expired, due soon or never given).',
                         'Choose the Colour / size of each item and set the quantity with the minus and plus buttons. The item code is in brackets. If you ticked several workers, the box is called Size for everyone. To give one item in two colours or sizes, click Another colour / size under it.',
-                        'If the workers need different sizes, click Set size per worker under the item. A list of the workers opens. The size each worker got last time is already chosen, and workers without a size come first. Choose or change the sizes and quantities. To give the rest one size, choose it in Size for everyone and click Fill empty sizes with. To close the list, click Same size for everyone.',
+                        'If the workers need different sizes, click Set size per worker under the item. A list of the workers opens. The Status of each worker shows if their last one is still valid, in how many days it expires, or how long ago it expired. The size each worker got last time is already chosen, and workers without a size come first. Choose or change the sizes and quantities. To give the rest one size, choose it in Size for everyone and click Fill empty sizes with. To close the list, click Same size for everyone.',
                         'Click Next. If a worker still has no size, you see their name.',
                         'In Reason and save, check the list of items, choose the Reason and check the Issued on date. If the workers pay, type the Deduction amount (AED), which each worker pays, or leave it empty for the usual amount. To change something, click Back.',
                         'Click Save for. The button shows how many employees get PPE. If some workers still have a valid item, you see their names. Choose Skip these items for them, or Give anyway, and click Save for again. Employees who get nothing are not counted.',
@@ -1174,6 +1174,17 @@ return [
                         'Click Edit, change the validity or name, and click Save.',
                     ],
                     'result' => 'New issues use the new validity. Items already given keep the expiry date they were given with.',
+                    'permission' => 'ppe.settings',
+                ],
+                [
+                    'text' => 'Use an item\'s validity for items already given too.',
+                    'steps' => [
+                        'Click the item in the list, then click Edit.',
+                        'Type the new Validity (days), or leave it as it is if you changed it before.',
+                        'Tick Also apply to items already given.',
+                        'Click Save.',
+                    ],
+                    'result' => 'The expiry date of every such item that workers hold is worked out again from the day it was given. A message says how many changed, and those that are now due or expired show on the Expiring PPE page.',
                     'permission' => 'ppe.settings',
                 ],
                 [
