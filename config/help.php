@@ -904,7 +904,7 @@ return [
                         'If the workers need different sizes, click Set size per worker under the item. A list of the workers opens. The size each worker got last time is already chosen, and workers without a size come first. Choose or change the sizes and quantities. To give the rest one size, choose it in Size for everyone and click Fill empty sizes with. To close the list, click Same size for everyone.',
                         'Click Next. If a worker still has no size, you see their name.',
                         'In Reason and save, check the list of items, choose the Reason and check the Issued on date. If the workers pay, type the Deduction amount (AED), which each worker pays, or leave it empty for the usual amount. To change something, click Back.',
-                        'Click Save. If some workers still have a valid item, you see their names. Choose Skip these items for them, or Give anyway, and click Save again.',
+                        'Click Save for. The button shows how many employees get PPE. If some workers still have a valid item, you see their names. Choose Skip these items for them, or Give anyway, and click Save for again. Employees who get nothing are not counted.',
                     ],
                     'result' => 'You see "PPE saved for" and the worker\'s name or the number of workers. The Workers step opens again with nothing ticked.',
                     'permission' => ['ppe.issue', 'hse.edit'],
