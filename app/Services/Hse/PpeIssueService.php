@@ -13,6 +13,7 @@ use App\Models\PpeItemVariant;
 use App\Models\PpeReason;
 use App\Models\Subcontractor;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -44,6 +45,33 @@ final readonly class PpeIssueService
             $this->syncItems($issue, $data['items']);
 
             return $issue;
+        });
+    }
+
+    /**
+     * The same PPE for several workers, one issue each; all of them or none.
+     *
+     * @param  Collection<int, Employee>  $employees
+     * @param  PpeData  $data
+     * @param  array<int, list<int>>  $skip  employee id => item ids not to give this worker
+     * @return int workers who got something
+     */
+    public function issueToMany(Collection $employees, array $data, array $skip = []): int
+    {
+        return DB::transaction(function () use ($employees, $data, $skip): int {
+            $saved = 0;
+            foreach ($employees as $employee) {
+                $items = array_values(array_filter(
+                    $data['items'],
+                    static fn (array $line): bool => ! in_array($line['ppe_item_id'], $skip[$employee->id] ?? [], true),
+                ));
+                if ($items !== []) {
+                    $this->issue($employee, [...$data, 'items' => $items]);
+                    $saved++;
+                }
+            }
+
+            return $saved;
         });
     }
 

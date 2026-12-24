@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Employee;
+use App\Models\PpeIssue;
+use App\Models\PpeItem;
+use App\Models\Project;
+use Carbon\CarbonImmutable;
+
+beforeEach(function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 10:00', 'Asia/Dubai'));
+    $this->project = Project::factory()->create(['company_id' => pivotCompany()->id]);
+    $this->other = Project::factory()->create(['company_id' => pivotCompany()->id]);
+    $on = fn (string $no, string $type = 'LABOUR', ?Project $p = null, string $status = 'active') => Employee::factory()
+        ->onProject($p ?? $this->project)->create(['employee_no' => $no, 'contract_type' => $type, 'status' => $status]);
+    $this->a = $on('70001');
+    $this->b = $on('70002');
+    $this->staff = $on('70003', 'STAFF');
+    $this->left = $on('70004', 'LABOUR', null, 'left');
+    $this->foreign = $on('70005', 'LABOUR', $this->other);
+    $this->actingAs(userWith(['employees.view', 'ppe.issue'], $this->project));
+    $this->vest = PpeItem::query()->create(['name' => 'Bulk vest', 'unit' => 'NOS', 'validity_days' => 180]);
+    $this->mask = PpeItem::query()->create(['name' => 'Bulk mask', 'unit' => 'NOS']);
+});
+
+function bulk(array $workers, array $items, array $extra = []): array
+{
+    return ['employees' => array_map(fn (Employee $e) => $e->public_id, $workers), 'issued_on' => '2026-12-15',
+        'reason' => ppeReasonId(), 'items' => array_map(fn (PpeItem $i) => ['item' => $i->public_id, 'qty' => 1], $items), ...$extra];
+}
+
+it('lists only the workers the user may give PPE to, with filters', function () {
+    $numbers = fn (string $query) => $this->getJson("/api/v1/ppe/workers{$query}")->assertOk()->json('data.*.employee_no');
+
+    expect($numbers(''))->toBe(['70001', '70002', '70003'])
+        ->and($numbers('?contract_type=STAFF'))->toBe(['70003'])
+        ->and($numbers('?employee_no=0002'))->toBe(['70002'])
+        ->and($numbers('?name='.urlencode($this->a->full_name)))->toContain('70001')
+        ->and($numbers("?project={$this->project->public_id}"))->toHaveCount(3)
+        ->and($numbers("?project={$this->other->public_id}"))->toBe([]);
+
+    $this->getJson('/api/v1/ppe/workers/ids?contract_type=LABOUR')->assertOk()
+        ->assertJsonPath('data.total', 2)
+        ->assertJsonPath('data.ids', [$this->a->public_id, $this->b->public_id]);
+    $this->getJson('/api/v1/ppe/workers/filters')->assertOk()
+        ->assertJsonCount(1, 'data.projects')
+        ->assertJsonPath('data.projects.0.id', $this->project->public_id);
+});
+
+it('needs the right to give PPE', function () {
+    $this->actingAs(userWith(['employees.view', 'ppe.view'], $this->project));
+
+    $this->getJson('/api/v1/ppe/workers')->assertForbidden();
+    $this->getJson('/api/v1/ppe/workers/ids')->assertForbidden();
+    $this->getJson('/api/v1/ppe/workers/filters')->assertForbidden();
+    $this->postJson('/api/v1/ppe/workers/held', ['employees' => [$this->a->public_id]])->assertForbidden();
+    $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a], [$this->vest]))->assertForbidden();
+});
+
+it('gives the same items to every chosen worker', function () {
+    $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a, $this->b], [$this->vest, $this->mask]))
+        ->assertCreated()
+        ->assertJsonPath('data', ['workers' => 2, 'skipped' => 0]);
+
+    foreach ([$this->a, $this->b] as $worker) {
+        $issue = PpeIssue::query()->where('employee_id', $worker->id)->sole();
+        expect($issue->items)->toHaveCount(2)->and($issue->project_id)->toBe($this->project->id);
+    }
+});
+
+it('saves nothing when a chosen worker is not allowed', function (string $who) {
+    $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a, $this->{$who}], [$this->vest]))
+        ->assertUnprocessable()->assertJsonValidationErrors('employees');
+
+    expect(PpeIssue::query()->count())->toBe(0);
+})->with(['foreign', 'left']);
+
+it('asks when some workers still hold a valid item, then skips or gives', function () {
+    $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a], [$this->vest]))->assertCreated();
+
+    $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a, $this->b], [$this->vest]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['still_valid' => '1 worker still holds a valid item.'])
+        ->assertJsonPath('still_valid.0.employee_no', '70001')
+        ->assertJsonPath('still_valid.0.items.0', ['name' => 'Bulk vest', 'valid_until' => '2027-06-13']);
+    expect(PpeIssue::query()->count())->toBe(1);
+
+    $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a, $this->b], [$this->vest], ['still_valid' => 'skip']))
+        ->assertCreated()->assertJsonPath('data', ['workers' => 1, 'skipped' => 1]);
+    $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a, $this->b], [$this->vest], ['still_valid' => 'skip']))
+        ->assertUnprocessable()->assertJsonValidationErrors('still_valid');
+
+    // Only the item still held is skipped; the mask is given.
+    $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a], [$this->vest, $this->mask], ['still_valid' => 'skip']))->assertCreated();
+    expect(PpeIssue::query()->where('employee_id', $this->a->id)->latest('id')->first()->items->pluck('ppe_item_id')->all())->toBe([$this->mask->id]);
+
+    $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a, $this->b], [$this->vest], ['still_valid' => 'give']))
+        ->assertCreated()->assertJsonPath('data.workers', 2);
+});
+
+it('counts what the chosen workers hold', function () {
+    $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a], [$this->vest]))->assertCreated();
+    $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->b], [$this->vest], ['issued_on' => '2026-01-10']))->assertCreated();
+
+    $this->postJson('/api/v1/ppe/workers/held', ['employees' => [$this->a->public_id, $this->b->public_id, $this->staff->public_id]])
+        ->assertOk()
+        ->assertJsonPath('data', [['item' => $this->vest->public_id, 'valid' => 1, 'due_soon' => 0, 'overdue' => 1]]);
+});
+
+it('checks the reason and the number of workers', function () {
+    $this->postJson('/api/v1/ppe/bulk-issues', [...bulk([], [$this->vest]), 'reason' => ppeReasonId('Missing')])
+        ->assertUnprocessable()->assertJsonValidationErrors(['employees' => 'Choose at least one worker.']);
+    $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a], [$this->vest], ['reason' => ppeReasonId('Missing')]))
+        ->assertUnprocessable()->assertJsonValidationErrors('deduction_amount');
+});

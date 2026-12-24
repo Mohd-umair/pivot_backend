@@ -892,35 +892,34 @@ return [
         'ppe.issue' => [
             'title' => 'Issue PPE',
             'route' => '/ppe/issue',
-            'intro' => 'Give PPE to a worker, and see what they already have and when it expires. Open it with PPE, then Issue PPE, in the left menu.',
+            'intro' => 'Give PPE to one worker or to many workers at once, and see what they already have. Open it with PPE, then Issue PPE, in the left menu.',
             'actions' => [
                 [
-                    'text' => 'Give PPE to a worker.',
+                    'text' => 'Give PPE to one or many workers.',
                     'steps' => [
-                        'The page has three steps, shown across the top: Worker, Items, and Reason and save. In Worker, type at least 2 letters of the name in Search by name, or at least the first 2 digits in Search by employee number. Click the worker in the list, check the name below the boxes, then click Next.',
-                        'In Items, tick each item you want to give. The item code is in brackets next to the name. An item with many codes shows the first one and how many more there are. What they have shows if the worker\'s PPE is valid, expired or was never given.',
-                        'Choose the Colour / size. The code of that colour / size is in brackets. Set the quantity with the minus and plus buttons.',
-                        'To give the same item in two colours or sizes, click Another colour / size under it. Then click Next.',
-                        'In Reason and save, check the list of items, choose the Reason and check the Issued on date. To change something, click Back. If the worker pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
-                        'Click Save. The button shows how many items you ticked. If an item is still valid, tick Give anyway and click Save again only if the worker really needs a new one.',
+                        'The page has three steps, shown across the top: Workers, Items, and Reason and save. In Workers, find the workers with the filters Employee no, Name, Employee type, Position and Project. The project you chose in the top bar is already set.',
+                        'Tick the box in front of each worker. To tick everyone who matches the filters, on all pages, click Select all. Your ticks stay when you change a filter or the page. To start again, click Clear selection. Then click Next.',
+                        'In Items, tick each item you want to give. To find an item, type in Search item, code, colour or size, or choose Ticked items or Expired, due soon or never given in Show.',
+                        'Choose the Colour / size of each item and set the quantity with the minus and plus buttons. The item code is in brackets. Every worker you ticked gets the same colour / size and quantity. To give one item in two colours or sizes, click Another colour / size under it. Then click Next.',
+                        'In Reason and save, check the list of items, choose the Reason and check the Issued on date. If the workers pay, type the Deduction amount (AED), which each worker pays, or leave it empty for the usual amount. To change something, click Back.',
+                        'Click Save. If some workers still have a valid item, you see their names. Choose Skip these items for them, or Give anyway, and click Save again.',
                     ],
-                    'result' => 'You see "PPE saved for" and the worker\'s name. The Worker step opens again, and the new items appear under PPE issued below it.',
+                    'result' => 'You see "PPE saved for" and the worker\'s name or the number of workers. The Workers step opens again with nothing ticked.',
                     'permission' => ['ppe.issue', 'hse.edit'],
                 ],
                 [
-                    'text' => 'Check what PPE a worker has.',
+                    'text' => 'Check what PPE workers have.',
                     'steps' => [
-                        'Choose the worker in the Worker step. To look at another worker, search again in the same boxes.',
-                        'Under the worker, PPE issued shows everything they were given before.',
+                        'In the Workers step, tick one worker. PPE issued, below the list, shows everything they were given before.',
                         'Click Next and read the What they have column: Valid until, Due soon, Expired or Never given, with the date and colour / size last given.',
+                        'If you ticked several workers, the column shows how many of them have the item valid, due soon or expired, and how many were never given it.',
                     ],
-                    'result' => 'Red and yellow badges next to the name count the expired and due-soon items.',
                     'permission' => ['ppe.issue', 'hse.edit'],
                 ],
                 [
-                    'text' => 'Give PPE with a standard kit, or record PPE transferred from another project.',
+                    'text' => 'Give PPE to one worker with a standard kit, or record PPE transferred from another project.',
                     'steps' => [
-                        'Choose the worker in the Worker step, then click Issue PPE next to PPE issued, below the worker.',
+                        'In the Workers step, tick only that worker, then click Issue PPE next to PPE issued, below the list.',
                         'Choose the issue type, the date and the Reason. If the worker pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
                         'To fill the items in one go, choose a kit in Standard kit. Its items appear below: change or remove any of them.',
                         'Choose each item, its Colour / size and the quantity. Click Add item for more lines.',
@@ -932,7 +931,7 @@ return [
                 [
                     'text' => 'Change or delete a PPE record.',
                     'steps' => [
-                        'Choose the worker in the Worker step. Under PPE issued, below the worker, click the pencil icon on the row to change it, or the bin icon to delete it.',
+                        'In the Workers step, tick only that worker. Under PPE issued, below the list, click the pencil icon on the row to change it, or the bin icon to delete it.',
                     ],
                     'permission' => ['ppe.issue', 'hse.edit'],
                 ],
