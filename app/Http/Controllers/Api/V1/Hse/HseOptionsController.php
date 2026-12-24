@@ -61,6 +61,7 @@ final class HseOptionsController extends Controller
                         'label' => $v->label(),
                         'colour' => $v->colour,
                         'size' => $v->size,
+                        'erp_item_code' => $v->erp_item_code,
                     ])->values()->all(),
                 ])->values()->all(),
             'ppe_reasons' => PpeReason::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
