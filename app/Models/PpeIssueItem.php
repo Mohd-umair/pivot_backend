@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
 /**
  * One line of a PPE issue (item, variant, quantity, size). Audited through its parent.
  * expires_on = issue date + the item's validity (NULL = never expires).
+ * It stays when the item's validity changes, unless that is applied to PPE already given (PpeItemUpdater).
  *
  * @property int $id
  * @property int $ppe_issue_id
