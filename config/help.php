@@ -898,8 +898,8 @@ return [
                     'text' => 'Give PPE to a worker.',
                     'steps' => [
                         'In step 1, type at least 2 letters of the name in Search by name, or at least the first 2 digits in Search by employee number. Click the worker in the list.',
-                        'In step 2, tick each item you want to give. What they have shows if the worker\'s PPE is valid, expired or was never given.',
-                        'Choose the Colour / size. The item code is in brackets. Set the quantity with the minus and plus buttons.',
+                        'In step 2, tick each item you want to give. The item code is in brackets next to the name. An item with many codes shows the first one and how many more there are. What they have shows if the worker\'s PPE is valid, expired or was never given.',
+                        'Choose the Colour / size. The code of that colour / size is in brackets. Set the quantity with the minus and plus buttons.',
                         'To give the same item in two colours or sizes, click Another colour / size under it.',
                         'In step 3, choose the Reason and check the Issued on date. If the worker pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
                         'Click Save. The button shows how many items you ticked. If an item is still valid, tick Give anyway and click Save again only if the worker really needs a new one.',
