@@ -56,12 +56,12 @@ final readonly class PpeIssueService
      * @param  Collection<int, Employee>  $employees
      * @param  PpeData  $data
      * @param  array<int, list<int>>  $skip  employee id => item ids not to give this worker
-     * @return int workers who got something
+     * @return list<string> public ids of the saved issues, one per worker who got something
      */
-    public function issueToMany(Collection $employees, array $data, array $skip = []): int
+    public function issueToMany(Collection $employees, array $data, array $skip = []): array
     {
-        return DB::transaction(function () use ($employees, $data, $skip): int {
-            $saved = 0;
+        return DB::transaction(function () use ($employees, $data, $skip): array {
+            $saved = [];
             foreach ($employees as $employee) {
                 $items = [];
                 foreach ($data['items'] as $line) {
@@ -72,8 +72,7 @@ final readonly class PpeIssueService
                     }
                 }
                 if ($items !== []) {
-                    $this->issue($employee, [...$data, 'items' => $items]);
-                    $saved++;
+                    $saved[] = $this->issue($employee, [...$data, 'items' => $items])->public_id;
                 }
             }
 

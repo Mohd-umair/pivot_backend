@@ -906,7 +906,18 @@ return [
                         'In Reason and save, check the list of items, choose the Reason and check the Issued on date. If the workers pay, type the Deduction amount (AED), which each worker pays, or leave it empty for the usual amount. To change something, click Back.',
                         'Click Save for. The button shows how many employees get PPE. If some workers still have a valid item, you see their names. Choose Skip these items for them, or Give anyway, and click Save for again. Employees who get nothing are not counted.',
                     ],
-                    'result' => 'You see "PPE saved for" and the worker\'s name or the number of workers. The Workers step opens again with nothing ticked.',
+                    'result' => 'A green message says "PPE saved for" and the worker\'s name or the number of workers, and the list PPE just issued opens. If it did not save, a red message starts with "Not saved" and says why. What you ticked stays, so you can fix it and click Save for again.',
+                    'permission' => ['ppe.issue', 'hse.edit'],
+                ],
+                [
+                    'text' => 'See what you just gave to whom, and export it.',
+                    'steps' => [
+                        'After you save, the list PPE just issued opens. It has one line per item: the worker, the item with its colour, the size, the quantity and the date it is valid until.',
+                        'If some workers were skipped, the list Not given, still valid is below it, with their names and items.',
+                        'Click Export to Excel to download the list. The file has the same columns as the PPE register.',
+                        'Click Issue more PPE to start again with the Workers step.',
+                    ],
+                    'result' => 'Your browser downloads an Excel file whose name starts with "ppe-issued". The list closes when you leave the page. The PPE register always keeps every item given.',
                     'permission' => ['ppe.issue', 'hse.edit'],
                 ],
                 [

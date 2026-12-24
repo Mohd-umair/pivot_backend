@@ -6,7 +6,9 @@ use App\Models\Employee;
 use App\Models\PpeIssue;
 use App\Models\PpeItem;
 use App\Models\Project;
+use App\Models\SensitiveAccessLog;
 use Carbon\CarbonImmutable;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-15 10:00', 'Asia/Dubai'));
@@ -62,7 +64,13 @@ it('needs the right to give PPE', function () {
 it('gives the same items to every chosen worker', function () {
     $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a, $this->b], [$this->vest, $this->mask]))
         ->assertCreated()
-        ->assertJsonPath('data', ['workers' => 2, 'skipped' => 0]);
+        ->assertJsonPath('data.workers', 2)
+        ->assertJsonPath('data.skipped', 0)
+        ->assertJsonPath('data.not_given', [])
+        ->assertJsonCount(4, 'data.given')
+        ->assertJsonPath('data.given.*.employee.employee_no', ['70001', '70001', '70002', '70002'])
+        ->assertJsonPath('data.given.*.item.name', ['Bulk vest', 'Bulk mask', 'Bulk vest', 'Bulk mask'])
+        ->assertJsonPath('data.given.0.expires_on', '2027-06-13');
 
     foreach ([$this->a, $this->b] as $worker) {
         $issue = PpeIssue::query()->where('employee_id', $worker->id)->sole();
@@ -88,7 +96,10 @@ it('asks when some workers still hold a valid item, then skips or gives', functi
     expect(PpeIssue::query()->count())->toBe(1);
 
     $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a, $this->b], [$this->vest], ['still_valid' => 'skip']))
-        ->assertCreated()->assertJsonPath('data', ['workers' => 1, 'skipped' => 1]);
+        ->assertCreated()->assertJsonPath('data.workers', 1)->assertJsonPath('data.skipped', 1)
+        ->assertJsonPath('data.given.*.employee.employee_no', ['70002'])
+        ->assertJsonPath('data.not_given.*.employee_no', ['70001'])
+        ->assertJsonPath('data.not_given.0.items.0.name', 'Bulk vest');
     $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a, $this->b], [$this->vest], ['still_valid' => 'skip']))
         ->assertUnprocessable()->assertJsonValidationErrors('still_valid');
 
@@ -168,4 +179,22 @@ it('refuses a wrong size, quantity or worker in the size list', function () {
             ->assertUnprocessable()->assertJsonValidationErrors('items.0.workers');
     }
     expect(PpeIssue::query()->count())->toBe(0);
+});
+
+it('exports what was just given, only what the user may see', function () {
+    $ids = $this->postJson('/api/v1/ppe/bulk-issues', bulk([$this->a, $this->b], [$this->vest]))
+        ->assertCreated()->json('data.given.*.issue_id');
+
+    $file = $this->postJson('/api/v1/ppe/bulk-issues.xlsx', ['issues' => $ids])->assertOk()
+        ->assertDownload('ppe-issued-2026-12-15.xlsx')->baseResponse->getFile();
+    $rows = IOFactory::load($file->getPathname())->getActiveSheet()->toArray();
+    expect(array_column(array_slice($rows, 6), 2))->toEqual(['70001', '70002'])
+        ->and($rows[6][6])->toBe('Bulk vest')
+        ->and(SensitiveAccessLog::query()->latest('id')->first()->context['export'])->toBe('ppe_issued');
+
+    $this->postJson('/api/v1/ppe/bulk-issues.xlsx', ['issues' => []])->assertUnprocessable();
+    $this->actingAs(userWith(['employees.view', 'ppe.issue'], $this->other));
+    $this->postJson('/api/v1/ppe/bulk-issues.xlsx', ['issues' => $ids])->assertNotFound();
+    $this->actingAs(userWith(['employees.view', 'ppe.view'], $this->project));
+    $this->postJson('/api/v1/ppe/bulk-issues.xlsx', ['issues' => $ids])->assertForbidden();
 });

@@ -264,6 +264,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('ppe/workers/held', [PpeBulkIssueController::class, 'held'])->name('ppe.workers.held');
         Route::post('ppe/workers/sizes', [PpeBulkIssueController::class, 'sizes'])->name('ppe.workers.sizes');
         Route::post('ppe/bulk-issues', [PpeBulkIssueController::class, 'store'])->name('ppe.bulk-issues.store');
+        Route::post('ppe/bulk-issues.xlsx', [PpeBulkIssueController::class, 'export'])->middleware('throttle:exports')->name('ppe.bulk-issues.export');
 
         /*
         | Expiring PPE: what workers hold that has expired or expires soon, by
