@@ -29,6 +29,8 @@ final class PpeItemRequest extends FormRequest
             'unit' => [$required, Rule::in(['NOS', 'PAIR', 'CTN', 'BOX'])],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['sometimes', 'boolean'],
+            // Change only: work out the expiry of PPE already given again, from its issue date.
+            ...($this->isMethod('POST') ? [] : ['apply_to_given' => ['sometimes', 'boolean']]),
         ];
     }
 

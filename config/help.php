@@ -1177,6 +1177,17 @@ return [
                     'permission' => 'ppe.settings',
                 ],
                 [
+                    'text' => 'Use an item\'s validity for items already given too.',
+                    'steps' => [
+                        'Click the item in the list, then click Edit.',
+                        'Type the new Validity (days), or leave it as it is if you changed it before.',
+                        'Tick Also apply to items already given.',
+                        'Click Save.',
+                    ],
+                    'result' => 'The expiry date of every such item that workers hold is worked out again from the day it was given. A message says how many changed, and those that are now due or expired show on the Expiring PPE page.',
+                    'permission' => 'ppe.settings',
+                ],
+                [
                     'text' => 'Add colours, sizes and ERP item codes.',
                     'steps' => [
                         'Click the item in the list.',
