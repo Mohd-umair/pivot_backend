@@ -28,30 +28,38 @@ it('shows the full tree, nested groups included, to a holder of every permission
 
     expect(menuLabels($response->json('data')))->toBe([
         'Dashboard',
-        ['RECORDS' => ['Employees', 'At another site', 'Transfer requests', 'Inductions', 'Certificates', 'Incidents', 'Medical']],
-        ['TOOLS' => ['QR & Stickers', 'Scan helmet', 'Import', 'Reports']],
+        'Employees',
+        ['Records' => ['Inductions', 'Certificates', 'Incidents', 'Medical']],
         ['PPE' => [
             'Issue PPE', 'Expiring PPE', 'Subcontractor PPE', 'PPE register', 'Monthly PPE report',
             'Project stock', 'PPE items', 'PPE reasons', 'Standard kits',
         ]],
-        ['ADMINISTRATION' => [
-            ['Admin' => ['Users', 'Roles', 'Projects', ['Settings' => ['Menu', 'Document types', 'Alert rules']], 'Audit log', 'ERP sync', 'Punch devices']],
-        ]],
+        ['Tools' => ['QR & Stickers', 'Scan helmet', 'Import', 'Reports']],
+        ['Admin' => ['Users', 'Roles', 'Projects', ['Settings' => ['Menu', 'Document types', 'Alert rules']], 'Audit log', 'ERP sync']],
     ]);
 
     $response->assertJsonPath('data.0.type', 'link')
         ->assertJsonPath('data.0.icon', 'dashboard')
         ->assertJsonPath('data.0.route', '/dashboard')
-        ->assertJsonPath('data.1.type', 'section')
-        ->assertJsonPath('data.4.children.0.type', 'group');
+        ->assertJsonPath('data.2.type', 'group')
+        ->assertJsonPath('data.5.children.3.type', 'group');
 });
 
-it('hides items the user lacks and drops sections and groups left empty', function () {
+it('shows the hidden attendance links again when an admin switches them on', function () {
+    MenuItem::query()->where('route', '/attendance/transfers')->sole()->update(['is_active' => true]);
+
+    $labels = menuLabels($this->actingAs(userWith(['transfers.approve']))->getJson('/api/v1/me/menu')->json('data'));
+
+    expect($labels)->toBe(['Dashboard', ['Attendance' => ['Transfer requests']]]);
+});
+
+it('hides items the user lacks and drops groups left empty', function () {
     $response = $this->actingAs(userWith(['employees.view', 'hse.view']))->getJson('/api/v1/me/menu')->assertOk();
 
     expect(menuLabels($response->json('data')))->toBe([
         'Dashboard',
-        ['RECORDS' => ['Employees', 'Inductions', 'Certificates', 'Incidents']],
+        'Employees',
+        ['Records' => ['Inductions', 'Certificates', 'Incidents']],
     ]);
 });
 
@@ -60,7 +68,8 @@ it('shows the medical team no HSE links', function () {
 
     expect(menuLabels($response->json('data')))->toBe([
         'Dashboard',
-        ['RECORDS' => ['Employees', 'Medical']],
+        'Employees',
+        ['Records' => ['Medical']],
     ]);
 });
 
@@ -69,7 +78,7 @@ it('keeps only the parents a deep item needs', function () {
 
     expect(menuLabels($response->json('data')))->toBe([
         'Dashboard',
-        ['ADMINISTRATION' => [['Admin' => ['Audit log']]]],
+        ['Admin' => ['Audit log']],
     ]);
 });
 
@@ -82,7 +91,7 @@ it('counts a permission granted on one project, but admin items only company-wid
     // Inductions, Certificates and Incidents need hse.view, which this user does not have.
     expect($labels)->toBe([
         'Dashboard',
-        ['RECORDS' => ['Employees']],
+        'Employees',
     ]);
 });
 
@@ -104,14 +113,14 @@ it('reflects menu changes at once (cache is cleared on save, delete and restore)
 
     $dashboard->delete();
     expect($dashboard->fresh()->deleted_by)->toBe($user->id);
-    $this->getJson('/api/v1/me/menu')->assertJsonPath('data.0.label', 'RECORDS');
+    $this->getJson('/api/v1/me/menu')->assertJsonPath('data.0.label', 'Employees');
 
     $dashboard->restore();
     $this->getJson('/api/v1/me/menu')->assertJsonPath('data.0.label', 'Home');
 
-    MenuItem::query()->where('label', 'TOOLS')->sole()->update(['is_active' => false]);
+    MenuItem::query()->where('label', 'Tools')->sole()->update(['is_active' => false]);
     expect(collect($this->getJson('/api/v1/me/menu')->json('data'))->pluck('label')->all())
-        ->toBe(['Home', 'RECORDS', 'PPE', 'ADMINISTRATION']);
+        ->toBe(['Home', 'Employees', 'Records', 'PPE', 'Admin']);
 });
 
 it('adds a company\'s own items to the shared menu, and only for that company', function () {

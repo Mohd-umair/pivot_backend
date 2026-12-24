@@ -47,6 +47,20 @@ final class MenuService
     }
 
     /**
+     * Pages whose menu link an admin switched off ("Show in the sidebar").
+     *
+     * @return list<string>
+     */
+    public function hiddenRoutes(User $user): array
+    {
+        $links = MenuItem::query()->visibleToCompany($user->company_id)->whereNotNull('route')->get(['route', 'is_active']);
+        $shown = $links->where('is_active', true)->pluck('route');
+
+        /** @var list<string> */
+        return $links->pluck('route')->diff($shown)->unique()->values()->all();
+    }
+
+    /**
      * Pure tree builder (no database), so it is easy to test.
      *
      * @param  list<MenuRow>  $rows  already sorted by sort_order, id

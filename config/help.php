@@ -128,7 +128,7 @@ return [
                     'text' => 'Import the HR Excel file.',
                     'steps' => [
                         'When the yellow warning bar shows, click Import records in it.',
-                        'Or click Import in the left menu.',
+                        'Or click Tools in the left menu, then Import.',
                         'Follow the steps on the Import page (see the help there).',
                     ],
                     'permission' => 'import.run',
@@ -159,7 +159,7 @@ return [
                         'Click a box and tick one or more options.',
                         'Each filter shows as a small tag above the list. Click its x to remove it, or Clear all to remove them all.',
                     ],
-                    'result' => 'The list, and the count under the page title, show only the matching employees.',
+                    'result' => 'The list, and the number cards under the page title, show only the matching employees.',
                     'permission' => 'employees.view',
                 ],
                 [
@@ -459,7 +459,7 @@ return [
         'attendance.other-site' => [
             'title' => 'At another site',
             'route' => '/attendance/other-site',
-            'intro' => 'Workers who punch at another site than their current project. It is only a list: transfers are approved on the Transfer requests page. Open it with At another site in the left menu.',
+            'intro' => 'Workers who punch at another site than their current project. It is only a list: transfers are approved on the Transfer requests page. Open it with Attendance, then At another site, in the left menu.',
             'actions' => [
                 [
                     'text' => 'Understand the numbers at the top.',
@@ -503,7 +503,7 @@ return [
         'attendance.transfers' => [
             'title' => 'Transfer requests',
             'route' => '/attendance/transfers',
-            'intro' => 'Workers of other projects who have been punching at your site. Nobody is moved until you press OK. Open it with Transfer requests in the left menu, or from the bell at the top.',
+            'intro' => 'Workers of other projects who have been punching at your site. Nobody is moved until you press OK. Open it with Attendance, then Transfer requests, in the left menu, or from the bell at the top.',
             'actions' => [
                 [
                     'text' => 'Move a worker to your project.',
@@ -549,7 +549,7 @@ return [
         'import' => [
             'title' => 'Import HR list',
             'route' => '/import',
-            'intro' => 'Brings an employee list in Excel into the system. The file can have any layout. Nothing is saved until you click Start import. Open it with Import in the left menu.',
+            'intro' => 'Brings an employee list in Excel into the system. The file can have any layout. Nothing is saved until you click Start import. Open it with Tools, then Import, in the left menu.',
             'actions' => [
                 [
                     'text' => 'Upload an Excel file in any layout.',
@@ -613,7 +613,7 @@ return [
         'inductions' => [
             'title' => 'Induction register',
             'route' => '/inductions',
-            'intro' => 'Who has done the site induction, and who is due a refresher. Open it with Inductions in the left menu.',
+            'intro' => 'Who has done the site induction, and who is due a refresher. Open it with Records, then Inductions, in the left menu.',
             'actions' => [
                 [
                     'text' => 'See who is in date and who is due.',
@@ -643,7 +643,7 @@ return [
         'certificates' => [
             'title' => 'Certificates',
             'route' => '/certificates',
-            'intro' => 'Training certificates of your workers and when they expire. Open it with Certificates in the left menu.',
+            'intro' => 'Training certificates of your workers and when they expire. Open it with Records, then Certificates, in the left menu.',
             'actions' => [
                 [
                     'text' => 'Find certificates that are expiring or expired.',
@@ -669,7 +669,7 @@ return [
         'incidents' => [
             'title' => 'Incidents',
             'route' => '/incidents',
-            'intro' => 'Accidents, near misses and other site incidents. Open it with Incidents in the left menu.',
+            'intro' => 'Accidents, near misses and other site incidents. Open it with Records, then Incidents, in the left menu.',
             'actions' => [
                 [
                     'text' => 'Find and read an incident.',
@@ -705,7 +705,7 @@ return [
         'qr' => [
             'title' => 'QR & stickers',
             'route' => '/qr-stickers',
-            'intro' => 'Helmet QR tags and the sticker sheets you print for them. Open it with QR & Stickers in the left menu.',
+            'intro' => 'Helmet QR tags and the sticker sheets you print for them. Open it with Tools, then QR & Stickers, in the left menu.',
             'actions' => [
                 [
                     'text' => 'See who needs a tag or a sticker.',
@@ -761,7 +761,7 @@ return [
                 [
                     'text' => 'Scan a helmet.',
                     'steps' => [
-                        'Click Scan helmet in the left menu. Allow the camera if your phone asks.',
+                        'Click Tools in the left menu, then Scan helmet. Allow the camera if your phone asks.',
                         'Point the camera at the QR sticker on the helmet and hold still.',
                         'If the camera does not work, type the tag code under "Or type the tag code" and click Open.',
                     ],
@@ -774,7 +774,7 @@ return [
         'medical' => [
             'title' => 'Medical worklist',
             'route' => '/medical',
-            'intro' => 'Workers who are waiting for a medical screening. Open it with Medical in the left menu.',
+            'intro' => 'Workers who are waiting for a medical screening. Open it with Records, then Medical, in the left menu.',
             'actions' => [
                 [
                     'text' => 'See who is waiting for a screening.',
@@ -802,7 +802,7 @@ return [
         'reports' => [
             'title' => 'Reports',
             'route' => '/reports',
-            'intro' => 'Excel downloads for your projects. Open it with Reports in the left menu. Every download is recorded.',
+            'intro' => 'Excel downloads for your projects. Open it with Tools, then Reports, in the left menu. Every download is recorded.',
             'actions' => [
                 [
                     'text' => 'Download the employee list.',
@@ -977,7 +977,7 @@ return [
                         'Choose an Item to see one kind of PPE, or type a worker\'s name or employee number in the "Search name or employee no" box.',
                         'Click Clear filters to see everything again.',
                     ],
-                    'result' => 'The line above the table shows how many items have expired and how many are due soon.',
+                    'result' => 'The number cards at the top show how many items have expired and how many are due soon.',
                     'permission' => ['ppe.view', 'hse.view'],
                 ],
                 [
@@ -1016,7 +1016,7 @@ return [
                         'Tick Only deductions to see only PPE the workers pay for.',
                         'Click Clear filters to see everything again.',
                     ],
-                    'result' => 'The line above the table shows how many items, pieces and deductions (AED) match.',
+                    'result' => 'The number cards at the top show how many items, pieces and deductions (AED) match.',
                     'permission' => ['ppe.view', 'hse.view'],
                 ],
                 [

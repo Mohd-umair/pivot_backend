@@ -37,15 +37,15 @@ it('gives the super admin menu.manage', function () {
 /* ---------- read ---------- */
 
 it('lists the whole tree, inactive items included', function () {
-    MenuItem::query()->where('label', 'TOOLS')->sole()->update(['is_active' => false]);
+    MenuItem::query()->where('label', 'Tools')->sole()->update(['is_active' => false]);
 
     $response = $this->actingAs($this->admin)->getJson('/api/v1/admin/menu-items')->assertOk();
 
-    expect(collect($response->json('data'))->pluck('label')->all())->toBe(['Dashboard', 'RECORDS', 'TOOLS', 'PPE', 'ADMINISTRATION'])
-        ->and($response->json('data.2.is_active'))->toBeFalse()
-        ->and($response->json('data.2.children'))->toHaveCount(4)
-        ->and($response->json('data.4.children.0.children.3.children.0.label'))->toBe('Menu')
-        ->and($response->json('data.4.children.0.children.3.children.0.permission_key'))->toBe('menu.manage');
+    expect(collect($response->json('data'))->pluck('label')->all())->toBe(['Dashboard', 'Employees', 'Attendance', 'Records', 'PPE', 'Tools', 'Admin'])
+        ->and($response->json('data.5.is_active'))->toBeFalse()
+        ->and($response->json('data.5.children'))->toHaveCount(4)
+        ->and($response->json('data.6.children.3.children.0.label'))->toBe('Menu')
+        ->and($response->json('data.6.children.3.children.0.permission_key'))->toBe('menu.manage');
 });
 
 it('offers the form pick-lists', function () {
@@ -76,7 +76,7 @@ it('adds a link inside a group at the end, logs it and shows it in the sidebar a
         ->and($item->company_id)->toBe($user->company_id)
         ->and(Activity::query()->where('log_name', 'settings')->where('subject_id', $item->id)->where('event', 'created')->exists())->toBeTrue();
 
-    $this->getJson('/api/v1/me/menu')->assertJsonPath('data.4.children.0.children.3.children.3.label', 'Lookups');
+    $this->getJson('/api/v1/me/menu')->assertJsonPath('data.5.children.3.children.3.label', 'Lookups');
 });
 
 it('validates fields', function (array $payload, string $field) {
@@ -96,7 +96,7 @@ it('validates fields', function (array $payload, string $field) {
 it('keeps sections at the top level and parents to sections and groups', function () {
     $this->actingAs($this->admin);
 
-    $this->postJson('/api/v1/admin/menu-items', ['type' => 'section', 'label' => 'S', 'parent_id' => menuId('TOOLS')])
+    $this->postJson('/api/v1/admin/menu-items', ['type' => 'section', 'label' => 'S', 'parent_id' => menuId('Tools')])
         ->assertUnprocessable()->assertJsonValidationErrors('parent_id');
 
     $this->postJson('/api/v1/admin/menu-items', ['type' => 'link', 'label' => 'X', 'route' => '/x', 'parent_id' => menuId('Employees')])
@@ -111,22 +111,22 @@ it('edits an item and clears the fields its type does not use', function () {
     $this->actingAs($this->admin)->putJson('/api/v1/admin/menu-items/'.menuId('Reports'), [
         'type' => 'link', 'label' => 'Reports (Excel)', 'icon' => 'analytics', 'route' => '/reports',
         'external_url' => 'https://example.com/reports', 'open_in_new_tab' => true,
-        'permission_key' => 'reports.export', 'parent_id' => menuId('TOOLS'), 'is_active' => false,
+        'permission_key' => 'reports.export', 'parent_id' => menuId('Tools'), 'is_active' => false,
     ])->assertOk()
         ->assertJsonPath('data.label', 'Reports (Excel)')
         ->assertJsonPath('data.route', null)
         ->assertJsonPath('data.external_url', 'https://example.com/reports')
         ->assertJsonPath('data.is_active', false);
 
-    $this->putJson('/api/v1/admin/menu-items/'.menuId('TOOLS'), ['type' => 'section', 'label' => 'TOOLS', 'route' => '/x'])
+    $this->putJson('/api/v1/admin/menu-items/'.menuId('Tools'), ['type' => 'group', 'label' => 'Tools', 'route' => '/x'])
         ->assertOk()->assertJsonPath('data.route', null);
 });
 
 it('moves an item to another parent with the edit form, but never under itself', function () {
     $this->actingAs($this->admin);
 
-    $this->putJson('/api/v1/admin/menu-items/'.menuId('Settings'), ['type' => 'group', 'label' => 'Settings', 'icon' => 'settings', 'parent_id' => menuId('TOOLS')])
-        ->assertOk()->assertJsonPath('data.parent_id', menuId('TOOLS'))->assertJsonPath('data.sort_order', 50);
+    $this->putJson('/api/v1/admin/menu-items/'.menuId('Settings'), ['type' => 'group', 'label' => 'Settings', 'icon' => 'settings', 'parent_id' => menuId('Tools')])
+        ->assertOk()->assertJsonPath('data.parent_id', menuId('Tools'))->assertJsonPath('data.sort_order', 50);
 
     $this->putJson('/api/v1/admin/menu-items/'.menuId('Admin'), ['type' => 'group', 'label' => 'Admin', 'parent_id' => menuId('Admin')])
         ->assertUnprocessable();
@@ -135,21 +135,23 @@ it('moves an item to another parent with the edit form, but never under itself',
 /* ---------- reorder ---------- */
 
 it('saves a drag and drop in one call', function () {
-    $tools = menuId('TOOLS');
+    $tools = menuId('Tools');
     $settings = menuId('Settings');
 
     $response = $this->actingAs($this->admin)->putJson('/api/v1/admin/menu-items/reorder', ['items' => [
         ['id' => $settings, 'parent_id' => $tools, 'sort_order' => 0],
         ['id' => menuId('Reports'), 'parent_id' => $tools, 'sort_order' => 10],
-        ['id' => menuId('ADMINISTRATION'), 'parent_id' => null, 'sort_order' => 15],
+        ['id' => menuId('Admin'), 'parent_id' => null, 'sort_order' => 15],
     ]])->assertOk();
 
-    expect(collect($response->json('data'))->pluck('label')->all())->toBe(['Dashboard', 'ADMINISTRATION', 'RECORDS', 'TOOLS', 'PPE'])
+    expect(collect($response->json('data'))->pluck('label')->all())->toBe(['Dashboard', 'Admin', 'Employees', 'Attendance', 'Records', 'PPE', 'Tools'])
         ->and(MenuItem::query()->findOrFail($settings)->parent_id)->toBe($tools)
-        ->and(collect($response->json('data.3.children'))->pluck('label')->first())->toBe('Settings');
+        ->and(collect($response->json('data.6.children'))->pluck('label')->first())->toBe('Settings');
 });
 
 it('rejects a reorder that makes a loop, nests a section or uses a link as parent', function (string $moved, ?string $newParent) {
+    MenuItem::query()->create(['type' => 'section', 'label' => 'HEADING', 'sort_order' => 90]);
+
     $this->actingAs($this->admin)->putJson('/api/v1/admin/menu-items/reorder', ['items' => [
         ['id' => menuId($moved), 'parent_id' => $newParent === null ? null : menuId($newParent), 'sort_order' => 0],
     ]])->assertUnprocessable();
@@ -157,7 +159,7 @@ it('rejects a reorder that makes a loop, nests a section or uses a link as paren
     expect(MenuItem::query()->findOrFail(menuId($moved))->sort_order)->not->toBe(0);
 })->with([
     'group under its own child' => ['Admin', 'Settings'],
-    'section under a section' => ['TOOLS', 'RECORDS'],
+    'section under a group' => ['HEADING', 'Tools'],
     'under a link' => ['Reports', 'Employees'],
 ]);
 
