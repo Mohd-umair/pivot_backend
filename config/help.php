@@ -892,22 +892,36 @@ return [
         'ppe.issue' => [
             'title' => 'Issue PPE',
             'route' => '/ppe/issue',
-            'intro' => 'Give PPE to a worker and see what they already have and when it expires. Open it with PPE, then Issue PPE, in the left menu.',
+            'intro' => 'Give PPE to a worker, and see what they already have and when it expires. Open it with PPE, then Issue PPE, in the left menu.',
             'actions' => [
+                [
+                    'text' => 'Give several items to one worker.',
+                    'steps' => [
+                        'In Search by name type at least 2 letters of the name, or in Search by employee number type at least the first 2 digits.',
+                        'Click the worker in the list. Their details appear at the top of Give items.',
+                        'Choose the Item, then its Colour / size, and type the Quantity.',
+                        'Click Add more for the next item. Items you already chose are no longer in the list.',
+                        'To take an item off, click the X at the end of its line.',
+                        'Check the Issued on date and choose the Reason. If the worker pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
+                        'Click Save. If an item is still valid, tick Give anyway and click Save again only if the worker really needs a new one.',
+                    ],
+                    'result' => 'You see "PPE saved for" and the worker\'s name, and the form is empty again. Click What they have to see the new items.',
+                    'permission' => ['ppe.issue', 'hse.edit'],
+                ],
                 [
                     'text' => 'Find a worker and check their PPE.',
                     'steps' => [
-                        'Click in Find worker and type at least 2 letters of the name, or the employee number.',
-                        'Click the worker in the list.',
+                        'Search the worker by name or by employee number at the top of the page.',
+                        'Click the worker in the list, then click What they have.',
                         'The table shows each PPE item: Valid, Due soon, Expired or Never given, when it was last given, the colour / size and Valid until.',
                     ],
                     'result' => 'Red and yellow badges next to the name count the expired and due-soon items.',
                     'permission' => ['ppe.issue', 'hse.edit'],
                 ],
                 [
-                    'text' => 'Give PPE to the worker.',
+                    'text' => 'Give PPE with a standard kit, or record PPE transferred from another project.',
                     'steps' => [
-                        'Find the worker, then click Issue PPE on the PPE issued card below the table.',
+                        'Find the worker and click What they have, then click Issue PPE on the PPE issued card below the table.',
                         'Choose the issue type, the date and the Reason. If the worker pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
                         'To fill the items in one go, choose a kit in Standard kit. Its items appear below: change or remove any of them.',
                         'Choose each item, its Colour / size and the quantity. Click Add item for more lines.',
@@ -917,22 +931,9 @@ return [
                     'permission' => ['ppe.issue', 'hse.edit'],
                 ],
                 [
-                    'text' => 'Give several items to one worker.',
-                    'steps' => [
-                        'Find the worker, then click Give items above the table. The worker\'s details appear at the top.',
-                        'Choose the Item, then its Colour / size, and type the Quantity.',
-                        'Click Add more for the next item. Items you already chose are no longer in the list.',
-                        'To take an item off, click the X at the end of its line.',
-                        'Check the Issued on date and choose the Reason. If the worker pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
-                        'Click Save. If an item is still valid, tick Give anyway and click Save again only if the worker really needs a new one.',
-                    ],
-                    'result' => 'You see "PPE saved" and the What they have table opens with the new items.',
-                    'permission' => ['ppe.issue', 'hse.edit'],
-                ],
-                [
                     'text' => 'Change or delete a PPE record.',
                     'steps' => [
-                        'Find the worker. Under PPE issued, click the pencil icon on the row to change it, or the bin icon to delete it.',
+                        'Find the worker and click What they have. Under PPE issued, click the pencil icon on the row to change it, or the bin icon to delete it.',
                     ],
                     'permission' => ['ppe.issue', 'hse.edit'],
                 ],
