@@ -897,22 +897,22 @@ return [
                 [
                     'text' => 'Give PPE to a worker.',
                     'steps' => [
-                        'In step 1, type at least 2 letters of the name in Search by name, or at least the first 2 digits in Search by employee number. Click the worker in the list.',
-                        'In step 2, tick each item you want to give. The item code is in brackets next to the name. An item with many codes shows the first one and how many more there are. What they have shows if the worker\'s PPE is valid, expired or was never given.',
+                        'The page has three steps, shown across the top: Worker, Items, and Reason and save. In Worker, type at least 2 letters of the name in Search by name, or at least the first 2 digits in Search by employee number. Click the worker in the list, check the name below the boxes, then click Next.',
+                        'In Items, tick each item you want to give. The item code is in brackets next to the name. An item with many codes shows the first one and how many more there are. What they have shows if the worker\'s PPE is valid, expired or was never given.',
                         'Choose the Colour / size. The code of that colour / size is in brackets. Set the quantity with the minus and plus buttons.',
-                        'To give the same item in two colours or sizes, click Another colour / size under it.',
-                        'In step 3, choose the Reason and check the Issued on date. If the worker pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
+                        'To give the same item in two colours or sizes, click Another colour / size under it. Then click Next.',
+                        'In Reason and save, check the list of items, choose the Reason and check the Issued on date. To change something, click Back. If the worker pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
                         'Click Save. The button shows how many items you ticked. If an item is still valid, tick Give anyway and click Save again only if the worker really needs a new one.',
                     ],
-                    'result' => 'You see "PPE saved for" and the worker\'s name. The new items appear under PPE issued at the bottom of the page.',
+                    'result' => 'You see "PPE saved for" and the worker\'s name. The Worker step opens again, and the new items appear under PPE issued below it.',
                     'permission' => ['ppe.issue', 'hse.edit'],
                 ],
                 [
                     'text' => 'Check what PPE a worker has.',
                     'steps' => [
-                        'Choose the worker in step 1. To look at another worker, click Change worker.',
-                        'In step 2, read the What they have column: Valid until, Due soon, Expired or Never given, with the date and colour / size last given.',
-                        'Scroll down to PPE issued to see everything the worker was given before.',
+                        'Choose the worker in the Worker step. To look at another worker, search again in the same boxes.',
+                        'Under the worker, PPE issued shows everything they were given before.',
+                        'Click Next and read the What they have column: Valid until, Due soon, Expired or Never given, with the date and colour / size last given.',
                     ],
                     'result' => 'Red and yellow badges next to the name count the expired and due-soon items.',
                     'permission' => ['ppe.issue', 'hse.edit'],
@@ -920,19 +920,19 @@ return [
                 [
                     'text' => 'Give PPE with a standard kit, or record PPE transferred from another project.',
                     'steps' => [
-                        'Choose the worker in step 1, then click Issue PPE on the PPE issued card at the bottom of the page.',
+                        'Choose the worker in the Worker step, then click Issue PPE next to PPE issued, below the worker.',
                         'Choose the issue type, the date and the Reason. If the worker pays, type the Deduction amount (AED) or leave it empty for the usual amount.',
                         'To fill the items in one go, choose a kit in Standard kit. Its items appear below: change or remove any of them.',
                         'Choose each item, its Colour / size and the quantity. Click Add item for more lines.',
                         'Click Save. If an item is still valid, tick Give anyway and click Save again only if the worker really needs a new one.',
                     ],
-                    'result' => 'The What they have column updates: the items you gave show their new Valid until date.',
+                    'result' => 'The record appears under PPE issued. In the Items step, the items you gave show their new Valid until date.',
                     'permission' => ['ppe.issue', 'hse.edit'],
                 ],
                 [
                     'text' => 'Change or delete a PPE record.',
                     'steps' => [
-                        'Choose the worker in step 1. Under PPE issued at the bottom of the page, click the pencil icon on the row to change it, or the bin icon to delete it.',
+                        'Choose the worker in the Worker step. Under PPE issued, below the worker, click the pencil icon on the row to change it, or the bin icon to delete it.',
                     ],
                     'permission' => ['ppe.issue', 'hse.edit'],
                 ],
