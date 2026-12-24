@@ -63,13 +63,14 @@ it('does not warn when the item is close to expiry', function () {
 });
 
 it('offers PPE items with variants and reasons in the form options', function () {
-    $this->vest->variants()->create(['colour' => 'Orange', 'category' => 'labour']);
+    $this->vest->variants()->create(['colour' => 'Orange', 'category' => 'labour', 'erp_item_code' => 'TEST-0001']);
 
     $options = $this->getJson('/api/v1/hse/options')->assertOk()->json('data');
     $vest = collect($options['ppe_items'])->firstWhere('name', 'Rules vest');
 
     expect($vest['validity_days'])->toBe(180)
         ->and($vest['variants'][0]['label'])->toBe('Orange, Labour')
+        ->and($vest['variants'][0]['erp_item_code'])->toBe('TEST-0001')
         ->and(collect($options['ppe_reasons'])->firstWhere('name', 'Missing')['deducts'])->toBeTrue();
 });
 
