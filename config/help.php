@@ -385,7 +385,7 @@ return [
                         'To change a record, click the pencil icon on its row.',
                     ],
                     'result' => 'The PPE appears in the list with its reason, and what the worker pays if anything.',
-                    'permission' => ['ppe.issue', 'hse.edit'],
+                    'permission' => 'ppe.issue',
                 ],
                 [
                     'text' => 'Issue, replace or print the helmet QR tag.',

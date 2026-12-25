@@ -29,9 +29,9 @@ return [
         'hse' => [
             'label' => 'HSE',
             'permissions' => [
-                'hse.view' => ['label' => 'View HSE part', 'description' => 'See induction, training, PPE, violations and incidents (read only). Without it the profile and the menu leave them out.'],
+                'hse.view' => ['label' => 'View HSE part', 'description' => 'See induction, training, violations and incidents, and the PPE given to a worker on their profile (read only). Without it the profile and the menu leave out induction, training, violations and incidents.'],
                 // `includes`: holding this permission also grants those (you cannot edit what you cannot see).
-                'hse.edit' => ['label' => 'Edit HSE part', 'description' => 'Induction, training, PPE, violations and incidents. Includes View HSE part.', 'includes' => ['hse.view']],
+                'hse.edit' => ['label' => 'Edit HSE part', 'description' => 'Record induction, training, violations and incidents. Includes View HSE part. Giving PPE needs Give PPE.', 'includes' => ['hse.view']],
                 'qr.manage' => ['label' => 'Manage helmet QR', 'description' => 'Issue, revoke and print helmet tags.'],
                 'qr.scan' => ['label' => 'Scan helmet QR', 'description' => 'See the full emergency card after a scan.'],
             ],
@@ -54,8 +54,8 @@ return [
             'label' => 'PPE',
             // Can be granted per project: a site storekeeper works on their own project only.
             'permissions' => [
-                'ppe.view' => ['label' => 'View PPE', 'description' => 'See the PPE given to workers and when it expires.'],
-                'ppe.issue' => ['label' => 'Give PPE', 'description' => 'Record PPE given to a worker. Includes View PPE.', 'includes' => ['ppe.view']],
+                'ppe.view' => ['label' => 'View PPE', 'description' => 'Open the PPE pages: the PPE given to workers, when it expires, and project stock.'],
+                'ppe.issue' => ['label' => 'Give PPE', 'description' => 'Record PPE given to a worker, on the PPE pages and on the worker\'s profile. The only permission that allows it. Includes View PPE.', 'includes' => ['ppe.view']],
             ],
         ],
         'admin' => [
