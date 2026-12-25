@@ -359,7 +359,7 @@ return [
                     'steps' => [
                         'Open the Induction & training section.',
                         'Click the button of the part you want: Record induction, Add certificate or Record violation.',
-                        'Fill in the box that opens and click Save.',
+                        'Fill in the box that opens and click Save. The date cannot be after today.',
                         'To change a record, click the pencil icon on its row.',
                     ],
                     'permission' => 'hse.edit',
@@ -631,7 +631,7 @@ return [
                     'steps' => [
                         'Tick the box next to each worker who attended. The box in the heading ticks the whole page.',
                         'Click Record attendance at the top right.',
-                        'Choose the project, the induction type and the date. Add who conducted it if you like.',
+                        'Choose the project, the induction type and the date (today or earlier). The next refresher date shows under the date. Add who conducted it if you like.',
                         'Click "Record for" (it shows how many workers).',
                     ],
                     'result' => 'Each worker gets the induction and their next refresher date is worked out for you.',
@@ -684,7 +684,7 @@ return [
                     'text' => 'Report a new incident.',
                     'steps' => [
                         'Click Report incident at the top right.',
-                        'Choose the project, the incident type and the date and time, and describe what happened.',
+                        'Choose the project, the incident type and the date and time (not in the future), and describe what happened.',
                         'Under Workers involved, type at least 2 letters of a name and pick the worker. Set their injury and lost days.',
                         'Leave Report no empty to number it automatically, and click Save incident.',
                     ],
@@ -845,7 +845,7 @@ return [
                     'steps' => [
                         'Click the user in the list.',
                         'Click Grant role, choose the role, and choose All projects or One project.',
-                        'Set start and end dates if it is only for a while, and click Grant role.',
+                        'Set the Starts and Ends dates if it is only for a while. The end date must be today or later, and not before the start date. Click Grant role.',
                         'To change the dates or remove a role, use the icons on its row.',
                     ],
                     'permission' => 'users.manage',

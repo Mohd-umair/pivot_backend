@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Ppe;
 
 use App\Services\Ppe\PpeAllotmentService;
+use App\Support\BusinessDate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -31,7 +32,7 @@ final class PpeAllotmentRequest extends FormRequest
 
         return [
             'project' => [$required, 'string', Rule::exists('projects', 'public_id')->whereNull('deleted_at')],
-            'allotted_on' => [$required, 'date_format:Y-m-d', 'after:2000-01-01', 'before_or_equal:tomorrow'],
+            'allotted_on' => [$required, 'date_format:Y-m-d', 'after:2000-01-01', 'before_or_equal:'.BusinessDate::today()],
             'reference' => ['sometimes', 'nullable', 'string', 'max:50'],
             'remarks' => ['sometimes', 'nullable', 'string', 'max:255'],
             'items' => [$required, 'array', 'min:1', 'max:100'],

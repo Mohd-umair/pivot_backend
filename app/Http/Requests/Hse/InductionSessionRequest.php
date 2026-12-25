@@ -8,6 +8,7 @@ use App\Enums\InductionType;
 use App\Models\Employee;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\BusinessDate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -35,7 +36,7 @@ final class InductionSessionRequest extends FormRequest
         return [
             'project' => ['required', 'string', Rule::exists('projects', 'public_id')->whereNull('deleted_at')],
             'induction_type' => ['required', Rule::enum(InductionType::class)],
-            'conducted_on' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before_or_equal:tomorrow'],
+            'conducted_on' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before_or_equal:'.BusinessDate::today()],
             'conducted_by' => ['nullable', 'string', 'max:150'],
             'employees' => ['required', 'array', 'min:1', 'max:500'],
             'employees.*' => ['string', 'max:26', 'distinct'],
