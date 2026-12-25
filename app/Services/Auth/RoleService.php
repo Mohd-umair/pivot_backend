@@ -21,6 +21,8 @@ use Spatie\Permission\PermissionRegistrar;
  * - Only permissions the acting admin holds company-wide can be ADDED to a
  *   role (GrantGuard), so role editing is not a back door to escalation.
  * - A role still assigned to users cannot be deleted (deactivate it instead).
+ * - A deleted role keeps its name and permissions and can be restored; restoring
+ *   follows the same GrantGuard rule as creating it again would.
  * - Every change is audited and busts the permission cache.
  */
 final readonly class RoleService
@@ -104,6 +106,25 @@ final readonly class RoleService
 
         $this->registrar->forgetCachedPermissions();
         $this->resolver->forgetAll();
+    }
+
+    /** Brings a deleted role back as it was: same permissions, and nobody assigned to it. */
+    public function restore(User $actor, Role $role): Role
+    {
+        /** @var list<string> $permissions */
+        $permissions = $role->permissions()->pluck('name')->all();
+        $this->grants->assertCanGrant($actor, $permissions);
+
+        DB::transaction(function () use ($role): void {
+            $role->restore();
+            activity('access')->performedOn($role)->event('restored')
+                ->withProperties(['name' => $role->name])->log('Role restored');
+        });
+
+        $this->registrar->forgetCachedPermissions();
+        $this->resolver->forgetAll();
+
+        return $role;
     }
 
     /** @param list<string> $permissions */

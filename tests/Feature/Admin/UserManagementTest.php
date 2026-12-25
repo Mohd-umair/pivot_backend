@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Contracts\Auth\PermissionResolver;
 use App\Models\Company;
+use App\Models\Employee;
+use App\Models\Position;
 use App\Models\Project;
 use App\Models\User;
 use App\Models\UserRoleAssignment;
@@ -79,6 +81,66 @@ it('creates a user with a one-time password that must be changed', function () {
 
     $this->postJson('/api/v1/admin/users', ['name' => 'Dup', 'email' => 'nurse@pivot.test'])
         ->assertStatus(422)->assertJsonValidationErrors('email');
+});
+
+it('finds an employee by ID to fill in the Add user form', function () {
+    $position = new Position;
+    $position->forceFill(['title' => 'HSE Officer'])->save();
+    Employee::factory()->onProject($this->project)->create([
+        'employee_no' => '12345', 'full_name' => 'Sara Khan', 'position_id' => $position->id,
+    ]);
+    Employee::factory()->create(['company_id' => Company::factory()->create()->id, 'employee_no' => '777']);
+    Sanctum::actingAs($this->admin);
+
+    $json = $this->getJson('/api/v1/admin/employee-lookup?employee_no=12345')->assertOk()
+        ->assertJsonPath('data.full_name', 'Sara Khan')
+        ->assertJsonPath('data.position.title', 'HSE Officer')
+        ->assertJsonPath('data.project.code', 'P172C')
+        ->json('data');
+    expect(array_keys($json))->toBe(['employee_no', 'full_name', 'contract_type', 'status', 'position', 'project']);
+
+    // Only the exact ID, and never another company's employee.
+    foreach (['1234', '777', '%25'] as $no) {
+        $this->getJson("/api/v1/admin/employee-lookup?employee_no={$no}")
+            ->assertStatus(422)->assertJsonValidationErrors('employee_no');
+    }
+
+    Sanctum::actingAs(userWith(['employees.view']));
+    $this->getJson('/api/v1/admin/employee-lookup?employee_no=12345')->assertForbidden();
+});
+
+it('saves the designation and links the employee, once', function () {
+    $employee = Employee::factory()->onProject($this->project)->create(['employee_no' => '12345']);
+    Sanctum::actingAs($this->admin);
+
+    $id = $this->postJson('/api/v1/admin/users', [
+        'name' => 'Sara', 'email' => 'sara@pivot.test', 'designation' => ' HSE Officer ', 'employee_no' => ' 12345 ',
+    ])->assertCreated()
+        ->assertJsonPath('data.designation', 'HSE Officer')
+        ->assertJsonPath('data.employee_no', '12345')
+        ->json('data.id');
+    expect(User::query()->where('public_id', $id)->value('employee_id'))->toBe($employee->id);
+
+    // One account per employee, and an unknown ID is refused.
+    $this->getJson('/api/v1/admin/employee-lookup?employee_no=12345')->assertStatus(422)
+        ->assertJsonPath('errors.employee_no.0', 'This employee already has a user account (sara@pivot.test).');
+    foreach (['12345', '99'] as $no) {
+        $this->postJson('/api/v1/admin/users', ['name' => 'Other', 'email' => 'other@pivot.test', 'employee_no' => $no])
+            ->assertStatus(422)->assertJsonValidationErrors('employee_no');
+    }
+
+    // The designation can be changed or cleared later; other edits keep it.
+    $this->patchJson("/api/v1/admin/users/{$id}", ['name' => 'Sara K'])->assertOk()->assertJsonPath('data.designation', 'HSE Officer');
+    $this->patchJson("/api/v1/admin/users/{$id}", ['designation' => ''])->assertOk()->assertJsonPath('data.designation', null);
+});
+
+it('still creates a user without an employee ID or designation', function () {
+    Sanctum::actingAs($this->admin);
+
+    $this->postJson('/api/v1/admin/users', ['name' => 'Guest', 'email' => 'guest@pivot.test', 'employee_no' => '', 'designation' => ''])
+        ->assertCreated()
+        ->assertJsonPath('data.designation', null)
+        ->assertJsonPath('data.employee_no', null);
 });
 
 it('grants a project role that takes effect immediately and is audited', function () {

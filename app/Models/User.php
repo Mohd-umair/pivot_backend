@@ -33,6 +33,8 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int $company_id
  * @property string $name
  * @property string $email
+ * @property string|null $designation job title
+ * @property int|null $employee_id the employee this account was filled from
  * @property string $password
  * @property bool $is_active
  * @property bool $must_change_password
@@ -40,7 +42,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon|null $locked_until
  * @property Carbon|null $last_login_at
  */
-#[Fillable(['company_id', 'name', 'email', 'password'])]
+#[Fillable(['company_id', 'name', 'email', 'designation', 'employee_id', 'password'])]
 #[Hidden(['id', 'password', 'remember_token', 'failed_login_attempts', 'locked_until', 'last_login_ip'])]
 class User extends Authenticatable
 {
@@ -51,6 +53,8 @@ class User extends Authenticatable
     protected $attributes = [
         'is_active' => true,
         'must_change_password' => false,
+        'designation' => null,
+        'employee_id' => null,
         'failed_login_attempts' => 0,
         'locked_until' => null,
         'last_login_at' => null,
@@ -76,6 +80,12 @@ class User extends Authenticatable
         return $this->belongsTo(Company::class);
     }
 
+    /** @return BelongsTo<Employee, $this> */
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+
     /** @return HasMany<UserRoleAssignment, $this> */
     public function roleAssignments(): HasMany
     {
@@ -90,7 +100,7 @@ class User extends Authenticatable
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'email', 'is_active', 'must_change_password'])
+            ->logOnly(['name', 'email', 'designation', 'employee_id', 'is_active', 'must_change_password'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->useLogName('access');

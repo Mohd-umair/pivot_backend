@@ -15,7 +15,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
-/** PPE issued to one worker, newest first. Needs ppe.view / ppe.issue, or hse.view / hse.edit. */
+/** PPE issued to one worker, newest first. Reading needs ppe.view or hse.view, writing ppe.issue. */
 final class EmployeePpeIssueController extends Controller
 {
     public function __construct(private readonly PpeIssueService $ppe) {}

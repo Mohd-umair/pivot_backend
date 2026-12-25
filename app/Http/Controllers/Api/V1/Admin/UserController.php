@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Gate;
  */
 final class UserController extends Controller
 {
-    private const array WITH = ['roleAssignments' => ['role:id,public_id,name,colour,is_system,is_active', 'project:id,public_id,code,name']];
+    private const array WITH = ['employee:id,employee_no', 'roleAssignments' => ['role:id,public_id,name,colour,is_system,is_active', 'project:id,public_id,code,name']];
 
     public function __construct(private readonly UserAdministrationService $users) {}
 
@@ -70,9 +70,9 @@ final class UserController extends Controller
 
     public function store(StoreUserRequest $request): JsonResponse
     {
-        /** @var array{name: string, email: string} $data */
-        $data = $request->validated();
-        $result = $this->users->create($this->actor($request), $data);
+        /** @var array{name: string, email: string, designation?: string|null} $data */
+        $data = $request->safe()->only(['name', 'email', 'designation']);
+        $result = $this->users->create($this->actor($request), $data, $request->employee());
 
         return (new AdminUserResource($result['user']->load(self::WITH)))
             ->additional(['meta' => ['temporary_password' => $result['temporary_password']]])
@@ -82,7 +82,7 @@ final class UserController extends Controller
     public function update(UpdateUserRequest $request, User $user): AdminUserResource
     {
         Gate::authorize('manage', $user);
-        /** @var array{name?: string, email?: string} $data */
+        /** @var array{name?: string, email?: string, designation?: string|null} $data */
         $data = $request->validated();
 
         return new AdminUserResource($this->users->update($user, $data)->load(self::WITH));

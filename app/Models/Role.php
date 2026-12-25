@@ -9,6 +9,7 @@ use App\Models\Concerns\TracksAuthor;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Permission\Models\Role as SpatieRole;
@@ -24,6 +25,7 @@ use Spatie\Permission\Models\Role as SpatieRole;
  * @property string $colour
  * @property bool $is_system
  * @property bool $is_active
+ * @property Carbon|null $deleted_at
  */
 class Role extends SpatieRole
 {

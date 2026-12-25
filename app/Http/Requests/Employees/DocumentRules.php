@@ -6,6 +6,7 @@ namespace App\Http\Requests\Employees;
 
 use App\Enums\IdentityDocumentType;
 use App\Rules\UniqueDocumentNumber;
+use App\Support\BusinessDate;
 use Illuminate\Validation\Rule;
 
 /** Rules for one identity document, used standalone and inside the create payload. */
@@ -23,7 +24,7 @@ final class DocumentRules
             "{$prefix}doc_type" => [$presence, Rule::enum(IdentityDocumentType::class)],
             "{$prefix}doc_number" => [$presence, 'string', 'min:3', 'max:40', 'regex:/^[A-Za-z0-9 \-\/.]+$/', new UniqueDocumentNumber($docType, $ignoreId)],
             "{$prefix}provider" => ['nullable', 'string', 'max:150'],
-            "{$prefix}issue_date" => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            "{$prefix}issue_date" => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.BusinessDate::today()],
             "{$prefix}expiry_date" => ['nullable', 'date_format:Y-m-d', "after_or_equal:{$prefix}issue_date"],
         ];
     }

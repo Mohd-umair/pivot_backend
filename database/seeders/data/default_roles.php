@@ -37,7 +37,7 @@ return [
     ],
     [
         'name' => 'HSE Admin',
-        'description' => 'Project HSE: induction, training, PPE, violations, incidents and helmet QR.',
+        'description' => 'Project HSE: induction, training, violations, incidents and helmet QR. Sees the PPE given to a worker.',
         'colour' => '#F5A400',
         'permissions' => ['employees.view', 'sensitive.view', 'hse.edit', 'qr.manage', 'qr.scan'],
     ],

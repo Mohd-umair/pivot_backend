@@ -41,13 +41,9 @@ final class MedicalWorklistController extends Controller
             $counts[$t->value] = $this->worklist->pending($t, $projectIds, $like, $workers)->count();
         }
 
-        $query = $this->worklist->pending($type, $projectIds, $like, $workers)
+        $page = $this->worklist->sorted($type, $this->worklist->pending($type, $projectIds, $like, $workers))
             ->with(['currentProject:id,public_id,code,name', 'position:id,title'])
-            ->withMax('inductions', 'conducted_on');
-        $query = $type === ScreeningType::PostInduction
-            ? $query->orderByDesc('inductions_max_conducted_on')
-            : $query->orderByRaw('CASE WHEN joining_date IS NULL THEN 1 ELSE 0 END')->orderByDesc('joining_date');
-        $page = $query->orderBy('full_name')->orderBy('id')->paginate($request->perPage())->withQueryString();
+            ->paginate($request->perPage())->withQueryString();
 
         return response()->json([
             'data' => array_values($page->getCollection()->map(fn (Employee $e): array => [

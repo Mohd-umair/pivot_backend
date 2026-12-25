@@ -104,7 +104,7 @@ it('soft-deletes a role: it cannot be assigned, grants nothing, and its name sta
 
     $this->postJson('/api/v1/admin/roles', ['name' => 'Site Visitor', 'permissions' => []])
         ->assertStatus(422)
-        ->assertJsonPath('errors.name.0', 'A role with this name already exists, or existed and was deleted. Choose a different name.');
+        ->assertJsonPath('errors.name.0', 'A role named "Site Visitor" was deleted. Restore it, or choose a different name.');
 });
 
 it('keeps deleted lookups readable on old records but refuses them on new input', function () {

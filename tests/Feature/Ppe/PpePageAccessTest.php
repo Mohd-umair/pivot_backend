@@ -5,7 +5,7 @@ declare(strict_types=1);
 /*
 | The PPE pages are for the PPE permissions only, same as their sidebar links.
 | An HSE user who types the address (or calls the API) gets 403; the PPE of one
-| worker stays on the employee profile for them.
+| worker stays on the employee profile for them, read only.
 */
 
 use App\Models\Project;
@@ -50,4 +50,14 @@ it('leaves the PPE pages out of the help of an HSE user', function () {
 
     expect($keys)->toContain('inductions')
         ->and(array_filter($keys, fn (string $key) => str_starts_with($key, 'ppe.')))->toBe([]);
+});
+
+it('tells an HSE user they can see PPE on a profile, not give it', function () {
+    $actions = fn (array $permissions) => collect($this->actingAs(userWith($permissions, $this->project))
+        ->getJson('/api/v1/me/help')->assertOk()->json('data.pages'))
+        ->flatMap(fn (array $page) => array_column($page['actions'], 'text'));
+
+    expect($actions(['employees.view', 'hse.edit']))
+        ->toContain('See the PPE given to the worker.')->not->toContain('Give PPE to the worker.')
+        ->and($actions(['employees.view', 'ppe.issue']))->toContain('Give PPE to the worker.');
 });

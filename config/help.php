@@ -46,10 +46,47 @@ return [
                     'text' => 'See your workforce at a glance.',
                     'steps' => [
                         'Click Dashboard in the left menu.',
-                        'The tiles at the top show how many employees are active and how many ID documents are expired or expiring.',
+                        'The line under the title shows how many employees are active.',
                         'The Workforce mix card shows how many of them are Labour and how many are Staff.',
                     ],
                     'permission' => 'employees.view',
+                ],
+                [
+                    'text' => 'See who is waiting for a screening.',
+                    'steps' => [
+                        'Find the Medical worklist card on the Dashboard.',
+                        'Pre-employment lists the newest joiners who still need a screening. Post-induction lists workers who were inducted and still need one.',
+                        'Click Review next to a worker to open the health part of their profile.',
+                        'Click "View all" next to a list to open it on the Medical worklist page.',
+                    ],
+                    'result' => 'A worker leaves the card once their screening is recorded.',
+                    'permission' => 'medical.view',
+                ],
+                [
+                    'text' => 'See whose PPE has expired or expires soon.',
+                    'steps' => [
+                        'Find the Expiring PPE card on the Dashboard.',
+                        'Expired lists PPE that is already out of date. Due soon lists PPE that will expire next.',
+                        'Click "View all" next to a list to open it on the Expiring PPE page.',
+                    ],
+                    'permission' => 'ppe.view',
+                ],
+                [
+                    'text' => 'Give new PPE to a worker on the Expiring PPE card.',
+                    'steps' => [
+                        'On the Expiring PPE card, click Give PPE next to the worker.',
+                        'The Issue PPE page opens with the worker already chosen. Give the PPE there as usual.',
+                    ],
+                    'result' => 'Once given, that item leaves the card.',
+                    'permission' => 'ppe.issue',
+                ],
+                [
+                    'text' => 'See how many ID documents have expired or expire soon.',
+                    'steps' => [
+                        'Look at the IDs expiring tile at the top of the Dashboard.',
+                        'The big number is how many workers have an ID that expires soon. The line under it says how many have expired.',
+                    ],
+                    'permission' => ['sensitive.view', 'hr.edit'],
                 ],
                 [
                     'text' => 'Deal with the most urgent workers first (Needs action).',
@@ -59,13 +96,14 @@ return [
                         'Click Review next to a worker to open their profile and fix what is missing.',
                         'Click "View all" under a group to see the full list.',
                     ],
-                    'permission' => 'employees.view',
+                    'permission' => ['hse.view', 'sensitive.view', 'hr.edit'],
                 ],
                 [
                     'text' => 'See the figures for one project only.',
                     'steps' => [
                         'Click the "All my projects" box in the top bar.',
-                        'Choose the project you want.',
+                        'Head Office, Finance and other offices are under Departments. Building sites are under Projects.',
+                        'Choose the one you want. In a long list, type part of its name in the Search box first.',
                         'To see everything again, choose "All my projects".',
                     ],
                     'result' => 'Every number and list on the page now counts that project only.',
@@ -210,12 +248,22 @@ return [
                     'permission' => 'hr.edit',
                 ],
                 [
-                    'text' => 'Edit or delete an employee.',
+                    'text' => 'Edit an employee.',
                     'steps' => [
                         'Find the employee in the list.',
-                        'Click the pencil icon in the Actions column to edit, or the bin icon to delete.',
-                        'To delete, confirm in the box that appears.',
+                        'Click the pencil icon in the Actions column.',
+                        'Change what you need and save.',
                     ],
+                    'permission' => 'hr.edit',
+                ],
+                [
+                    'text' => 'Delete an employee.',
+                    'steps' => [
+                        'Click the employee\'s name in the list to open their profile.',
+                        'Click the three dots at the top right, then Delete employee.',
+                        'Type the employee number shown in the box, then click Delete employee.',
+                    ],
+                    'result' => 'The employee is gone from the list.',
                     'permission' => 'hr.edit',
                 ],
                 [
@@ -333,8 +381,10 @@ return [
                     'text' => 'Delete the employee.',
                     'steps' => [
                         'Click the three dots at the top right, then Delete employee.',
-                        'Confirm in the box that appears.',
+                        'Type the employee number shown in the box. The Delete employee button works only when the number is right.',
+                        'Click Delete employee.',
                     ],
+                    'result' => 'The employee list opens, without this employee.',
                     'permission' => 'hr.edit',
                 ],
                 [
@@ -359,7 +409,7 @@ return [
                     'steps' => [
                         'Open the Induction & training section.',
                         'Click the button of the part you want: Record induction, Add certificate or Record violation.',
-                        'Fill in the box that opens and click Save.',
+                        'Fill in the box that opens and click Save. The date cannot be after today.',
                         'To change a record, click the pencil icon on its row.',
                     ],
                     'permission' => 'hse.edit',
@@ -384,7 +434,7 @@ return [
                         'To change a record, click the pencil icon on its row.',
                     ],
                     'result' => 'The PPE appears in the list with its reason, and what the worker pays if anything.',
-                    'permission' => ['ppe.issue', 'hse.edit'],
+                    'permission' => 'ppe.issue',
                 ],
                 [
                     'text' => 'Issue, replace or print the helmet QR tag.',
@@ -631,7 +681,7 @@ return [
                     'steps' => [
                         'Tick the box next to each worker who attended. The box in the heading ticks the whole page.',
                         'Click Record attendance at the top right.',
-                        'Choose the project, the induction type and the date. Add who conducted it if you like.',
+                        'Choose the project, the induction type and the date (today or earlier). The next refresher date shows under the date. Add who conducted it if you like.',
                         'Click "Record for" (it shows how many workers).',
                     ],
                     'result' => 'Each worker gets the induction and their next refresher date is worked out for you.',
@@ -684,7 +734,7 @@ return [
                     'text' => 'Report a new incident.',
                     'steps' => [
                         'Click Report incident at the top right.',
-                        'Choose the project, the incident type and the date and time, and describe what happened.',
+                        'Choose the project, the incident type and the date and time (not in the future), and describe what happened.',
                         'Under Workers involved, type at least 2 letters of a name and pick the worker. Set their injury and lost days.',
                         'Leave Report no empty to number it automatically, and click Save incident.',
                     ],
@@ -834,10 +884,21 @@ return [
                     'text' => 'Add a user.',
                     'steps' => [
                         'Click Add user at the top right.',
-                        'Type their full name and work email, and click Create user.',
+                        'Type their Employee ID. The app finds the employee, shows who it is, and fills in Full name and Designation for you. You can still change both.',
+                        'If they are not in the employee list, leave Employee ID empty and type the Full name and Designation yourself.',
+                        'Type their Work email. They sign in with it. Then click Create user.',
                         'Copy the one-time password that appears and send it to them privately.',
                     ],
                     'result' => 'They must choose a new password the first time they sign in.',
+                    'permission' => 'users.manage',
+                ],
+                [
+                    'text' => 'Correct a user\'s name, email or designation.',
+                    'steps' => [
+                        'Click the user in the list.',
+                        'Under Profile, change the Full name, Work email or Designation.',
+                        'Click Save.',
+                    ],
                     'permission' => 'users.manage',
                 ],
                 [
@@ -845,7 +906,7 @@ return [
                     'steps' => [
                         'Click the user in the list.',
                         'Click Grant role, choose the role, and choose All projects or One project.',
-                        'Set start and end dates if it is only for a while, and click Grant role.',
+                        'Set the Starts and Ends dates if it is only for a while. The end date must be today or later, and not before the start date. Click Grant role.',
                         'To change the dates or remove a role, use the icons on its row.',
                     ],
                     'permission' => 'users.manage',
@@ -876,6 +937,17 @@ return [
                         'Tick the permissions the role should have. Use the search box to find one.',
                         'Click Create role (or Save changes).',
                     ],
+                    'permission' => 'roles.manage',
+                ],
+                [
+                    'text' => 'Bring back a deleted role.',
+                    'steps' => [
+                        'On the Roles list, click New role.',
+                        'Type the exact name of the deleted role and click Create role.',
+                        'A blue box says that a role with this name was deleted. Click Restore deleted role.',
+                        'Then give the role to users again, on the Users page.',
+                    ],
+                    'result' => 'The role is back on the Roles list with the permissions it had. Nobody has it until you grant it again.',
                     'permission' => 'roles.manage',
                 ],
                 [
@@ -1309,6 +1381,38 @@ return [
             ],
         ],
 
+        'admin.projects' => [
+            'title' => 'Projects',
+            'route' => '/admin/projects',
+            'intro' => 'Every site and department employees can belong to. Most come from the ERP or the employee Excel file; here you can add one yourself. Open it with Admin, then Projects, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'Add a project or a department.',
+                    'steps' => [
+                        'Click Add project at the top right.',
+                        'Type the Code. If the ERP has this project, use exactly the same code, for example P165, so the ERP sync does not add it a second time.',
+                        'Type the Name.',
+                        'Under Type, choose Project for a site, or Department for an office or a store.',
+                        'Client, City, Starts and Ends can stay empty. The end date cannot be before the start date.',
+                        'Click Add project.',
+                    ],
+                    'result' => 'It appears in the list, in the project box in the top bar, and wherever you choose a project.',
+                    'permission' => 'settings.manage',
+                ],
+                [
+                    'text' => 'Change a project, or mark it on hold or closed.',
+                    'steps' => [
+                        'Find it with Search code or name, or with the Type and Status boxes.',
+                        'Click the pencil on its row.',
+                        'Change what you need. Under Status, choose Active, On hold or Closed.',
+                        'Click Save.',
+                    ],
+                    'result' => 'Employees and records stay on the project. A closed project can still be chosen in the app; the status only shows on this page.',
+                    'permission' => 'settings.manage',
+                ],
+            ],
+        ],
+
         'admin.settings' => [
             'title' => 'Settings',
             'route' => '/admin/settings',
@@ -1494,6 +1598,7 @@ return [
                     'steps' => [
                         'Click your name at the top right, then Change password.',
                         'Type your current password, then the new one twice.',
+                        'To check what you typed, click the eye icon at the end of a box. Click it again to hide it.',
                         'Use at least 12 characters with upper and lower case, a number and a symbol. Click Save new password.',
                     ],
                 ],
@@ -1501,6 +1606,7 @@ return [
                     'text' => 'Work on one project only.',
                     'steps' => [
                         'Click the "All my projects" box in the top bar and choose a project.',
+                        'Offices are listed under Departments and building sites under Projects.',
                         'Pages then show that project only. Choose "All my projects" to go back.',
                     ],
                 ],

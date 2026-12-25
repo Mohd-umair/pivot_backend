@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\Incident;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,8 @@ final class IncidentRequest extends FormRequest
         return [
             'project' => $update ? ['prohibited'] : ['required', 'string', Rule::exists('projects', 'public_id')->whereNull('deleted_at')],
             'incident_type' => [$required, 'string', Rule::exists('incident_types', 'public_id')->whereNull('deleted_at')->where('is_active', true)],
-            'occurred_at' => [$required, 'date_format:Y-m-d\TH:i', 'after:2000-01-01', 'before_or_equal:tomorrow'],
+            // Local time, like the value itself; a few minutes of slack for the user's clock.
+            'occurred_at' => [$required, 'date_format:Y-m-d\TH:i', 'after:2000-01-01T00:00', 'before_or_equal:'.BusinessDate::now()->addMinutes(5)->format('Y-m-d\TH:i')],
             'report_no' => [
                 'sometimes', 'nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9\-\/_. ]+$/',
                 // Deleted incidents keep their number (soft delete): numbers are never reused.
@@ -68,6 +70,7 @@ final class IncidentRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'occurred_at.before_or_equal' => 'The date and time cannot be in the future.',
             'employees.required' => 'Add at least one worker involved.',
             'employees.min' => 'Add at least one worker involved.',
             'employees.*.employee.distinct' => 'A worker is listed twice.',

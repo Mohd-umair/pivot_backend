@@ -106,3 +106,78 @@ it('uses ULIDs, never numeric ids, in URLs', function () {
     $this->getJson("/api/v1/admin/roles/{$role->id}")->assertNotFound();
     $this->getJson("/api/v1/admin/roles/{$role->public_id}")->assertOk();
 });
+
+it('offers the deleted role when its name is used again, on create, clone and rename', function () {
+    $deleted = makeRole(['employees.view', 'qr.scan'], 'Gate Guard');
+    $other = makeRole(['employees.view'], 'Other');
+    Sanctum::actingAs($this->admin);
+    $this->deleteJson("/api/v1/admin/roles/{$deleted->public_id}")->assertNoContent();
+
+    $responses = [
+        $this->postJson('/api/v1/admin/roles', ['name' => 'Gate Guard', 'permissions' => []]),
+        $this->postJson("/api/v1/admin/roles/{$other->public_id}/clone", ['name' => 'Gate Guard']),
+        $this->patchJson("/api/v1/admin/roles/{$other->public_id}", ['name' => 'Gate Guard']),
+    ];
+
+    foreach ($responses as $response) {
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['name' => 'was deleted'])
+            ->assertJsonPath('deleted_role.id', $deleted->public_id)
+            ->assertJsonPath('deleted_role.name', 'Gate Guard')
+            ->assertJsonPath('deleted_role.permissions_count', 2);
+        expect($response->json('deleted_role.deleted_at'))->not->toBeNull();
+    }
+});
+
+it('offers nothing to restore when a live role has the name', function () {
+    makeRole(['employees.view'], 'Viewer');
+    Sanctum::actingAs($this->admin);
+
+    $this->postJson('/api/v1/admin/roles', ['name' => 'Viewer', 'permissions' => []])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['name' => 'already exists'])
+        ->assertJsonMissingPath('deleted_role');
+});
+
+it('restores a deleted role with its permissions and nobody assigned', function () {
+    $role = makeRole(['employees.view', 'qr.scan'], 'Gate Guard');
+    $holder = activeUser();
+    $assignment = assignRole($holder, $role);
+    Sanctum::actingAs($this->admin);
+    $assignment->delete();
+    $this->deleteJson("/api/v1/admin/roles/{$role->public_id}")->assertNoContent();
+
+    $this->postJson("/api/v1/admin/roles/{$role->public_id}/restore")
+        ->assertOk()
+        ->assertJsonPath('data.id', $role->public_id)
+        ->assertJsonPath('data.permissions', ['employees.view', 'qr.scan'])
+        ->assertJsonPath('data.assignments_count', 0);
+
+    $role->refresh();
+    expect($role->trashed())->toBeFalse()
+        ->and($role->getAttribute('deleted_by'))->toBeNull()
+        ->and($holder->fresh()->can('employees.view'))->toBeFalse()
+        ->and(Activity::query()->where('event', 'restored')->where('description', 'Role restored')->exists())->toBeTrue();
+});
+
+it('blocks escalation: a role admin cannot restore a role holding permissions they do not hold', function () {
+    $role = makeRole(['medical.view'], 'Nurse');
+    $role->delete();
+    Sanctum::actingAs($this->admin);
+
+    $this->postJson("/api/v1/admin/roles/{$role->public_id}/restore")
+        ->assertStatus(422)->assertJsonPath('message', fn (string $m) => str_contains($m, 'medical.view'));
+    expect($role->fresh()->trashed())->toBeTrue();
+});
+
+it('restores only deleted roles, and only for role admins', function () {
+    $live = makeRole(['employees.view'], 'Live');
+    $deleted = makeRole(['employees.view'], 'Gone');
+    $deleted->delete();
+
+    Sanctum::actingAs($this->admin);
+    $this->postJson("/api/v1/admin/roles/{$live->public_id}/restore")->assertNotFound();
+
+    Sanctum::actingAs(userWith(['employees.view']));
+    $this->postJson("/api/v1/admin/roles/{$deleted->public_id}/restore")->assertForbidden();
+});

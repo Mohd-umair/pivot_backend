@@ -9,20 +9,23 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\DashboardSummaryRequest;
 use App\Http\Resources\DashboardSummaryResource;
 use App\Models\User;
-use App\Services\Compliance\ComplianceService;
+use App\Services\Dashboard\DashboardAlerts;
 use Illuminate\Http\JsonResponse;
 
 final class DashboardController extends Controller
 {
     public function __construct(
         private readonly DashboardSummaryProvider $summary,
-        private readonly ComplianceService $compliance,
+        private readonly DashboardAlerts $alerts,
     ) {}
 
-    /** "Needs action" lists: overdue / due-soon refreshers, expiring certificates and IDs. */
+    /** What needs doing, by what the user may see: refreshers, certificates, IDs, screenings and PPE. */
     public function alerts(DashboardSummaryRequest $request): JsonResponse
     {
-        return response()->json(['data' => $this->compliance->alerts($request->project()?->id)]);
+        /** @var User $user */
+        $user = $request->user();
+
+        return response()->json(['data' => $this->alerts->for($user, $request->project()?->id)]);
     }
 
     public function summary(DashboardSummaryRequest $request): DashboardSummaryResource
