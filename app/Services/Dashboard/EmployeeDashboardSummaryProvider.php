@@ -18,7 +18,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Employee and compliance KPIs. Employee and compliance queries are already
  * limited to the user's projects by ProjectScope; the project list is
- * limited here the same way.
+ * limited here the same way. Induction, certificate and ID figures count only
+ * the projects where the user may see them (DashboardAccess), else null.
  */
 final readonly class EmployeeDashboardSummaryProvider implements DashboardSummaryProvider
 {
@@ -27,6 +28,7 @@ final readonly class EmployeeDashboardSummaryProvider implements DashboardSummar
     public function __construct(
         private PermissionResolver $resolver,
         private ComplianceService $compliance,
+        private DashboardAccess $access,
     ) {}
 
     public function summarise(User $user, ?int $projectId = null): DashboardSummary
@@ -45,6 +47,11 @@ final readonly class EmployeeDashboardSummaryProvider implements DashboardSummar
 
         $counts = $this->compliance->countsByProject($projectId);
 
+        $hseProjects = $this->access->hse($user, $projectId);
+        $idProjects = $this->access->identityDocuments($user, $projectId);
+        // Key 0 (no project) is never in a list, only covered by null = all projects.
+        $covers = static fn (?array $ids, int $id): bool => $ids === null || in_array($id, $ids, true);
+
         $visibleProjects = Project::query()
             ->accessible($this->resolver->for($user)->projectIdsWith('employees.view'))
             ->when($projectId !== null, fn (Builder $q) => $q->whereKey($projectId))
@@ -57,24 +64,30 @@ final readonly class EmployeeDashboardSummaryProvider implements DashboardSummar
                 'code' => $p->code,
                 'name' => $p->name,
                 'employees' => $counts[$p->id]['total'] ?? 0,
-                'induction' => $counts[$p->id]['induction'] ?? self::NO_INDUCTION_COUNTS,
+                'induction' => $covers($hseProjects, $p->id) ? ($counts[$p->id]['induction'] ?? self::NO_INDUCTION_COUNTS) : null,
             ])
             ->all());
 
-        // Totals over every row of the view the user may see (employees without a project included).
+        // Totals over every row the user may see (employees without a project included).
         $induction = self::NO_INDUCTION_COUNTS;
         $total = 0;
         $certSoon = $certOver = $idSoon = $idOver = 0;
-        foreach ($counts as $row) {
-            $total += $row['total'];
-            foreach ($induction as $status => $n) {
-                $induction[$status] = $n + $row['induction'][$status];
+        foreach ($counts as $id => $row) {
+            if ($covers($hseProjects, $id)) {
+                $total += $row['total'];
+                foreach ($induction as $status => $n) {
+                    $induction[$status] = $n + $row['induction'][$status];
+                }
+                $certSoon += $row['certificates_due_soon'];
+                $certOver += $row['certificates_overdue'];
             }
-            $certSoon += $row['certificates_due_soon'];
-            $certOver += $row['certificates_overdue'];
-            $idSoon += $row['ids_due_soon'];
-            $idOver += $row['ids_overdue'];
+            if ($covers($idProjects, $id)) {
+                $idSoon += $row['ids_due_soon'];
+                $idOver += $row['ids_overdue'];
+            }
         }
+        $showHse = $hseProjects !== [];
+        $showIds = $idProjects !== [];
 
         $labour = $byContract[ContractType::Labour->value] ?? 0;
         $staff = $byContract[ContractType::Staff->value] ?? 0;
@@ -85,13 +98,13 @@ final readonly class EmployeeDashboardSummaryProvider implements DashboardSummar
             staff: $staff,
             projects: $visibleProjects->count(),
             byProject: $byProject,
-            induction: $induction,
+            induction: $showHse ? $induction : null,
             // "In date" = the refresher is not overdue yet (valid or due soon).
-            inductionValidPercent: $total === 0 ? null : round(($induction['valid'] + $induction['due_soon']) * 100 / $total, 1),
-            certificatesExpiring: $certSoon,
-            certificatesExpired: $certOver,
-            idsExpiring: $idSoon,
-            idsExpired: $idOver,
+            inductionValidPercent: ! $showHse || $total === 0 ? null : round(($induction['valid'] + $induction['due_soon']) * 100 / $total, 1),
+            certificatesExpiring: $showHse ? $certSoon : null,
+            certificatesExpired: $showHse ? $certOver : null,
+            idsExpiring: $showIds ? $idSoon : null,
+            idsExpired: $showIds ? $idOver : null,
         );
     }
 }

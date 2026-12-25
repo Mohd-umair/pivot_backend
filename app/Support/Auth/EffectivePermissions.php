@@ -101,6 +101,27 @@ final readonly class EffectivePermissions
         return array_values(array_unique($ids));
     }
 
+    /**
+     * Same as projectIdsWithAny(), narrowed to one project when $projectId is
+     * given: [$projectId] when a permission applies there, [] when none does.
+     *
+     * @return list<int>|null null = ALL projects
+     */
+    public function projectIdsWithin(?int $projectId, string ...$permissions): ?array
+    {
+        if ($projectId === null) {
+            return $this->projectIdsWithAny(...$permissions);
+        }
+
+        foreach ($permissions as $permission) {
+            if ($this->has($permission, $projectId)) {
+                return [$projectId];
+            }
+        }
+
+        return [];
+    }
+
     /** @return list<string> every permission the user holds anywhere */
     public function all(): array
     {
