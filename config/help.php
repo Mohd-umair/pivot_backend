@@ -211,12 +211,22 @@ return [
                     'permission' => 'hr.edit',
                 ],
                 [
-                    'text' => 'Edit or delete an employee.',
+                    'text' => 'Edit an employee.',
                     'steps' => [
                         'Find the employee in the list.',
-                        'Click the pencil icon in the Actions column to edit, or the bin icon to delete.',
-                        'To delete, confirm in the box that appears.',
+                        'Click the pencil icon in the Actions column.',
+                        'Change what you need and save.',
                     ],
+                    'permission' => 'hr.edit',
+                ],
+                [
+                    'text' => 'Delete an employee.',
+                    'steps' => [
+                        'Click the employee\'s name in the list to open their profile.',
+                        'Click the three dots at the top right, then Delete employee.',
+                        'Type the employee number shown in the box, then click Delete employee.',
+                    ],
+                    'result' => 'The employee is gone from the list.',
                     'permission' => 'hr.edit',
                 ],
                 [
@@ -334,8 +344,10 @@ return [
                     'text' => 'Delete the employee.',
                     'steps' => [
                         'Click the three dots at the top right, then Delete employee.',
-                        'Confirm in the box that appears.',
+                        'Type the employee number shown in the box. The Delete employee button works only when the number is right.',
+                        'Click Delete employee.',
                     ],
+                    'result' => 'The employee list opens, without this employee.',
                     'permission' => 'hr.edit',
                 ],
                 [
