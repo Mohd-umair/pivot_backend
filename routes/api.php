@@ -369,6 +369,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::middleware('can:roles.manage')->group(function (): void {
                 Route::get('permissions', PermissionController::class)->name('permissions.index');
                 Route::post('roles/{role}/clone', [RoleController::class, 'clone'])->name('roles.clone');
+                Route::post('roles/{deletedRole}/restore', [RoleController::class, 'restore'])->whereUlid('deletedRole')->name('roles.restore');
                 Route::apiResource('roles', RoleController::class);
             });
 

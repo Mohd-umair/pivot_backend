@@ -10,6 +10,8 @@ use Illuminate\Validation\Rule;
 
 final class StoreRoleRequest extends FormRequest
 {
+    use ChecksRoleName;
+
     public function authorize(): bool
     {
         return $this->user()?->can('roles.manage') ?? false;
@@ -26,12 +28,5 @@ final class StoreRoleRequest extends FormRequest
             'permissions' => ['present', 'array'],
             'permissions.*' => ['string', 'distinct', Rule::in(app(PermissionCatalog::class)->keys())],
         ];
-    }
-
-    /** @return array<string, string> */
-    public function messages(): array
-    {
-        // Deleted roles are kept (soft delete) for the audit trail, so their names stay taken.
-        return ['name.unique' => 'A role with this name already exists, or existed and was deleted. Choose a different name.'];
     }
 }

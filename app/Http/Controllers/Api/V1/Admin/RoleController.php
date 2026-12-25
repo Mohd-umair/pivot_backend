@@ -13,6 +13,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Auth\RoleService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
@@ -77,5 +78,14 @@ final class RoleController extends Controller
         $this->roles->delete($role);
 
         return response()->noContent();
+    }
+
+    public function restore(Request $request, string $deletedRole): RoleResource
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $role = Role::onlyTrashed()->where('public_id', $deletedRole)->firstOrFail();
+
+        return new RoleResource($this->roles->restore($user, $role)->load('permissions:id,name')->loadCount('assignments'));
     }
 }

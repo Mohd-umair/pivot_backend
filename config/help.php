@@ -880,6 +880,17 @@ return [
                     'permission' => 'roles.manage',
                 ],
                 [
+                    'text' => 'Bring back a deleted role.',
+                    'steps' => [
+                        'On the Roles list, click New role.',
+                        'Type the exact name of the deleted role and click Create role.',
+                        'A blue box says that a role with this name was deleted. Click Restore deleted role.',
+                        'Then give the role to users again, on the Users page.',
+                    ],
+                    'result' => 'The role is back on the Roles list with the permissions it had. Nobody has it until you grant it again.',
+                    'permission' => 'roles.manage',
+                ],
+                [
                     'text' => 'Check, pause or delete a role.',
                     'steps' => [
                         'Open the role and click "View as role" to see the menu and actions a user with it would get.',
