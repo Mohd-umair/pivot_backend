@@ -1506,6 +1506,7 @@ return [
                     'steps' => [
                         'Click your name at the top right, then Change password.',
                         'Type your current password, then the new one twice.',
+                        'To check what you typed, click the eye icon at the end of a box. Click it again to hide it.',
                         'Use at least 12 characters with upper and lower case, a number and a symbol. Click Save new password.',
                     ],
                 ],
