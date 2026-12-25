@@ -25,6 +25,9 @@ final class AdminUserResource extends JsonResource
             'id' => $user->public_id,
             'name' => $user->name,
             'email' => $user->email,
+            'designation' => $user->designation,
+            // Null too when the admin may not see that employee (ProjectScope).
+            'employee_no' => $this->whenLoaded('employee', fn (): ?string => $user->employee?->employee_no),
             'is_active' => $user->is_active,
             'is_locked' => $user->isLocked(),
             'must_change_password' => $user->must_change_password,
