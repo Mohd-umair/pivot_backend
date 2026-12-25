@@ -10,6 +10,7 @@ declare(strict_types=1);
 | building sites, but also Head Office, the CEO's office, Finance, stores and
 | workshops. The picker lists them in two groups, Departments and Projects
 | (App\Support\ProjectGroup). Everything not matched here is a project.
+| A type chosen on Admin > Projects wins over all of this.
 |
 | After a change on the server run: php artisan config:cache
 |

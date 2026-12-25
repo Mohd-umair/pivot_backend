@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\ProjectStatus;
+use App\Models\Concerns\AuditsChanges;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\TracksAuthor;
 use Database\Factories\ProjectFactory;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * A construction project (the 39 values in "Location Name"); Head Office is also a row.
@@ -26,17 +28,23 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $name
  * @property ProjectStatus $status
  * @property bool $is_head_office
+ * @property string|null $kind 'department' or 'project' chosen by an admin; null = App\Support\ProjectGroup decides
+ * @property string|null $client
+ * @property string|null $location_city
+ * @property Carbon|null $start_date
+ * @property Carbon|null $end_date
  */
-#[Fillable(['company_id', 'code', 'name', 'client', 'location_city', 'status', 'is_head_office', 'start_date', 'end_date'])]
+#[Fillable(['company_id', 'code', 'name', 'client', 'location_city', 'status', 'is_head_office', 'kind', 'start_date', 'end_date'])]
 class Project extends Model
 {
     /** @use HasFactory<ProjectFactory> */
-    use HasFactory, HasPublicId, SoftDeletes, TracksAuthor;
+    use AuditsChanges, HasFactory, HasPublicId, SoftDeletes, TracksAuthor;
 
     /** @var array<string, mixed> */
     protected $attributes = [
         'status' => 'active',
         'is_head_office' => false,
+        'kind' => null,
     ];
 
     protected function casts(): array
@@ -47,6 +55,11 @@ class Project extends Model
             'start_date' => 'date',
             'end_date' => 'date',
         ];
+    }
+
+    protected function auditLogName(): string
+    {
+        return 'lookups';
     }
 
     /** @return BelongsTo<Company, $this> */

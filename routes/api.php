@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\Admin\AlertRuleController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\MenuItemController;
 use App\Http\Controllers\Api\V1\Admin\PermissionController;
+use App\Http\Controllers\Api\V1\Admin\ProjectController as AdminProjectController;
 use App\Http\Controllers\Api\V1\Admin\RoleController;
 use App\Http\Controllers\Api\V1\Admin\SettingController;
 use App\Http\Controllers\Api\V1\Admin\UserAssignmentController;
@@ -395,6 +396,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::apiResource('alert-rules', AlertRuleController::class)->except('show');
             });
             
+
+            // Projects and departments (Admin > Projects). No delete: a finished project is closed.
+            Route::middleware('can:settings.manage')->group(function (): void {
+                Route::apiResource('projects', AdminProjectController::class)->only(['index', 'store', 'update']);
+            });
 
             // Menu Manager (Admin > Settings > Menu): edits menu_items rows.
             Route::middleware('can:menu.manage')->group(function (): void {
