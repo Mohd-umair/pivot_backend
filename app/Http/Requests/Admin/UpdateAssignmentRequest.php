@@ -19,4 +19,10 @@ final class UpdateAssignmentRequest extends FormRequest
     {
         return AssignmentDates::rules($this);
     }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return AssignmentDates::messages();
+    }
 }

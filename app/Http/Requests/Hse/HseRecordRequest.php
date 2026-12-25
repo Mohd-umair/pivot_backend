@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Hse;
 
 use App\Models\Employee;
+use App\Support\BusinessDate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -42,13 +43,13 @@ abstract class HseRecordRequest extends FormRequest
     }
 
     /**
-     * Dates are calendar days; a record cannot be dated after today (with a day of slack for time zones).
+     * Dates are calendar days; a record cannot be dated after today (in Dubai).
      *
      * @return list<string>
      */
     protected static function pastDate(): array
     {
-        return ['date_format:Y-m-d', 'after:2000-01-01', 'before_or_equal:tomorrow'];
+        return ['date_format:Y-m-d', 'after:2000-01-01', 'before_or_equal:'.BusinessDate::today()];
     }
 
     /**

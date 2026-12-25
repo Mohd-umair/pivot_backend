@@ -24,4 +24,10 @@ final class StoreAssignmentRequest extends FormRequest
             ...AssignmentDates::rules($this),
         ];
     }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return AssignmentDates::messages();
+    }
 }
