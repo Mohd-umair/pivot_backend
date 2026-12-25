@@ -884,10 +884,21 @@ return [
                     'text' => 'Add a user.',
                     'steps' => [
                         'Click Add user at the top right.',
-                        'Type their full name and work email, and click Create user.',
+                        'Type their Employee ID. The app finds the employee, shows who it is, and fills in Full name and Designation for you. You can still change both.',
+                        'If they are not in the employee list, leave Employee ID empty and type the Full name and Designation yourself.',
+                        'Type their Work email. They sign in with it. Then click Create user.',
                         'Copy the one-time password that appears and send it to them privately.',
                     ],
                     'result' => 'They must choose a new password the first time they sign in.',
+                    'permission' => 'users.manage',
+                ],
+                [
+                    'text' => 'Correct a user\'s name, email or designation.',
+                    'steps' => [
+                        'Click the user in the list.',
+                        'Under Profile, change the Full name, Work email or Designation.',
+                        'Click Save.',
+                    ],
                     'permission' => 'users.manage',
                 ],
                 [

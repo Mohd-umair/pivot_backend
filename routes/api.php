@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\Admin\AccessOptionsController;
 use App\Http\Controllers\Api\V1\Admin\AlertRuleController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController;
+use App\Http\Controllers\Api\V1\Admin\EmployeeLookupController;
 use App\Http\Controllers\Api\V1\Admin\MenuItemController;
 use App\Http\Controllers\Api\V1\Admin\PermissionController;
 use App\Http\Controllers\Api\V1\Admin\ProjectController as AdminProjectController;
@@ -15,7 +16,6 @@ use App\Http\Controllers\Api\V1\Admin\UserController;
 use App\Http\Controllers\Api\V1\Attendance\AttendanceDeviceController;
 use App\Http\Controllers\Api\V1\Attendance\OtherSiteController;
 use App\Http\Controllers\Api\V1\Attendance\SiteTransferRequestController;
-use App\Http\Controllers\Api\V1\Erp\ErpSyncController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\Employees\EmployeeAssignmentController;
@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\Employees\EmployeeController;
 use App\Http\Controllers\Api\V1\Employees\EmployeeDocumentController;
 use App\Http\Controllers\Api\V1\Employees\EmployeeHistoryController;
 use App\Http\Controllers\Api\V1\Employees\EmployeeOptionsController;
+use App\Http\Controllers\Api\V1\Erp\ErpSyncController;
 use App\Http\Controllers\Api\V1\ExportController;
 use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\HealthController;
@@ -39,6 +40,7 @@ use App\Http\Controllers\Api\V1\Hse\IncidentController;
 use App\Http\Controllers\Api\V1\Hse\InductionFiltersController;
 use App\Http\Controllers\Api\V1\Hse\InductionRegisterController;
 use App\Http\Controllers\Api\V1\Imports\ImportController;
+use App\Http\Controllers\Api\V1\Me\NotificationController;
 use App\Http\Controllers\Api\V1\Medical\EmployeeDiseaseController;
 use App\Http\Controllers\Api\V1\Medical\EmployeeScreeningController;
 use App\Http\Controllers\Api\V1\Medical\HealthRegisterController;
@@ -46,27 +48,23 @@ use App\Http\Controllers\Api\V1\Medical\MedicalOptionsController;
 use App\Http\Controllers\Api\V1\Medical\MedicalSummaryController;
 use App\Http\Controllers\Api\V1\Medical\MedicalWorklistController;
 use App\Http\Controllers\Api\V1\Medical\MedicalWorklistFiltersController;
-
+use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\Ppe\EmployeePpeStatusController;
 use App\Http\Controllers\Api\V1\Ppe\PpeAllotmentController;
 use App\Http\Controllers\Api\V1\Ppe\PpeBulkIssueController;
+use App\Http\Controllers\Api\V1\Ppe\PpeExpiringController;
 use App\Http\Controllers\Api\V1\Ppe\PpeImportController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemController;
-use App\Http\Controllers\Api\V1\Ppe\PpeKitController;
 use App\Http\Controllers\Api\V1\Ppe\PpeItemVariantController;
+use App\Http\Controllers\Api\V1\Ppe\PpeKitController;
 use App\Http\Controllers\Api\V1\Ppe\PpeMonthlyController;
-use App\Http\Controllers\Api\V1\Ppe\PpeRegisterImportController;
-use App\Http\Controllers\Api\V1\Ppe\PpeExpiringController;
 use App\Http\Controllers\Api\V1\Ppe\PpeReasonController;
 use App\Http\Controllers\Api\V1\Ppe\PpeRegisterController;
+use App\Http\Controllers\Api\V1\Ppe\PpeRegisterImportController;
 use App\Http\Controllers\Api\V1\Ppe\PpeWorkerController;
 use App\Http\Controllers\Api\V1\Ppe\SubcontractorPpeIssueController;
-
-use App\Http\Controllers\Api\V1\Me\NotificationController;
-use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\ScanController;
-
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -352,7 +350,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::delete('items/{ppeItem}/variants/{variant}', [PpeItemVariantController::class, 'destroy'])->name('items.variants.destroy');
             });
         });
-        
+
         // Workers punching at another site than their current project (view only).
         Route::middleware('can:attendance.view')->group(function (): void {
             Route::get('attendance/other-site', [OtherSiteController::class, 'index'])->name('attendance.other-site.index');
@@ -376,6 +374,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
             Route::middleware('can:users.manage')->group(function (): void {
                 Route::get('access-options', AccessOptionsController::class)->name('access-options');
+                Route::get('employee-lookup', EmployeeLookupController::class)->name('employee-lookup');
                 Route::apiResource('users', UserController::class)->except('destroy');
                 Route::post('users/{user}/status', [UserController::class, 'status'])->name('users.status');
                 Route::post('users/{user}/password-reset', [UserController::class, 'resetPassword'])->name('users.password-reset');
@@ -395,7 +394,6 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('alert-rules/preview', [AlertRuleController::class, 'preview'])->name('alert-rules.preview');
                 Route::apiResource('alert-rules', AlertRuleController::class)->except('show');
             });
-            
 
             // Projects and departments (Admin > Projects). No delete: a finished project is closed.
             Route::middleware('can:settings.manage')->group(function (): void {

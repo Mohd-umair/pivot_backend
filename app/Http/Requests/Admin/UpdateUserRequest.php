@@ -23,6 +23,9 @@ final class UpdateUserRequest extends FormRequest
         if (is_string($this->input('name'))) {
             $this->merge(['name' => trim($this->input('name'))]);
         }
+        if (is_string($this->input('designation'))) {
+            $this->merge(['designation' => trim($this->input('designation')) ?: null]);
+        }
     }
 
     /** @return array<string, mixed> */
@@ -34,6 +37,7 @@ final class UpdateUserRequest extends FormRequest
         return [
             'name' => ['sometimes', 'string', 'min:2', 'max:120'],
             'email' => ['sometimes', 'string', 'email:rfc', 'max:190', Rule::unique('users', 'email')->ignore($user->id)],
+            'designation' => ['sometimes', 'nullable', 'string', 'max:255'],
         ];
     }
 }

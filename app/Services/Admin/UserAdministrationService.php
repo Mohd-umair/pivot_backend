@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Admin;
 
 use App\Exceptions\DomainRuleViolation;
+use App\Models\Employee;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
@@ -37,10 +38,10 @@ final readonly class UserAdministrationService
     ) {}
 
     /**
-     * @param  array{name: string, email: string}  $data
+     * @param  array{name: string, email: string, designation?: string|null}  $data
      * @return array{user: User, temporary_password: string}
      */
-    public function create(User $actor, array $data): array
+    public function create(User $actor, array $data, ?Employee $employee = null): array
     {
         $password = $this->passwords->generate();
 
@@ -49,6 +50,8 @@ final readonly class UserAdministrationService
             'company_id' => $actor->company_id,
             'name' => $data['name'],
             'email' => Str::lower($data['email']),
+            'designation' => $data['designation'] ?? null,
+            'employee_id' => $employee?->id,
             'password' => $password,
         ]);
         $user->forceFill(['must_change_password' => true])->save();
@@ -56,7 +59,27 @@ final readonly class UserAdministrationService
         return ['user' => $user, 'temporary_password' => $password];
     }
 
-    /** @param array{name?: string, email?: string} $data */
+    /** The employee with exactly this ID, among those the admin may see (ProjectScope). */
+    public function findEmployee(User $actor, string $employeeNo): ?Employee
+    {
+        return Employee::query()
+            ->where('company_id', $actor->company_id)
+            ->where('employee_no', trim($employeeNo))
+            ->first();
+    }
+
+    /** Why this employee cannot get a user account, or null when they can. */
+    public function employeeProblem(?Employee $employee): ?string
+    {
+        if ($employee === null) {
+            return 'No employee has this ID. Check the number, or leave it empty.';
+        }
+        $user = User::query()->where('employee_id', $employee->id)->first();
+
+        return $user === null ? null : "This employee already has a user account ({$user->email}).";
+    }
+
+    /** @param array{name?: string, email?: string, designation?: string|null} $data */
     public function update(User $user, array $data): User
     {
         if (isset($data['email'])) {
