@@ -8,13 +8,17 @@ use App\Models\Project;
 
 /**
  * The picker group of a work location: a department (Head Office, Finance...)
- * or a project (a site). The rules live in config/projects.php.
+ * or a project (a site). What an admin chose on Admin > Projects wins; without
+ * a choice the rules in config/projects.php decide.
  */
 final class ProjectGroup
 {
     public const string DEPARTMENT = 'department';
 
     public const string PROJECT = 'project';
+
+    /** @var list<string> */
+    public const array ALL = [self::DEPARTMENT, self::PROJECT];
 
     /** @return self::DEPARTMENT|self::PROJECT */
     public static function of(Project $project): string
@@ -24,6 +28,10 @@ final class ProjectGroup
 
     private static function isDepartment(Project $project): bool
     {
+        if (! $project->is_head_office && $project->kind !== null) {
+            return $project->kind === self::DEPARTMENT;
+        }
+
         $code = mb_strtoupper(trim($project->code));
 
         if (self::listed($code, 'projects.project_codes')) {

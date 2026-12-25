@@ -1370,6 +1370,38 @@ return [
             ],
         ],
 
+        'admin.projects' => [
+            'title' => 'Projects',
+            'route' => '/admin/projects',
+            'intro' => 'Every site and department employees can belong to. Most come from the ERP or the employee Excel file; here you can add one yourself. Open it with Admin, then Projects, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'Add a project or a department.',
+                    'steps' => [
+                        'Click Add project at the top right.',
+                        'Type the Code. If the ERP has this project, use exactly the same code, for example P165, so the ERP sync does not add it a second time.',
+                        'Type the Name.',
+                        'Under Type, choose Project for a site, or Department for an office or a store.',
+                        'Client, City, Starts and Ends can stay empty. The end date cannot be before the start date.',
+                        'Click Add project.',
+                    ],
+                    'result' => 'It appears in the list, in the project box in the top bar, and wherever you choose a project.',
+                    'permission' => 'settings.manage',
+                ],
+                [
+                    'text' => 'Change a project, or mark it on hold or closed.',
+                    'steps' => [
+                        'Find it with Search code or name, or with the Type and Status boxes.',
+                        'Click the pencil on its row.',
+                        'Change what you need. Under Status, choose Active, On hold or Closed.',
+                        'Click Save.',
+                    ],
+                    'result' => 'Employees and records stay on the project. A closed project can still be chosen in the app; the status only shows on this page.',
+                    'permission' => 'settings.manage',
+                ],
+            ],
+        ],
+
         'admin.settings' => [
             'title' => 'Settings',
             'route' => '/admin/settings',
