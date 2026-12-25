@@ -11,7 +11,7 @@ use App\Services\Ppe\PpeRegister;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Paging and filters of the workers to give PPE to. Needs ppe.issue or hse.edit on some project. */
+/** Paging and filters of the workers to give PPE to. Needs ppe.issue on some project. */
 final class PpeWorkerListRequest extends FormRequest
 {
     use HasWorkerFilter;

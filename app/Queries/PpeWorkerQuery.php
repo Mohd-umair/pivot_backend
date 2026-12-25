@@ -12,8 +12,8 @@ use App\Services\Ppe\PpeRegister;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Workers the user may give PPE to: on projects where they hold ppe.issue or
- * hse.edit, and visible to them (ProjectScope: employees.view). Workers who
+ * Workers the user may give PPE to: on projects where they hold ppe.issue,
+ * and visible to them (ProjectScope: employees.view). Workers who
  * left are not offered.
  */
 final readonly class PpeWorkerQuery

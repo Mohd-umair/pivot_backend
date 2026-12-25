@@ -907,7 +907,7 @@ return [
                         'Click Save for. The button shows how many employees get PPE. If some workers still have a valid item, you see their names. Choose Skip these items for them, or Give anyway, and click Save for again. Employees who get nothing are not counted.',
                     ],
                     'result' => 'A green message says "PPE saved for" and the worker\'s name or the number of workers, and the list PPE just issued opens. If it did not save, a red message starts with "Not saved" and says why. What you ticked stays, so you can fix it and click Save for again.',
-                    'permission' => ['ppe.issue', 'hse.edit'],
+                    'permission' => 'ppe.issue',
                 ],
                 [
                     'text' => 'See what you just gave to whom, and export it.',
@@ -918,7 +918,7 @@ return [
                         'Click Issue more PPE to start again with the Workers step.',
                     ],
                     'result' => 'Your browser downloads an Excel file whose name starts with "ppe-issued". The list closes when you leave the page. The PPE register always keeps every item given.',
-                    'permission' => ['ppe.issue', 'hse.edit'],
+                    'permission' => 'ppe.issue',
                 ],
                 [
                     'text' => 'Check what PPE workers have.',
@@ -927,7 +927,7 @@ return [
                         'Click Next and read the What they have column: Valid until, Due soon, Expired or Never given, with the date and colour / size last given.',
                         'If you ticked several workers, the column shows how many of them have the item valid, due soon or expired, and how many were never given it.',
                     ],
-                    'permission' => ['ppe.issue', 'hse.edit'],
+                    'permission' => 'ppe.issue',
                 ],
                 [
                     'text' => 'Give PPE to one worker with a standard kit, or record PPE transferred from another project.',
@@ -939,14 +939,14 @@ return [
                         'Click Save. If an item is still valid, tick Give anyway and click Save again only if the worker really needs a new one.',
                     ],
                     'result' => 'The record appears under PPE issued. In the Items step, the items you gave show their new Valid until date.',
-                    'permission' => ['ppe.issue', 'hse.edit'],
+                    'permission' => 'ppe.issue',
                 ],
                 [
                     'text' => 'Change or delete a PPE record.',
                     'steps' => [
                         'In the Workers step, tick only that worker. Under PPE issued, below the list, click the pencil icon on the row to change it, or the bin icon to delete it.',
                     ],
-                    'permission' => ['ppe.issue', 'hse.edit'],
+                    'permission' => 'ppe.issue',
                 ],
             ],
         ],
@@ -962,7 +962,7 @@ return [
                         'To see one project only, click the "All my projects" box in the top bar and choose the project.',
                         'Type a company, a worker\'s name or an ID in the "Search company, name or ID" box.',
                     ],
-                    'permission' => ['ppe.view', 'hse.view'],
+                    'permission' => 'ppe.view',
                 ],
                 [
                     'text' => 'Give PPE to a subcontractor worker.',
@@ -976,14 +976,14 @@ return [
                         'Click Save.',
                     ],
                     'result' => 'The PPE appears in the list, in the PPE register and in the project\'s stock.',
-                    'permission' => ['ppe.issue', 'hse.edit'],
+                    'permission' => 'ppe.issue',
                 ],
                 [
                     'text' => 'Change or delete subcontractor PPE.',
                     'steps' => [
                         'In the list, click the pencil icon on the row to change it, or the bin icon to delete it.',
                     ],
-                    'permission' => ['ppe.issue', 'hse.edit'],
+                    'permission' => 'ppe.issue',
                 ],
             ],
         ],
@@ -1003,7 +1003,7 @@ return [
                         'Click Clear filters to see everything again.',
                     ],
                     'result' => 'The number cards at the top show how many items have expired and how many are due soon.',
-                    'permission' => ['ppe.view', 'hse.view'],
+                    'permission' => 'ppe.view',
                 ],
                 [
                     'text' => 'Give new PPE to a worker on the list.',
@@ -1012,7 +1012,7 @@ return [
                         'The Issue PPE page opens with the worker already chosen. Give the PPE there as usual.',
                     ],
                     'result' => 'Once given, the worker drops off this list.',
-                    'permission' => ['ppe.issue', 'hse.edit'],
+                    'permission' => 'ppe.issue',
                 ],
                 [
                     'text' => 'Download the list as Excel.',
@@ -1021,7 +1021,7 @@ return [
                         'Click Download Excel at the top right.',
                     ],
                     'result' => 'You get an Excel file with the rows that match your filters.',
-                    'permission' => ['ppe.view', 'hse.view'],
+                    'permission' => 'ppe.view',
                 ],
             ],
         ],
@@ -1042,7 +1042,7 @@ return [
                         'Click Clear filters to see everything again.',
                     ],
                     'result' => 'The number cards at the top show how many items, pieces and deductions (AED) match.',
-                    'permission' => ['ppe.view', 'hse.view'],
+                    'permission' => 'ppe.view',
                 ],
                 [
                     'text' => 'Download the register as Excel.',
@@ -1051,7 +1051,7 @@ return [
                         'Click Download Excel at the top right.',
                     ],
                     'result' => 'You get the Site PPE Register Summary (PR-029-01-F02) with the rows that match your filters.',
-                    'permission' => ['ppe.view', 'hse.view'],
+                    'permission' => 'ppe.view',
                 ],
                 [
                     'text' => 'Open a worker\'s PPE.',
@@ -1059,7 +1059,7 @@ return [
                         'Click the worker\'s name in the list.',
                     ],
                     'result' => 'Their profile opens at the PPE section, where you can see and give PPE.',
-                    'permission' => ['ppe.view', 'hse.view'],
+                    'permission' => 'ppe.view',
                 ],
                 [
                     'text' => 'Import an old site PPE register from Excel.',
@@ -1072,7 +1072,7 @@ return [
                         'Every change checks the file again. When the numbers under Preview look right, click Import.',
                     ],
                     'result' => 'The PPE is added to each worker\'s history and to this register. Rows the app already has (same worker, item and date) are skipped, so importing a file twice adds nothing. Click Download rows not imported to get the rows with a problem in Excel, fix them and import that file.',
-                    'permission' => ['ppe.issue', 'hse.edit'],
+                    'permission' => 'ppe.issue',
                 ],
             ],
         ],
@@ -1091,7 +1091,7 @@ return [
                         'The PPE given table shows each item and colour / size with the pieces given. By reason shows why it was given, and By project (when all projects are shown) shows each site.',
                     ],
                     'result' => 'The line at the top shows the pieces given, how many workers got PPE and the total deductions (AED). PPE a worker brought from another project is not counted.',
-                    'permission' => ['ppe.view', 'hse.view'],
+                    'permission' => 'ppe.view',
                 ],
                 [
                     'text' => 'See the deductions for the month.',
@@ -1102,7 +1102,7 @@ return [
                         'Click a worker\'s name to open their profile at the PPE section.',
                     ],
                     'result' => 'The Deductions heading shows how many deductions there are and their total (AED).',
-                    'permission' => ['ppe.view', 'hse.view'],
+                    'permission' => 'ppe.view',
                 ],
                 [
                     'text' => 'Download the month as Excel.',
@@ -1111,7 +1111,7 @@ return [
                         'Click Download Excel at the top right.',
                     ],
                     'result' => 'You get one Excel file with the sheets PPE given, By reason, By project (when all projects are shown) and Deductions.',
-                    'permission' => ['ppe.view', 'hse.view'],
+                    'permission' => 'ppe.view',
                 ],
             ],
         ],
@@ -1128,7 +1128,7 @@ return [
                         'The Stock table shows each item and colour / size: Sent (from the store), Given (to workers) and Left.',
                     ],
                     'result' => 'A red number under Left means more was given than the store sent: check for a missing delivery.',
-                    'permission' => ['ppe.view', 'hse.view'],
+                    'permission' => 'ppe.view',
                 ],
                 [
                     'text' => 'Record PPE sent to a project.',

@@ -51,7 +51,7 @@ final class PpeWorkerController extends Controller
         $user = $request->user();
         abort_unless($access->canIssue($user), 403);
 
-        return response()->json(['data' => $options->for($user, ...PpeRegister::ISSUE_PERMISSIONS)]);
+        return response()->json(['data' => $options->for($user, PpeRegister::ISSUE_PERMISSION)]);
     }
 
     /** @return Builder<Employee> */

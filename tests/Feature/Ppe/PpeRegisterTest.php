@@ -73,8 +73,9 @@ it('filters by worker, item, reason, dates and deductions', function () {
         ->and($count(['project' => $this->p1->public_id]))->toBe(2);
 });
 
-it('lets HSE viewers read it and refuses everyone else', function () {
-    $this->actingAs(userWith(['employees.view', 'hse.view'], $this->p1))->getJson('/api/v1/ppe/register')->assertOk();
+it('needs ppe.view on the project; the HSE permissions do not open it', function () {
+    $this->actingAs(userWith(['employees.view', 'ppe.view'], $this->p1))->getJson('/api/v1/ppe/register')->assertOk();
+    $this->actingAs(userWith(['employees.view', 'hse.edit'], $this->p1))->getJson('/api/v1/ppe/register')->assertForbidden();
     $this->actingAs(userWith(['employees.view'], $this->p1))->getJson('/api/v1/ppe/register')->assertForbidden();
     // A project the user cannot read.
     $this->actingAs($this->officer)->getJson('/api/v1/ppe/register?project='.$this->p2->public_id)->assertForbidden();

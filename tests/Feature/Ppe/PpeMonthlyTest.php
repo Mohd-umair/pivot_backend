@@ -117,8 +117,8 @@ it('lists the month\'s deductions with who pays and what was given', function ()
     expect($this->getJson('/api/v1/ppe/monthly/deductions?month=2026-12&workers=employees')->json('totals.count'))->toBe(1);
 });
 
-it('needs ppe.view or hse.view on the project', function () {
-    $this->actingAs(userWith(['employees.view', 'hse.view'], $this->p1))->getJson('/api/v1/ppe/monthly')->assertOk();
+it('needs ppe.view on the project; the HSE permissions do not open it', function () {
+    $this->actingAs(userWith(['employees.view', 'hse.edit'], $this->p1))->getJson('/api/v1/ppe/monthly')->assertForbidden();
     $this->actingAs(userWith(['employees.view'], $this->p1))->getJson('/api/v1/ppe/monthly')->assertForbidden();
     $this->actingAs(userWith(['employees.view'], $this->p1))->getJson('/api/v1/ppe/monthly/deductions')->assertForbidden();
     $this->actingAs($this->officer)->getJson('/api/v1/ppe/monthly?project='.$this->p2->public_id)->assertForbidden();

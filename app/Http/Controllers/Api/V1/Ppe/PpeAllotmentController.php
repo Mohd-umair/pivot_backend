@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * PPE the central store sends to projects (writing: ppe.allot) and each
- * project's stock (reading: ppe.view or hse.view on the project).
+ * project's stock (reading: ppe.view on the project).
  */
 final class PpeAllotmentController extends Controller
 {

@@ -13,7 +13,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Filters of the Expiring PPE page and its Excel file. The user needs
- * ppe.view or hse.view somewhere, and on the project when one is picked.
+ * ppe.view somewhere, and on the project when one is picked.
  *
  * @phpstan-import-type ExpiringFilters from PpeExpiring
  */
