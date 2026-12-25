@@ -22,8 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * PPE given to subcontractor workers (not in the employee list). Reading:
- * ppe.view or hse.view on the project; giving, changing, deleting: ppe.issue
- * or hse.edit on the project.
+ * ppe.view on the project; giving, changing, deleting: ppe.issue on the project.
  */
 final class SubcontractorPpeIssueController extends Controller
 {

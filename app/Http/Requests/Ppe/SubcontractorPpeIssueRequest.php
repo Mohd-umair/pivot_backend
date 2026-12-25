@@ -15,7 +15,7 @@ use Illuminate\Validation\Validator;
  * PPE for a subcontractor worker: the project, the subcontractor company (by
  * name; a new name adds the company), the worker's name and ID / tally no,
  * plus everything PPE for an employee has (date, reason, deduction, lines).
- * Needs ppe.issue or hse.edit on the project. No "still valid" check: these
+ * Needs ppe.issue on the project. No "still valid" check: these
  * workers have no PPE history to compare with.
  */
 final class SubcontractorPpeIssueRequest extends PpeIssueRequest

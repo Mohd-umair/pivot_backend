@@ -199,7 +199,7 @@ it('downloads the rows that could not be imported', function () {
         ->and($sheet->getCell('A8')->getValue())->toBeNull();
 });
 
-it('needs ppe.issue or hse.edit on the project, and keeps each import to its uploader', function () {
+it('needs ppe.issue on the project, and keeps each import to its uploader', function () {
     $this->actingAs(userWith(['employees.view', 'ppe.view'], $this->p1))
         ->post('/api/v1/ppe/register-imports', ['file' => oldRegister()], ['Accept' => 'application/json'])
         ->assertForbidden();
@@ -210,6 +210,6 @@ it('needs ppe.issue or hse.edit on the project, and keeps each import to its upl
     $this->postJson("/api/v1/ppe/register-imports/{$id}/analyse", ['sheet' => 'Register-1', 'header_row' => 6])
         ->assertUnprocessable()->assertJsonValidationErrors('project');
 
-    $this->actingAs(userWith(['employees.view', 'hse.edit'], $this->p1))->getJson("/api/v1/ppe/register-imports/{$id}")->assertNotFound();
+    $this->actingAs(userWith(['employees.view', 'ppe.issue'], $this->p1))->getJson("/api/v1/ppe/register-imports/{$id}")->assertNotFound();
     expect(ImportBatch::query()->count())->toBe(1);
 });

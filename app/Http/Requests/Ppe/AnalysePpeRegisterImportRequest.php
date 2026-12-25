@@ -15,7 +15,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Options of an old PPE register import: the project the PPE was given on
- * (ppe.issue or hse.edit there), sheet, header row, columns, and what the
+ * (ppe.issue there), sheet, header row, columns, and what the
  * file's PPE descriptions and reasons mean.
  *
  * @phpstan-import-type Choices from PpeRegisterAnalyzer

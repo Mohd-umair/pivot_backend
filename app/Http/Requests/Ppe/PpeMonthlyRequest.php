@@ -13,7 +13,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Month, project and workers of the monthly PPE report and its Excel file.
- * The user needs ppe.view or hse.view somewhere, and on the project when one is picked.
+ * The user needs ppe.view somewhere, and on the project when one is picked.
  *
  * @phpstan-import-type MonthFilters from PpeMonthly
  */
