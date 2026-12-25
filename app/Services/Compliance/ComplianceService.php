@@ -85,17 +85,21 @@ final readonly class ComplianceService
 
     /**
      * "Needs action" lists for the dashboard: the most urgent items first,
-     * with the total behind each list.
+     * with the total behind each list. Each group of lists covers the projects
+     * where the user may see it: null = all projects, [] = none, so its lists
+     * are null (DashboardAccess decides).
      *
-     * @return array<string, array{total: int, items: list<AlertItem>}>
+     * @param  list<int>|null  $hseProjects  refreshers and certificates
+     * @param  list<int>|null  $idProjects  ID documents
+     * @return array<string, array{total: int, items: list<AlertItem>}|null>
      */
-    public function alerts(?int $projectId, int $limit = 8): array
+    public function alerts(?array $hseProjects, ?array $idProjects, int $limit = 8): array
     {
         return [
-            'refresher_overdue' => $this->refresherAlerts(ComplianceStatus::Overdue, $projectId, $limit),
-            'refresher_due_soon' => $this->refresherAlerts(ComplianceStatus::DueSoon, $projectId, $limit),
-            'certificates' => $this->certificateAlerts($projectId, $limit),
-            'ids' => $this->idAlerts($projectId, $limit),
+            'refresher_overdue' => $hseProjects === [] ? null : $this->refresherAlerts(ComplianceStatus::Overdue, $hseProjects, $limit),
+            'refresher_due_soon' => $hseProjects === [] ? null : $this->refresherAlerts(ComplianceStatus::DueSoon, $hseProjects, $limit),
+            'certificates' => $hseProjects === [] ? null : $this->certificateAlerts($hseProjects, $limit),
+            'ids' => $idProjects === [] ? null : $this->idAlerts($idProjects, $limit),
         ];
     }
 
@@ -123,11 +127,14 @@ final readonly class ComplianceService
                 ->orWhere(fn (QueryBuilder $n) => $n->whereColumn('c2.expires_on', '=', 'employee_certificates.expires_on')->whereColumn('c2.id', '>', 'employee_certificates.id'))));
     }
 
-    /** @return array{total: int, items: list<AlertItem>} */
-    private function refresherAlerts(ComplianceStatus $status, ?int $projectId, int $limit): array
+    /**
+     * @param  list<int>|null  $projectIds
+     * @return array{total: int, items: list<AlertItem>}
+     */
+    private function refresherAlerts(ComplianceStatus $status, ?array $projectIds, int $limit): array
     {
         $query = EmployeeCompliance::query()
-            ->when($projectId !== null, fn (Builder $q) => $q->where('current_project_id', $projectId));
+            ->when($projectIds !== null, fn (Builder $q) => $q->whereIn('current_project_id', $projectIds ?? []));
         $this->window->constrain($query, 'next_refresher_due', $status);
 
         $rows = (clone $query)->with('employee:id,public_id,employee_no,full_name')
@@ -146,14 +153,17 @@ final readonly class ComplianceService
         ];
     }
 
-    /** @return array{total: int, items: list<AlertItem>} */
-    private function certificateAlerts(?int $projectId, int $limit): array
+    /**
+     * @param  list<int>|null  $projectIds
+     * @return array{total: int, items: list<AlertItem>}
+     */
+    private function certificateAlerts(?array $projectIds, int $limit): array
     {
         [, $afterSoon] = $this->window->bounds();
         $query = self::latestCertificates(EmployeeCertificate::query())
             ->whereNotNull('expires_on')
             ->where('expires_on', '<', $afterSoon)
-            ->whereHas('employee', fn (Builder $q) => $this->activeOn($q, $projectId));
+            ->whereHas('employee', fn (Builder $q) => $this->activeOn($q, $projectIds));
 
         $rows = (clone $query)->with(['employee:id,public_id,employee_no,full_name', 'certificateType:id,name'])
             ->orderBy('expires_on')->orderBy('id')->limit($limit)->get();
@@ -170,8 +180,11 @@ final readonly class ComplianceService
         ];
     }
 
-    /** @return array{total: int, items: list<AlertItem>} */
-    private function idAlerts(?int $projectId, int $limit): array
+    /**
+     * @param  list<int>|null  $projectIds
+     * @return array{total: int, items: list<AlertItem>}
+     */
+    private function idAlerts(?array $projectIds, int $limit): array
     {
         [, $afterSoon] = $this->window->bounds();
         $query = EmployeeIdentityDocument::query()
@@ -185,7 +198,7 @@ final readonly class ComplianceService
                 ->where(fn (QueryBuilder $w) => $w
                     ->whereNull('d2.expiry_date')
                     ->orWhereColumn('d2.expiry_date', '>', 'employee_identity_documents.expiry_date')))
-            ->whereHas('employee', fn (Builder $q) => $this->activeOn($q, $projectId));
+            ->whereHas('employee', fn (Builder $q) => $this->activeOn($q, $projectIds));
 
         $rows = (clone $query)->with('employee:id,public_id,employee_no,full_name')
             ->orderBy('expiry_date')->orderBy('id')->limit($limit)->get(['id', 'employee_id', 'doc_type', 'expiry_date']);
@@ -202,11 +215,14 @@ final readonly class ComplianceService
         ];
     }
 
-    /** @param Builder<Employee> $query */
-    private function activeOn(Builder $query, ?int $projectId): void
+    /**
+     * @param  Builder<Employee>  $query
+     * @param  list<int>|null  $projectIds
+     */
+    private function activeOn(Builder $query, ?array $projectIds): void
     {
         $query->where('status', EmployeeStatus::Active)
-            ->when($projectId !== null, fn (Builder $q) => $q->where('current_project_id', $projectId));
+            ->when($projectIds !== null, fn (Builder $q) => $q->whereIn('current_project_id', $projectIds ?? []));
     }
 
     /** @return AlertItem */

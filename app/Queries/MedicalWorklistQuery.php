@@ -49,4 +49,21 @@ final class MedicalWorklistQuery
                     ->where('m.screening_type', ScreeningType::PreEmployment->value)
                     ->whereNull('m.deleted_at'));
     }
+
+    /**
+     * pending() in the order of the worklist page: newest joiners, or the most
+     * recently inducted, first. Adds inductions_max_conducted_on.
+     *
+     * @param  Builder<Employee>  $pending
+     * @return Builder<Employee>
+     */
+    public function sorted(ScreeningType $type, Builder $pending): Builder
+    {
+        $query = $pending->withMax('inductions', 'conducted_on');
+        $query = $type === ScreeningType::PostInduction
+            ? $query->orderByDesc('inductions_max_conducted_on')
+            : $query->orderByRaw('CASE WHEN joining_date IS NULL THEN 1 ELSE 0 END')->orderByDesc('joining_date');
+
+        return $query->orderBy('full_name')->orderBy('id');
+    }
 }

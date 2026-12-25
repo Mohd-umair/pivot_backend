@@ -46,10 +46,47 @@ return [
                     'text' => 'See your workforce at a glance.',
                     'steps' => [
                         'Click Dashboard in the left menu.',
-                        'The tiles at the top show how many employees are active and how many ID documents are expired or expiring.',
+                        'The line under the title shows how many employees are active.',
                         'The Workforce mix card shows how many of them are Labour and how many are Staff.',
                     ],
                     'permission' => 'employees.view',
+                ],
+                [
+                    'text' => 'See who is waiting for a screening.',
+                    'steps' => [
+                        'Find the Medical worklist card on the Dashboard.',
+                        'Pre-employment lists the newest joiners who still need a screening. Post-induction lists workers who were inducted and still need one.',
+                        'Click Review next to a worker to open the health part of their profile.',
+                        'Click "View all" next to a list to open it on the Medical worklist page.',
+                    ],
+                    'result' => 'A worker leaves the card once their screening is recorded.',
+                    'permission' => 'medical.view',
+                ],
+                [
+                    'text' => 'See whose PPE has expired or expires soon.',
+                    'steps' => [
+                        'Find the Expiring PPE card on the Dashboard.',
+                        'Expired lists PPE that is already out of date. Due soon lists PPE that will expire next.',
+                        'Click "View all" next to a list to open it on the Expiring PPE page.',
+                    ],
+                    'permission' => 'ppe.view',
+                ],
+                [
+                    'text' => 'Give new PPE to a worker on the Expiring PPE card.',
+                    'steps' => [
+                        'On the Expiring PPE card, click Give PPE next to the worker.',
+                        'The Issue PPE page opens with the worker already chosen. Give the PPE there as usual.',
+                    ],
+                    'result' => 'Once given, that item leaves the card.',
+                    'permission' => 'ppe.issue',
+                ],
+                [
+                    'text' => 'See how many ID documents have expired or expire soon.',
+                    'steps' => [
+                        'Look at the IDs expiring tile at the top of the Dashboard.',
+                        'The big number is how many workers have an ID that expires soon. The line under it says how many have expired.',
+                    ],
+                    'permission' => ['sensitive.view', 'hr.edit'],
                 ],
                 [
                     'text' => 'Deal with the most urgent workers first (Needs action).',
@@ -59,7 +96,7 @@ return [
                         'Click Review next to a worker to open their profile and fix what is missing.',
                         'Click "View all" under a group to see the full list.',
                     ],
-                    'permission' => 'employees.view',
+                    'permission' => ['hse.view', 'sensitive.view', 'hr.edit'],
                 ],
                 [
                     'text' => 'See the figures for one project only.',

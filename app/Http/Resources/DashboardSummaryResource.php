@@ -22,12 +22,13 @@ final class DashboardSummaryResource extends JsonResource
             'staff' => $s->staff,
             'projects' => $s->projects,
             'by_project' => $s->byProject,
+            // null = this user may not see that part, so the page leaves the card out.
             'compliance' => [
                 'induction' => $s->induction,
                 'induction_valid_percent' => $s->inductionValidPercent,
-                'refresher_due_soon' => $s->induction['due_soon'],
-                'refresher_overdue' => $s->induction['overdue'],
-                'induction_missing' => $s->induction['missing'],
+                'refresher_due_soon' => $s->induction['due_soon'] ?? null,
+                'refresher_overdue' => $s->induction['overdue'] ?? null,
+                'induction_missing' => $s->induction['missing'] ?? null,
                 'certificates_expiring' => $s->certificatesExpiring,
                 'certificates_expired' => $s->certificatesExpired,
                 'ids_expiring' => $s->idsExpiring,
