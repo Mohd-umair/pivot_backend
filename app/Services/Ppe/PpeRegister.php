@@ -100,6 +100,21 @@ final readonly class PpeRegister
     }
 
     /**
+     * The register rows of these issues only, in the order they were saved:
+     * what one save of Issue PPE gave, on screen and in Excel.
+     *
+     * @param  list<string>  $issueIds  public ids; those the user may not see are left out
+     * @return Builder<PpeIssueItem>
+     */
+    public function ofIssues(User $user, array $issueIds): Builder
+    {
+        return $this->query($user, [])
+            ->whereIn('ppe_issues.public_id', $issueIds)
+            ->reorder('ppe_issues.id')
+            ->orderBy('ppe_issue_items.id');
+    }
+
+    /**
      * Number of lines, pieces given and deductions (AED) for the same filters.
      *
      * @param  RegisterFilters  $filters
