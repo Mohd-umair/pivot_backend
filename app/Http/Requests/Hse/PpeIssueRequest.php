@@ -21,7 +21,7 @@ use Illuminate\Validation\Validator;
  */
 class PpeIssueRequest extends HseRecordRequest
 {
-    /** The PPE role (ppe.issue) may give PPE without the rest of the HSE part. */
+    /** Only ppe.issue gives PPE; hse.edit does not. */
     public function authorize(): bool
     {
         $employee = $this->route('employee');

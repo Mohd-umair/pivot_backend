@@ -107,7 +107,7 @@ it('marks only the latest certificate of each type as current', function () {
 it('issues PPE and merges duplicate lines', function () {
     [$helmet, $boots] = [PpeItem::query()->firstOrFail(), PpeItem::query()->skip(1)->firstOrFail()];
 
-    $this->actingAs($this->hse)
+    $this->actingAs(userWith(['employees.view', 'ppe.issue'], $this->p1))
         ->postJson(hseUrl($this->worker, 'ppe-issues'), [
             'issue_type' => 'new', 'reason' => ppeReasonId(),
             'issued_on' => '2026-12-10',
@@ -124,7 +124,7 @@ it('issues PPE and merges duplicate lines', function () {
 
 it('removes and restores PPE lines on update', function () {
     [$helmet, $boots] = [PpeItem::query()->firstOrFail(), PpeItem::query()->skip(1)->firstOrFail()];
-    $id = $this->actingAs($this->hse)
+    $id = $this->actingAs(userWith(['employees.view', 'ppe.issue'], $this->p1))
         ->postJson(hseUrl($this->worker, 'ppe-issues'), [
             'issue_type' => 'new', 'reason' => ppeReasonId(), 'issued_on' => '2026-12-10',
             'items' => [['item' => $helmet->public_id, 'qty' => 1], ['item' => $boots->public_id, 'qty' => 1]],
@@ -141,7 +141,7 @@ it('removes and restores PPE lines on update', function () {
 });
 
 it('needs at least one PPE line', function () {
-    $this->actingAs($this->hse)
+    $this->actingAs(userWith(['employees.view', 'ppe.issue'], $this->p1))
         ->postJson(hseUrl($this->worker, 'ppe-issues'), ['issue_type' => 'new', 'issued_on' => '2026-12-10', 'items' => []])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('items');
@@ -199,10 +199,24 @@ it('lets the PPE role see and give PPE on its own project only', function () {
     expect($this->actingAs($elsewhere)->postJson(hseUrl($this->worker, 'ppe-issues'), $payload)->status())->toBeIn([403, 404]);
 });
 
-it('lets ppe.view read but not give PPE', function () {
-    $viewer = userWith(['employees.view', 'ppe.view'], $this->p1);
+it('lets ppe.view and the HSE permissions read but not give PPE', function (string $permission) {
+    $viewer = userWith(['employees.view', $permission], $this->p1);
 
     $this->actingAs($viewer)->getJson(hseUrl($this->worker, 'ppe-issues'))->assertOk();
     $this->postJson(hseUrl($this->worker, 'ppe-issues'), ['issue_type' => 'new', 'issued_on' => '2026-12-10', 'items' => []])
         ->assertForbidden();
+    $this->getJson("/api/v1/employees/{$this->worker->public_id}")
+        ->assertJsonPath('data.abilities.ppe_view', true)
+        ->assertJsonPath('data.abilities.ppe_issue', false);
+})->with(['ppe.view', 'hse.view', 'hse.edit']);
+
+it('does not let hse.edit change or delete PPE', function () {
+    $id = $this->actingAs(userWith(['employees.view', 'ppe.issue'], $this->p1))
+        ->postJson(hseUrl($this->worker, 'ppe-issues'), [
+            'issue_type' => 'new', 'reason' => ppeReasonId(), 'issued_on' => '2026-12-10',
+            'items' => [['item' => PpeItem::query()->firstOrFail()->public_id, 'qty' => 1]],
+        ])->assertCreated()->json('data.id');
+
+    $this->actingAs($this->hse)->patchJson(hseUrl($this->worker, 'ppe-issues', $id), ['remarks' => 'x'])->assertForbidden();
+    $this->deleteJson(hseUrl($this->worker, 'ppe-issues', $id))->assertForbidden();
 });
