@@ -65,7 +65,8 @@ return [
                     'text' => 'See the figures for one project only.',
                     'steps' => [
                         'Click the "All my projects" box in the top bar.',
-                        'Choose the project you want.',
+                        'Head Office, Finance and other offices are under Departments. Building sites are under Projects.',
+                        'Choose the one you want. In a long list, type part of its name in the Search box first.',
                         'To see everything again, choose "All my projects".',
                     ],
                     'result' => 'Every number and list on the page now counts that project only.',
@@ -1501,6 +1502,7 @@ return [
                     'text' => 'Work on one project only.',
                     'steps' => [
                         'Click the "All my projects" box in the top bar and choose a project.',
+                        'Offices are listed under Departments and building sites under Projects.',
                         'Pages then show that project only. Choose "All my projects" to go back.',
                     ],
                 ],
