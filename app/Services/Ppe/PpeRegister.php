@@ -16,8 +16,8 @@ use Illuminate\Database\Eloquent\Builder;
  * The PPE register: one row per item given (a line of an issue), newest first,
  * like the sites' "Site PPE Register Summary" (PR-029-01-F02).
  *
- * Rows are limited to issues on projects where the user holds ppe.view or
- * hse.view, and to workers the user may see (ProjectScope: employees.view).
+ * Rows are limited to issues on projects where the user holds ppe.view,
+ * and to workers the user may see (ProjectScope: employees.view).
  *
  * Subcontractor workers' PPE (no employee) is listed too, on the same project rules.
  *
@@ -25,33 +25,28 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class PpeRegister
 {
-    /** Either permission lets a user read a project's PPE. */
-    public const array PERMISSIONS = ['ppe.view', 'hse.view'];
+    /**
+     * Reads a project's PPE on the PPE pages. The HSE permissions do not open
+     * these pages (same rule as the sidebar menu); they show a worker's own PPE
+     * on the employee profile (EmployeePolicy::viewPpe).
+     */
+    public const string PERMISSION = 'ppe.view';
 
-    /** Either permission lets a user give PPE on a project. */
-    public const array ISSUE_PERMISSIONS = ['ppe.issue', 'hse.edit'];
+    /** Gives PPE on a project from the PPE pages (includes ppe.view). */
+    public const string ISSUE_PERMISSION = 'ppe.issue';
 
     public function __construct(private PermissionResolver $permissions) {}
 
     /** May the user read PPE on this project, or on any project when null? */
     public function canRead(User $user, ?int $projectId = null): bool
     {
-        $permissions = $this->permissions->for($user);
-        foreach (self::PERMISSIONS as $permission) {
-            if ($permissions->has($permission, $projectId)) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->permissions->for($user)->has(self::PERMISSION, $projectId);
     }
 
-    /** May the user give PPE on this project (ppe.issue, or hse.edit), or on any project when null? */
+    /** May the user give PPE on this project (ppe.issue), or on any project when null? */
     public function canIssue(User $user, ?int $projectId = null): bool
     {
-        $permissions = $this->permissions->for($user);
-
-        return $permissions->has('ppe.issue', $projectId) || $permissions->has('hse.edit', $projectId);
+        return $this->permissions->for($user)->has(self::ISSUE_PERMISSION, $projectId);
     }
 
     /**
@@ -61,7 +56,7 @@ final readonly class PpeRegister
      */
     public function projectIds(User $user): ?array
     {
-        return $this->permissions->for($user)->projectIdsWithAny(...self::PERMISSIONS);
+        return $this->permissions->for($user)->projectIdsWith(self::PERMISSION);
     }
 
     /**
@@ -71,7 +66,7 @@ final readonly class PpeRegister
      */
     public function issueProjectIds(User $user): ?array
     {
-        return $this->permissions->for($user)->projectIdsWithAny(...self::ISSUE_PERMISSIONS);
+        return $this->permissions->for($user)->projectIdsWith(self::ISSUE_PERMISSION);
     }
 
     /**

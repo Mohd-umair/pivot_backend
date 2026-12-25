@@ -9,7 +9,7 @@ use App\Services\Ppe\PpeRegister;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 
-/** Upload of an old site PPE register: for those who may give PPE (ppe.issue or hse.edit) on some project. */
+/** Upload of an old site PPE register: for those who may give PPE (ppe.issue) on some project. */
 final class StorePpeRegisterImportRequest extends FormRequest
 {
     public function authorize(): bool

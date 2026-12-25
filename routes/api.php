@@ -247,7 +247,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         /*
         | PPE register: every item given, on projects where the user holds
-        | ppe.view or hse.view (checked by PpeRegisterRequest). The Excel file
+        | ppe.view (checked by PpeRegisterRequest). The Excel file
         | follows the site form PR-029-01-F02 and is logged like other exports.
         */
         Route::get('ppe/register', [PpeRegisterController::class, 'index'])->name('ppe.register.index');
@@ -255,7 +255,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         /*
         | Issue PPE to one or many workers at once: the workers the user may
-        | give PPE to (ppe.issue or hse.edit on their project, checked by the
+        | give PPE to (ppe.issue on their project, checked by the
         | requests), what the chosen ones hold, and saving for all of them.
         */
         Route::get('ppe/workers', [PpeWorkerController::class, 'index'])->name('ppe.workers.index');
@@ -268,7 +268,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         /*
         | Expiring PPE: what workers hold that has expired or expires soon, by
-        | their current project (ppe.view or hse.view, PpeExpiringRequest).
+        | their current project (ppe.view, PpeExpiringRequest).
         */
         Route::get('ppe/expiring', [PpeExpiringController::class, 'index'])->name('ppe.expiring.index');
         Route::get('ppe/expiring.xlsx', [PpeExpiringController::class, 'export'])->middleware('throttle:exports')->name('ppe.expiring.export');
@@ -276,7 +276,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         /*
         | Monthly PPE report: what was given in a month (per item, reason and
         | project) and the deductions, plus one Excel file with all of it
-        | (ppe.view or hse.view, PpeMonthlyRequest).
+        | (ppe.view, PpeMonthlyRequest).
         */
         Route::get('ppe/monthly', [PpeMonthlyController::class, 'summary'])->name('ppe.monthly.summary');
         Route::get('ppe/monthly/deductions', [PpeMonthlyController::class, 'deductions'])->name('ppe.monthly.deductions');
@@ -284,7 +284,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         /*
         | Import of old site PPE registers (Excel, one row per item given).
-        | Upload: ppe.issue or hse.edit somewhere; preview and confirm: on the
+        | Upload: ppe.issue somewhere; preview and confirm: on the
         | chosen project (StorePpeRegisterImportRequest, AnalysePpeRegisterImportRequest,
         | controller). Only the uploader's own imports resolve.
         */
@@ -296,12 +296,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         /*
         | PPE the central store sends to projects, and each project's stock
-        | (allotted - given). Reading: ppe.view or hse.view on the project
+        | (allotted - given). Reading: ppe.view on the project
         | (PpeAllotmentListRequest). Writing: ppe.allot, company-wide only.
         */
         /*
         | PPE for subcontractor workers (company + worker name / ID, no employee).
-        | Reading: ppe.view or hse.view; writing: ppe.issue or hse.edit, on the project.
+        | Reading: ppe.view; writing: ppe.issue, on the project.
         */
         Route::get('ppe/subcontractor-issues', [SubcontractorPpeIssueController::class, 'index'])->name('ppe.subcontractor-issues.index');
         Route::get('ppe/subcontractors', [SubcontractorPpeIssueController::class, 'companies'])->name('ppe.subcontractors.index');

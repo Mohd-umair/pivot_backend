@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
  * since that site gives the new PPE.
  *
  * Rows are limited to active employees the user may see (ProjectScope) whose
- * current project is one where the user holds ppe.view or hse.view.
+ * current project is one where the user holds ppe.view.
  *
  * @phpstan-type ExpiringFilters array{project_id?: int|null, item_id?: int|null, status?: string|null, days?: int|null, search?: string|null}
  */

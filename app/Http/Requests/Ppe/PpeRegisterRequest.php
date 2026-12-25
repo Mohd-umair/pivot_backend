@@ -12,8 +12,8 @@ use App\Services\Ppe\PpeRegister;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Filters of the PPE register and its Excel file. The user needs ppe.view or
- * hse.view somewhere, and on the project when one is picked.
+ * Filters of the PPE register and its Excel file. The user needs ppe.view
+ * somewhere, and on the project when one is picked.
  *
  * @phpstan-import-type RegisterFilters from PpeRegister
  */

@@ -108,8 +108,8 @@ it('leaves out PPE given again, returned, of inactive items, of leavers and of s
         ->assertJsonPath('totals', ['expired' => 0, 'due_soon' => 0]);
 });
 
-it('needs ppe.view or hse.view on the project', function () {
-    $this->actingAs(userWith(['employees.view', 'hse.view'], $this->p1))->getJson('/api/v1/ppe/expiring')->assertOk();
+it('needs ppe.view on the project; the HSE permissions do not open it', function () {
+    $this->actingAs(userWith(['employees.view', 'hse.edit'], $this->p1))->getJson('/api/v1/ppe/expiring')->assertForbidden();
     $this->actingAs(userWith(['employees.view'], $this->p1))->getJson('/api/v1/ppe/expiring')->assertForbidden();
     $this->actingAs($this->officer)->getJson('/api/v1/ppe/expiring?project='.$this->p2->public_id)->assertForbidden();
     $this->getJson('/api/v1/ppe/expiring?status=lost&days=0')->assertUnprocessable()->assertJsonValidationErrors(['status', 'days']);

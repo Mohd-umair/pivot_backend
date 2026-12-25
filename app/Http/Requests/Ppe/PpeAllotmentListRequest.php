@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Query of the allotment list and of a project's stock: an optional project
- * (required for the stock) where the user may read PPE (ppe.view or hse.view;
+ * (required for the stock) where the user may read PPE (ppe.view;
  * ppe.allot includes ppe.view).
  */
 final class PpeAllotmentListRequest extends FormRequest
