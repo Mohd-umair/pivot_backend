@@ -13,6 +13,7 @@ namespace App\Contracts\Attendance;
  *
  * @phpstan-type Device array{serial: string, name: string|null, area: string|null, last_punch_at: string|null, clock_wrong: bool}
  * @phpstan-type PunchDay array{employee_no: string, serial: string, punches: int, last_punch_at: string}
+ * @phpstan-type Punch array{employee_no: string, serial: string, at: string}
  */
 interface PunchSource
 {
@@ -32,4 +33,11 @@ interface PunchSource
      * @return list<PunchDay>
      */
     public function day(string $day): array;
+
+    /**
+     * Every punch of one day.
+     *
+     * @return list<Punch>
+     */
+    public function punches(string $day): array;
 }

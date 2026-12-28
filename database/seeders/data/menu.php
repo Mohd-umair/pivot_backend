@@ -17,6 +17,7 @@ return [
     ['type' => 'link', 'label' => 'Employees', 'icon' => 'badge', 'route' => '/employees', 'permission' => 'employees.view'],
 
     ['type' => 'group', 'label' => 'Attendance', 'icon' => 'schedule', 'children' => [
+        ['type' => 'link', 'label' => 'Daily attendance', 'icon' => 'event_available', 'route' => '/attendance/daily', 'permission' => 'manpower.view'],
         ['type' => 'link', 'label' => 'At another site', 'icon' => 'wrong_location', 'route' => '/attendance/other-site', 'permission' => 'attendance.view', 'active' => false],
         ['type' => 'link', 'label' => 'Transfer requests', 'icon' => 'move_location', 'route' => '/attendance/transfers', 'permission' => 'transfers.approve', 'active' => false],
     ]],

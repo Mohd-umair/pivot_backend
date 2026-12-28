@@ -43,6 +43,14 @@ final class FakePunchSource implements PunchSource
             array_filter($this->punches, fn (array $p): bool => $p[2] === $day),
         ));
     }
+
+    public function punches(string $day): array
+    {
+        return array_values(array_map(
+            fn (array $p): array => ['employee_no' => $p[0], 'serial' => $p[1], 'at' => "{$day} ".($p[3] ?? '07:00:00')],
+            array_filter($this->punches, fn (array $p): bool => $p[2] === $day),
+        ));
+    }
 }
 
 /** @return array<string, mixed> */
@@ -201,7 +209,7 @@ it('reads all kept days first, then only the last days, and does not double anyt
 });
 
 it('reads the days missed while no update ran', function () {
-    AttendanceSync::query()->create(['company_id' => pivotCompany()->id, 'status' => 'completed', 'started_at' => '2026-12-18 08:00:00']);
+    AttendanceSync::query()->create(['company_id' => pivotCompany()->id, 'status' => 'completed', 'started_at' => '2026-12-18 08:00:00', 'counts' => ['work_days' => 0]]);
     $source = fakePunches([]);
 
     $this->artisan('attendance:sync')->assertSuccessful();
