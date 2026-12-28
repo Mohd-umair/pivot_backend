@@ -87,7 +87,7 @@ final readonly class AttendanceSyncRunner
         }
 
         try {
-            $counts = ['filled_from_erp' => $this->erpTimes->fill($sync->company_id, CarbonImmutable::parse(BusinessDate::today()))];
+            $counts = $this->erpTimes->fill($sync->company_id, CarbonImmutable::parse(BusinessDate::today()));
         } catch (Throwable $e) {
             Log::error('Missing times could not be read from the ERP', ['sync' => $sync->public_id, 'error' => $e->getMessage()]);
             $counts = ['erp_failed' => 1];

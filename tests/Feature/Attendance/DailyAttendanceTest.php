@@ -167,7 +167,7 @@ it('includes numbers that are not in the employee list', function () {
         ->and(array_keys(dayRows('?date=2026-12-22&who=staff', $user)))->toBe([2])
         ->and(array_keys(dayRows('?date=2026-12-22&search=ali', $user)))->toBe([1])
         ->and($this->getJson('/api/v1/attendance/daily?date=2026-12-22&show=night')->json('totals'))
-        ->toBe(['present' => 3, 'labour' => 1, 'staff' => 1, 'unknown' => 1, 'night' => 0, 'incomplete' => 3])
+        ->toBe(['present' => 3, 'labour' => 1, 'staff' => 1, 'unknown' => 1, 'night' => 0, 'incomplete' => 3, 'out_differs' => 0])
         ->and($this->getJson('/api/v1/attendance/daily')->json('first_day'))->toBe('2026-12-22');
 });
 
@@ -281,4 +281,40 @@ it('keeps the punches when the ERP cannot be read', function () {
         ->and($answer->json('sync.failed_message'))->toBeNull()
         ->and($answer->json('data.0.waiting_for_erp'))->toBeTrue()
         ->and($answer->getContent())->not->toContain('secret_login');
+});
+
+it('shows the ERP out next to a last punch that is far from it, and still counts the punch', function () {
+    foreach (['1', '2', '3', '4', '5'] as $no) {
+        ($this->worker)($no);
+    }
+    erpTimes([
+        ['1', '2026-12-22', '06:00', '17:30'],
+        ['2', '2026-12-22', '06:00', '17:30'],
+        ['3', '2026-12-22', '06:00', null],
+        ['4', '2026-12-22', '04:00', '05:00'], // out before the first punch: not usable
+        ['5', '2026-12-23', '06:00', '17:30'], // today: the last punch is not the out yet
+    ]);
+    $punches = [
+        ['1', 'A', '2026-12-22 06:00'], ['1', 'A', '2026-12-22 14:00'],
+        ['2', 'A', '2026-12-22 06:00'], ['2', 'A', '2026-12-22 16:30'], // exactly one hour
+        ['3', 'A', '2026-12-22 06:00'], ['3', 'A', '2026-12-22 14:00'],
+        ['4', 'A', '2026-12-22 06:00'], ['4', 'A', '2026-12-22 14:00'],
+        ['5', 'A', '2026-12-23 05:00'], ['5', 'A', '2026-12-23 09:00'],
+    ];
+    dayPunches($punches);
+
+    $user = userWith(['manpower.view']);
+    $rows = dayRows('?date=2026-12-22', $user);
+    expect($rows['1'])->toMatchArray(['out_at' => '2026-12-22T10:00:00+00:00', 'minutes' => 480, 'from_erp' => null, 'erp_out_differs' => ['out_at' => '2026-12-22T13:30:00+00:00', 'minutes' => 690]])
+        ->and($rows['2']['erp_out_differs'])->toBeNull()
+        ->and($rows['3']['erp_out_differs'])->toBeNull()
+        ->and($rows['4']['erp_out_differs'])->toBeNull()
+        ->and(dayRows('?date=2026-12-23', $user)['5']['erp_out_differs'])->toBeNull()
+        ->and(array_keys(dayRows('?date=2026-12-22&show=out_differs', $user)))->toBe([1])
+        ->and($this->getJson('/api/v1/attendance/daily?date=2026-12-22')->json('totals.out_differs'))->toBe(1);
+
+    // The timekeeper corrects the ERP to the punch: nothing to compare any more.
+    erpTimes([['1', '2026-12-22', '06:00', '14:00']]);
+    dayPunches($punches);
+    expect(dayRows('?date=2026-12-22', $user)['1']['erp_out_differs'])->toBeNull();
 });

@@ -7,63 +7,109 @@ namespace App\Services\Attendance;
 use App\Contracts\Attendance\TimekeeperTimes;
 use App\Enums\WorkShift;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Days with only one usable punch get the other time from the ERP. The punch
- * machines stay the main source: a day with both punches is never touched, and
- * the one punch there is keeps its place (as in or as out, whichever ERP time
- * it is closer to).
+ * Puts the timekeeper's times from the ERP next to the punches of a day shift:
+ *
+ * - A day with only one usable punch gets the other time from the ERP. The one
+ *   punch keeps its place (as in or as out, whichever ERP time it is closer to).
+ * - A day with both punches is never changed. When the ERP out is far from the
+ *   last punch it is kept beside it, because which one counts is not decided.
  *
  * The ERP is written hours to days later, so the last days are looked at again
  * on every update. Night shifts are left alone: the ERP holds none.
+ *
+ * @phpstan-type Values array{erp_in_at: string|null, erp_out_at: string|null, erp_minutes: int|null, erp_other_out_at: string|null}
  */
 final readonly class ErpTimeFiller
 {
+    private const array NOTHING = ['erp_in_at' => null, 'erp_out_at' => null, 'erp_minutes' => null, 'erp_other_out_at' => null];
+
     public function __construct(private TimekeeperTimes $erp) {}
 
-    /** @return int days that now have both times */
-    public function fill(int $companyId, CarbonImmutable $today): int
+    /** @return array{filled_from_erp: int, erp_out_differs: int} days, of the last days looked at */
+    public function fill(int $companyId, CarbonImmutable $today): array
     {
         // A late punch can complete a day that was filled before.
         DB::table('attendance_work_days')->where('company_id', $companyId)->where('is_incomplete', false)
-            ->whereNotNull('erp_minutes')->update($this->values(null));
+            ->whereNotNull('erp_minutes')->update(self::NOTHING);
+        // New punches can turn a day into a night shift.
+        DB::table('attendance_work_days')->where('company_id', $companyId)->where('shift', WorkShift::Night->value)
+            ->where(static fn (Builder $q) => $q->whereNotNull('erp_minutes')->orWhereNotNull('erp_other_out_at'))
+            ->update(self::NOTHING);
 
-        $from = $today->subDays((int) config('attendance.erp_days'))->toDateString();
-        /** @var array<string, \stdClass> $open */
-        $open = [];
-        DB::table('attendance_work_days')->where('company_id', $companyId)->where('is_incomplete', true)
-            ->where('shift', WorkShift::Day->value)->where('work_date', '>=', $from)
-            ->get(['id', 'punch_no', 'work_date', 'in_at', 'erp_in_at', 'erp_out_at', 'erp_minutes'])
-            ->each(static function (\stdClass $d) use (&$open): void {
-                $open[$d->punch_no.'|'.substr((string) $d->work_date, 0, 10)] = $d;
-            });
-        if ($open === []) {
-            return 0;
+        $counts = ['filled_from_erp' => 0, 'erp_out_differs' => 0];
+        $daysBack = (int) config('attendance.erp_days');
+        // The ERP is read once; the work days one day at a time, to keep memory small.
+        $lines = [];
+        foreach ($this->erp->between($today->subDays($daysBack)->toDateString(), $today->toDateString()) as $line) {
+            $lines[$line['day']][$line['employee_no']] = [$line['in'], $line['out']];
         }
-
-        $found = [];
-        foreach ($this->erp->between($from, $today->toDateString()) as $line) {
-            $key = $line['employee_no'].'|'.$line['day'];
-            if (isset($open[$key]) && ($times = $this->times($open[$key], $line)) !== null) {
-                $found[$key] = $times;
+        for ($back = $daysBack; $back >= 0; $back--) {
+            $day = $today->subDays($back)->toDateString();
+            foreach ($this->fillDay($companyId, $day, $back === 0, $lines[$day] ?? []) as $values) {
+                $counts['filled_from_erp'] += $values['erp_minutes'] === null ? 0 : 1;
+                $counts['erp_out_differs'] += $values['erp_other_out_at'] === null ? 0 : 1;
             }
         }
 
-        DB::transaction(function () use ($open, $found): void {
-            foreach ($open as $key => $day) {
-                $new = $this->values($found[$key] ?? null);
-                if ($new !== $this->values((array) $day)) {
-                    DB::table('attendance_work_days')->where('id', $day->id)->update([...$new, 'updated_at' => now()]);
+        return $counts;
+    }
+
+    /**
+     * @param  array<int|string, array{string|null, string|null}>  $lines  ERP in and out by employee number
+     * @return array<int|string, Values> what the ERP adds, by punch number
+     */
+    private function fillDay(int $companyId, string $day, bool $isToday, array $lines): array
+    {
+        $rows = DB::table('attendance_work_days')->where('company_id', $companyId)
+            ->where('work_date', $day)->where('shift', WorkShift::Day->value)
+            // Today's last punch is not the out yet, so there is nothing to compare.
+            ->when($isToday, static fn (Builder $q) => $q->where('is_incomplete', true))
+            ->get(['id', 'punch_no', 'in_at', 'out_at', 'is_incomplete', 'erp_in_at', 'erp_out_at', 'erp_minutes', 'erp_other_out_at'])
+            ->keyBy('punch_no')->all();
+
+        $found = [];
+        foreach (array_intersect_key($rows, $lines) as $number => $row) {
+            [$in, $out] = $lines[$number];
+            $line = ['day' => $day, 'in' => $in, 'out' => $out];
+            $values = $row->is_incomplete ? $this->times($row, $line) : $this->otherOut($row, $line);
+            if ($values !== null) {
+                $found[$number] = [...self::NOTHING, ...$values];
+            }
+        }
+
+        DB::transaction(function () use ($rows, $found): void {
+            foreach ($rows as $number => $row) {
+                $new = $found[$number] ?? self::NOTHING;
+                if ($new !== $this->current($row)) {
+                    DB::table('attendance_work_days')->where('id', $row->id)->update([...$new, 'updated_at' => now()]);
                 }
             }
         });
 
-        return count($found);
+        return $found;
     }
 
     /**
-     * @param  array{employee_no: string, day: string, in: string|null, out: string|null}  $line
+     * @param  array{day: string, in: string|null, out: string|null}  $line
+     * @return array{erp_other_out_at: string}|null null = the same out, or none in the ERP
+     */
+    private function otherOut(\stdClass $day, array $line): ?array
+    {
+        $out = $this->at($line['day'], $line['out']);
+        if ($out === null || $day->out_at === null || $out <= CarbonImmutable::parse((string) $day->in_at, 'UTC')) {
+            return null;
+        }
+        $apart = CarbonImmutable::parse((string) $day->out_at, 'UTC')->diffInMinutes($out, true);
+
+        return $apart > (int) config('attendance.out_differs_minutes') ? ['erp_other_out_at' => $out->format('Y-m-d H:i:s')] : null;
+    }
+
+    /**
+     * @param  array{day: string, in: string|null, out: string|null}  $line
      * @return array{erp_in_at: string|null, erp_out_at: string|null, erp_minutes: int}|null null = the ERP does not complete this day
      */
     private function times(\stdClass $day, array $line): ?array
@@ -95,16 +141,14 @@ final readonly class ErpTimeFiller
         ];
     }
 
-    /**
-     * @param  array<string, mixed>|null  $day
-     * @return array{erp_in_at: string|null, erp_out_at: string|null, erp_minutes: int|null}
-     */
-    private function values(?array $day): array
+    /** @return Values */
+    private function current(\stdClass $row): array
     {
         return [
-            'erp_in_at' => isset($day['erp_in_at']) ? (string) $day['erp_in_at'] : null,
-            'erp_out_at' => isset($day['erp_out_at']) ? (string) $day['erp_out_at'] : null,
-            'erp_minutes' => isset($day['erp_minutes']) ? (int) $day['erp_minutes'] : null,
+            'erp_in_at' => $row->erp_in_at === null ? null : (string) $row->erp_in_at,
+            'erp_out_at' => $row->erp_out_at === null ? null : (string) $row->erp_out_at,
+            'erp_minutes' => $row->erp_minutes === null ? null : (int) $row->erp_minutes,
+            'erp_other_out_at' => $row->erp_other_out_at === null ? null : (string) $row->erp_other_out_at,
         ];
     }
 
