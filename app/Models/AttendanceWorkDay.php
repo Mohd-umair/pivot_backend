@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int $company_id
  * @property string $punch_no
  * @property int|null $employee_id
+ * @property int|null $supplier_worker_id
  * @property int|null $project_id
  * @property Carbon $work_date
  * @property WorkShift $shift
@@ -34,6 +35,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $erp_minutes null = not filled from the ERP
  * @property Carbon|null $erp_other_out_at the ERP's out when it is far from the last punch
  * @property-read Employee|null $employee
+ * @property-read SupplierWorker|null $supplierWorker
  * @property-read Project|null $project
  * @property-read AttendanceDevice|null $inDevice
  * @property-read AttendanceDevice|null $outDevice
@@ -112,6 +114,12 @@ class AttendanceWorkDay extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class)->withoutGlobalScope(ProjectScope::class)->withTrashed();
+    }
+
+    /** @return BelongsTo<SupplierWorker, $this> */
+    public function supplierWorker(): BelongsTo
+    {
+        return $this->belongsTo(SupplierWorker::class)->withTrashed();
     }
 
     /** @return BelongsTo<Project, $this> */

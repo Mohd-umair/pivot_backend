@@ -167,7 +167,7 @@ it('includes numbers that are not in the employee list', function () {
         ->and(array_keys(dayRows('?date=2026-12-22&who=staff', $user)))->toBe([2])
         ->and(array_keys(dayRows('?date=2026-12-22&search=ali', $user)))->toBe([1])
         ->and($this->getJson('/api/v1/attendance/daily?date=2026-12-22&show=night')->json('totals'))
-        ->toBe(['present' => 3, 'labour' => 1, 'staff' => 1, 'unknown' => 1, 'night' => 0, 'incomplete' => 3, 'out_differs' => 0])
+        ->toBe(['present' => 3, 'labour' => 1, 'staff' => 1, 'supplier' => 0, 'unknown' => 1, 'night' => 0, 'incomplete' => 3, 'out_differs' => 0])
         ->and($this->getJson('/api/v1/attendance/daily')->json('first_day'))->toBe('2026-12-22');
 });
 

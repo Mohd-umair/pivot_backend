@@ -8,6 +8,7 @@ use App\Contracts\Attendance\PunchSource;
 use App\Models\AttendanceDevice;
 use App\Models\AttendanceSync;
 use App\Models\Employee;
+use App\Models\SupplierWorker;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -38,6 +39,10 @@ final readonly class AttendanceSyncer
             ->mapWithKeys(static fn (int $id, int|string $no): array => ['#'.mb_strtoupper(trim((string) $no)) => $id])
             ->all();
 
+        /** @var array<string, int> $suppliers */
+        $suppliers = SupplierWorker::query()->where('company_id', $companyId)->pluck('id', 'punch_no')
+            ->mapWithKeys(static fn (int $id, int|string $no): array => ['#'.$no => $id])->all();
+
         $known = $unknown = [];
         $days = 0;
         for ($day = $from; $day <= $today; $day = $day->addDay()) {
@@ -45,7 +50,7 @@ final readonly class AttendanceSyncer
             foreach ($this->source->day($day->toDateString()) as $p) {
                 $employeeId = $employees['#'.$p['employee_no']] ?? null;
                 $deviceId = $deviceIds['#'.$p['serial']] ?? null;
-                if ($employeeId === null) {
+                if ($employeeId === null && ! isset($suppliers['#'.$p['employee_no']])) {
                     $unknown['#'.$p['employee_no']] = true;
                 }
                 if ($employeeId === null || $deviceId === null) {

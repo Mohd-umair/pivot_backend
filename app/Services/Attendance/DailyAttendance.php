@@ -22,7 +22,7 @@ final readonly class DailyAttendance
 {
     public const string PERMISSION = 'manpower.view';
 
-    public const array WHO = ['labour', 'staff', 'unknown'];
+    public const array WHO = ['labour', 'staff', 'supplier', 'unknown'];
 
     public const array SHOW = ['night', 'incomplete', 'erp', 'out_differs'];
 
@@ -39,7 +39,7 @@ final readonly class DailyAttendance
             ->when($filters['show'] === 'incomplete', static fn (Builder $q) => $q->where('is_incomplete', true)->whereNull('erp_minutes'))
             ->when($filters['show'] === 'erp', static fn (Builder $q) => $q->whereNotNull('erp_minutes'))
             ->when($filters['show'] === 'out_differs', static fn (Builder $q) => $q->whereNotNull('erp_other_out_at'))
-            ->with(['employee.position', 'employee.currentProject', 'project', 'inDevice', 'outDevice'])
+            ->with(['employee.position', 'employee.currentProject', 'project', 'supplierWorker.supplier', 'inDevice', 'outDevice'])
             ->orderBy('punch_no')
             ->paginate($perPage);
     }
@@ -48,7 +48,7 @@ final readonly class DailyAttendance
      * Numbers above the list; the "Show" filter is left out of them.
      *
      * @param  Filters  $filters
-     * @return array{present: int, labour: int, staff: int, unknown: int, night: int, incomplete: int, out_differs: int}
+     * @return array{present: int, labour: int, staff: int, supplier: int, unknown: int, night: int, incomplete: int, out_differs: int}
      */
     public function totals(User $user, array $filters): array
     {
@@ -57,7 +57,8 @@ final readonly class DailyAttendance
             "COUNT(*) AS present,
              SUM(CASE WHEN {$contract} = ? THEN 1 ELSE 0 END) AS labour,
              SUM(CASE WHEN {$contract} = ? THEN 1 ELSE 0 END) AS staff,
-             SUM(CASE WHEN employee_id IS NULL THEN 1 ELSE 0 END) AS unknown_people,
+             COUNT(supplier_worker_id) AS supplier,
+             SUM(CASE WHEN employee_id IS NULL AND supplier_worker_id IS NULL THEN 1 ELSE 0 END) AS unknown_people,
              SUM(CASE WHEN shift = ? THEN 1 ELSE 0 END) AS night,
              SUM(CASE WHEN is_incomplete AND erp_minutes IS NULL THEN 1 ELSE 0 END) AS incomplete,
              COUNT(erp_other_out_at) AS out_differs",
@@ -68,6 +69,7 @@ final readonly class DailyAttendance
             'present' => (int) $row?->present,
             'labour' => (int) $row?->labour,
             'staff' => (int) $row?->staff,
+            'supplier' => (int) $row?->supplier,
             'unknown' => (int) $row?->unknown_people,
             'night' => (int) $row?->night,
             'incomplete' => (int) $row?->incomplete,
@@ -97,12 +99,14 @@ final readonly class DailyAttendance
             ->where('work_date', $filters['date'])
             ->when($mine !== null, fn (Builder $q) => $this->on($q, $mine ?? []))
             ->when($filters['project_id'] !== null, fn (Builder $q) => $this->on($q, [(int) $filters['project_id']]))
-            ->when($filters['who'] === 'unknown', static fn (Builder $q) => $q->whereNull('employee_id'))
+            ->when($filters['who'] === 'unknown', static fn (Builder $q) => $q->whereNull('employee_id')->whereNull('supplier_worker_id'))
+            ->when($filters['who'] === 'supplier', static fn (Builder $q) => $q->whereNotNull('supplier_worker_id'))
             ->when(in_array($filters['who'], ['labour', 'staff'], true), static fn (Builder $q) => $q
                 ->whereHas('employee', static fn (Builder $e) => $e->where('contract_type', $filters['who'] === 'labour' ? ContractType::Labour : ContractType::Staff)))
             ->when($filters['search'] !== '', static fn (Builder $q) => $q->where(static fn (Builder $w) => $w
                 ->where('punch_no', 'like', $like)
-                ->orWhereHas('employee', static fn (Builder $e) => $e->where('full_name', 'like', $like))));
+                ->orWhereHas('employee', static fn (Builder $e) => $e->where('full_name', 'like', $like))
+                ->orWhereHas('supplierWorker', static fn (Builder $s) => $s->where('name', 'like', $like))));
     }
 
     /**

@@ -96,6 +96,7 @@ return [
             // Can be granted per project: a timekeeper or engineer sees their own site only.
             'permissions' => [
                 'manpower.view' => ['label' => 'View daily attendance', 'description' => 'See who worked on a day, with in, out and hours from the punch machines.'],
+                'manpower.manage' => ['label' => 'Set up zones and supplier workers', 'description' => 'Add and change the zones of a project and the workers of labour suppliers. Includes View daily attendance.', 'includes' => ['manpower.view']],
             ],
         ],
 

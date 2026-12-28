@@ -25,13 +25,18 @@ final class WorkDayResource extends JsonResource
         return [
             'id' => $this->public_id,
             'punch_no' => $this->punch_no,
-            // null = this punch number is not in the employee list.
+            // Both null = nobody in the app has this punch number.
             'employee' => $employee === null ? null : [
                 'id' => $employee->public_id,
                 'full_name' => $employee->full_name,
                 'position' => $employee->position?->title,
                 'contract_type' => $employee->contract_type,
                 'can_open' => $user->can('view', $employee),
+            ],
+            'supplier_worker' => $this->supplierWorker === null ? null : [
+                'name' => $this->supplierWorker->name,
+                'supplier' => $this->supplierWorker->supplier->name,
+                'trade' => $this->supplierWorker->trade,
             ],
             'project' => $this->project === null ? null : new ProjectResource($this->project),
             // Set only when they worked somewhere else than their own project.
