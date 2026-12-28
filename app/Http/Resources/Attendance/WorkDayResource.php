@@ -38,20 +38,24 @@ final class WorkDayResource extends JsonResource
             'own_project' => $own === null || $own->id === $this->project_id ? null : new ProjectResource($own),
             'work_date' => $this->work_date->toDateString(),
             'shift' => $this->shift->value,
-            'in_at' => ($this->erp_in_at ?? $this->in_at)->toIso8601String(),
-            // Filled from the ERP: the one punch was either the in or the out.
-            'out_at' => ($this->isFilledFromErp() ? $this->erp_out_at ?? $this->in_at : $this->out_at)?->toIso8601String(),
-            'minutes' => $this->erp_minutes ?? $this->minutes,
+            'in_at' => $this->countedIn()->toIso8601String(),
+            'out_at' => $this->countedOut()?->toIso8601String(),
+            'minutes' => $this->countedMinutes(),
             'from_erp' => match (true) {
                 $this->erp_in_at !== null => 'in',
-                $this->erp_out_at !== null => 'out',
+                $this->erp_out_at !== null, $this->countsErpOut() => 'out',
                 default => null,
             },
-            // The timekeeper's out when it is far from the last punch. Shown next to it; the hours stay by the punches.
-            'erp_out_differs' => $this->erp_other_out_at === null ? null : [
-                'out_at' => $this->erp_other_out_at->toIso8601String(),
-                'minutes' => (int) $this->in_at->diffInMinutes($this->erp_other_out_at),
-            ],
+            // The out that does not count, when the last punch and the ERP are far apart.
+            'other_out' => match (true) {
+                $this->erp_other_out_at === null => null,
+                $this->countsErpOut() => ['from' => 'punch', 'out_at' => $this->out_at?->toIso8601String(), 'minutes' => $this->minutes],
+                default => [
+                    'from' => 'erp',
+                    'out_at' => $this->erp_other_out_at->toIso8601String(),
+                    'minutes' => (int) $this->in_at->diffInMinutes($this->erp_other_out_at),
+                ],
+            },
             'punches' => $this->punches,
             'in_device' => $this->deviceName($this->inDevice),
             'out_device' => $this->deviceName($this->outDevice),

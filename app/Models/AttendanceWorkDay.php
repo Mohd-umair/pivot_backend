@@ -32,7 +32,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $erp_in_at the missing in, from the ERP (ErpTimeFiller)
  * @property Carbon|null $erp_out_at the missing out, from the ERP
  * @property int|null $erp_minutes null = not filled from the ERP
- * @property Carbon|null $erp_other_out_at the ERP's out when it is far from the last punch; shown, never counted
+ * @property Carbon|null $erp_other_out_at the ERP's out when it is far from the last punch
  * @property-read Employee|null $employee
  * @property-read Project|null $project
  * @property-read AttendanceDevice|null $inDevice
@@ -62,6 +62,36 @@ class AttendanceWorkDay extends Model
     public function isFilledFromErp(): bool
     {
         return $this->erp_minutes !== null;
+    }
+
+    /** The timekeeper's out counts instead of the last punch (config attendance.out_from). */
+    public function countsErpOut(): bool
+    {
+        return $this->erp_other_out_at !== null && config('attendance.out_from') === 'erp';
+    }
+
+    public function countedIn(): Carbon
+    {
+        return $this->erp_in_at ?? $this->in_at;
+    }
+
+    /** null = still in, or the out is missing. */
+    public function countedOut(): ?Carbon
+    {
+        return match (true) {
+            $this->countsErpOut() => $this->erp_other_out_at,
+            // One punch only: it was either the in or the out.
+            $this->isFilledFromErp() => $this->erp_out_at ?? $this->in_at,
+            default => $this->out_at,
+        };
+    }
+
+    public function countedMinutes(): ?int
+    {
+        return match (true) {
+            $this->countsErpOut() => (int) $this->in_at->diffInMinutes($this->erp_other_out_at),
+            default => $this->erp_minutes ?? $this->minutes,
+        };
     }
 
     /** No usable in and out yet, but the timekeeper's record can still arrive. */

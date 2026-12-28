@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\DB;
  *
  * - A day with only one usable punch gets the other time from the ERP. The one
  *   punch keeps its place (as in or as out, whichever ERP time it is closer to).
- * - A day with both punches is never changed. When the ERP out is far from the
- *   last punch it is kept beside it, because which one counts is not decided.
+ * - A day with both punches keeps them. When the ERP out is far from the last
+ *   punch it is kept beside it; config attendance.out_from says which one counts.
  *
  * The ERP is written hours to days later, so the last days are looked at again
  * on every update. Night shifts are left alone: the ERP holds none.

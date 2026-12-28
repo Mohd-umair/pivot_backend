@@ -516,7 +516,7 @@ return [
                     'steps' => [
                         'Choose the day in the Date box. It opens on today.',
                         'Choose the project in the project list at the top of the app, or leave it on all projects.',
-                        'Each row is one person. In is their first punch, Out is their last punch, and Hours is the time between them. No break is taken off.',
+                        'Each row is one person. In is their first punch and Out is their last punch. When the ERP has a different out, the ERP out is used. Hours is the time between In and Out. No break is taken off.',
                         'Still in means the day is not over and there is no out punch yet.',
                     ],
                     'result' => 'The number cards at the top show how many people were present, and how many of them are labour, staff, on night shift or not in the employee list.',
@@ -537,7 +537,7 @@ return [
                     'steps' => [
                         'Under Show, choose Filled from ERP.',
                         'From ERP is written under the time that the timekeeper entered. The other time is the person\'s own punch.',
-                        'Only a missing time is filled. When a person has both punches, the punches are used.',
+                        'This list has only the people with a missing punch. For people with both punches, choose Different out in ERP.',
                     ],
                     'permission' => 'manpower.view',
                 ],
@@ -546,9 +546,9 @@ return [
                     'steps' => [
                         'Under Show, choose Different out in ERP.',
                         'These people have an out in the ERP that is more than one hour from their last punch.',
-                        'The Out column shows the last punch first. The ERP time is written under it, after ERP.',
-                        'The Hours column also shows both. The first number is by the punches, and the number after ERP is with the ERP out.',
-                        'The app counts the punches. Ask the timekeeper why the two times are different.',
+                        'The Out column shows the ERP time first, with From ERP under it. Their own time on the machine is written after Last punch.',
+                        'The Hours column also shows both. The first number is with the ERP out, and the number after By punch is with the last punch.',
+                        'The app counts the ERP out. If it looks wrong, ask the timekeeper to correct it in the ERP. The row follows on the next update.',
                     ],
                     'result' => 'The Different out in ERP card shows how many people this is on the chosen day.',
                     'permission' => 'manpower.view',
