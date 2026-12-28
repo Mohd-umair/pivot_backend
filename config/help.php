@@ -509,7 +509,7 @@ return [
         'attendance.daily' => [
             'title' => 'Daily attendance',
             'route' => '/attendance/daily',
-            'intro' => 'Who worked on a day, with the time in, the time out and the hours. It is filled from the punch machines by itself. Open it with Attendance, then Daily attendance, in the left menu.',
+            'intro' => 'Who worked on a day, with the time in, the time out and the hours. It is filled from the punch machines by itself, and a missing time is taken from the timekeeper\'s record in the ERP. Open it with Attendance, then Daily attendance, in the left menu.',
             'actions' => [
                 [
                     'text' => 'See who worked on a day.',
@@ -527,7 +527,17 @@ return [
                     'steps' => [
                         'Under Show, choose Missing out punch.',
                         'These people punched only once, or all their punches are within one hour, so their hours cannot be counted.',
-                        'Ask the person or the foreman what happened that day.',
+                        'Waiting for ERP means the timekeeper\'s time has not arrived yet. It can take a few days, and the row fills itself when it does.',
+                        'Missing means no time is expected any more. Ask the person or the foreman what happened that day.',
+                    ],
+                    'permission' => 'manpower.view',
+                ],
+                [
+                    'text' => 'See which times came from the ERP.',
+                    'steps' => [
+                        'Under Show, choose Filled from ERP.',
+                        'From ERP is written under the time that the timekeeper entered. The other time is the person\'s own punch.',
+                        'Only a missing time is filled. When a person has both punches, the punches are used.',
                     ],
                     'permission' => 'manpower.view',
                 ],

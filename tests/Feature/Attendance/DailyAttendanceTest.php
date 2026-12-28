@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Contracts\Attendance\PunchSource;
+use App\Contracts\Attendance\TimekeeperTimes;
 use App\Enums\WorkShift;
 use App\Models\AttendanceDevice;
 use App\Models\AttendanceWorkDay;
@@ -193,4 +194,91 @@ it('does not raise transfer requests unless they are switched on', function () {
     dayPunches([['1', 'B', '2026-12-21 06:00'], ['1', 'B', '2026-12-22 06:00']]);
 
     expect(SiteTransferRequest::query()->count())->toBe(0);
+});
+
+/** @param list<array{string, string, string|null, string|null}> $lines [number, day, in, out] */
+function erpTimes(array $lines, bool $down = false): void
+{
+    config(['attendance.erp_times' => true]);
+    app()->instance(TimekeeperTimes::class, new class($lines, $down) implements TimekeeperTimes
+    {
+        /** @param list<array{string, string, string|null, string|null}> $lines */
+        public function __construct(private readonly array $lines, private readonly bool $down) {}
+
+        public function between(string $from, string $to): iterable
+        {
+            if ($this->down) {
+                throw new RuntimeException('Login failed for user secret_login');
+            }
+            foreach ($this->lines as [$no, $day, $in, $out]) {
+                if ($day >= $from && $day <= $to) {
+                    yield ['employee_no' => $no, 'day' => $day, 'in' => $in, 'out' => $out];
+                }
+            }
+        }
+    });
+}
+
+it('takes only the missing time from the ERP and keeps the punch', function () {
+    foreach (['1', '2', '3', '4', '5'] as $no) {
+        ($this->worker)($no);
+    }
+    erpTimes([
+        ['1', '2026-12-22', '06:00', '17:30'], // punched in only
+        ['2', '2026-12-22', '06:00', '17:30'], // punched out only
+        ['3', '2026-12-22', '06:00', null], // the ERP has no out either
+        ['4', '2026-12-22', '06:00', '17:30'], // both punches are there
+        ['5', '2026-12-22', null, '17:30'],
+    ]);
+    dayPunches([
+        ['1', 'A', '2026-12-22 05:50'], ['2', 'A', '2026-12-22 17:20'], ['3', 'A', '2026-12-22 05:50'],
+        ['4', 'A', '2026-12-22 05:50'], ['4', 'A', '2026-12-22 14:00'], ['5', 'A', '2026-12-22 05:50'],
+    ]);
+
+    $user = userWith(['manpower.view']);
+    $rows = dayRows('?date=2026-12-22', $user);
+    expect($rows['1'])->toMatchArray(['in_at' => '2026-12-22T01:50:00+00:00', 'out_at' => '2026-12-22T13:30:00+00:00', 'minutes' => 700, 'from_erp' => 'out', 'incomplete' => false, 'waiting_for_erp' => false])
+        ->and($rows['2'])->toMatchArray(['in_at' => '2026-12-22T02:00:00+00:00', 'out_at' => '2026-12-22T13:20:00+00:00', 'minutes' => 680, 'from_erp' => 'in', 'incomplete' => false])
+        ->and($rows['3'])->toMatchArray(['out_at' => null, 'minutes' => null, 'from_erp' => null, 'incomplete' => true, 'waiting_for_erp' => true])
+        ->and($rows['4'])->toMatchArray(['minutes' => 490, 'from_erp' => null])
+        ->and($rows['5'])->toMatchArray(['minutes' => 700, 'from_erp' => 'out'])
+        ->and(array_keys(dayRows('?date=2026-12-22&show=erp', $user)))->toBe([1, 2, 5])
+        ->and(array_keys(dayRows('?date=2026-12-22&show=incomplete', $user)))->toBe([3])
+        ->and($this->getJson('/api/v1/attendance/daily?date=2026-12-22')->json('totals.incomplete'))->toBe(1);
+});
+
+it('lets go of the ERP time when the punch arrives late, and follows a correction', function () {
+    ($this->worker)('1');
+    ($this->worker)('2');
+    erpTimes([['1', '2026-12-22', '06:00', '17:30'], ['2', '2026-12-22', '06:00', '17:30']]);
+    dayPunches([['1', 'A', '2026-12-22 06:00'], ['2', 'A', '2026-12-22 06:00']]);
+
+    erpTimes([['1', '2026-12-22', '06:00', '17:30'], ['2', '2026-12-22', '06:00', '16:00']]);
+    dayPunches([['1', 'A', '2026-12-22 06:00'], ['1', 'A', '2026-12-22 15:00'], ['2', 'A', '2026-12-22 06:00']]);
+
+    $rows = dayRows('?date=2026-12-22');
+    expect($rows['1'])->toMatchArray(['minutes' => 540, 'from_erp' => null])
+        ->and($rows['2'])->toMatchArray(['minutes' => 600, 'from_erp' => 'out']);
+});
+
+it('stops waiting for the ERP after a week, and never waits for unknown numbers', function () {
+    ($this->worker)('1');
+    erpTimes([]);
+    dayPunches([['1', 'A', '2026-12-15 06:00'], ['1', 'A', '2026-12-16 06:00'], ['285056', 'A', '2026-12-22 06:00']]);
+
+    expect(dayRows('?date=2026-12-15')['1']['waiting_for_erp'])->toBeFalse()
+        ->and(dayRows('?date=2026-12-16')['1']['waiting_for_erp'])->toBeTrue()
+        ->and(dayRows('?date=2026-12-22')['285056'])->toMatchArray(['incomplete' => true, 'waiting_for_erp' => false]);
+});
+
+it('keeps the punches when the ERP cannot be read', function () {
+    ($this->worker)('1');
+    erpTimes([], down: true);
+    dayPunches([['1', 'A', '2026-12-22 06:00']]);
+
+    $answer = $this->actingAs(userWith(['manpower.view']))->getJson('/api/v1/attendance/daily?date=2026-12-22')->assertOk();
+    expect($answer->json('sync.erp_failed'))->toBeTrue()
+        ->and($answer->json('sync.failed_message'))->toBeNull()
+        ->and($answer->json('data.0.waiting_for_erp'))->toBeTrue()
+        ->and($answer->getContent())->not->toContain('secret_login');
 });

@@ -48,6 +48,10 @@ return [
     'rest_minutes' => 16 * 60, // no punch for this long = they were off
     'shortest_day_minutes' => 60, // punches closer together than this are one visit, not in and out
 
+    // Take a missing in or out from the timekeeper's record in the ERP. On when the ERP connection is set.
+    'erp_times' => (bool) env('ATTENDANCE_ERP_TIMES', (string) env('ERP_DB_HOST') !== ''),
+    'erp_days' => 7, // days back to look again: the ERP is filled the same day up to a few days later
+
     // Raise transfer requests (and their alerts) after each update. Parked: the project comes from the ERP.
     'transfer_requests' => (bool) env('ATTENDANCE_TRANSFER_REQUESTS', false),
 

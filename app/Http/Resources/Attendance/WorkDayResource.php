@@ -38,13 +38,20 @@ final class WorkDayResource extends JsonResource
             'own_project' => $own === null || $own->id === $this->project_id ? null : new ProjectResource($own),
             'work_date' => $this->work_date->toDateString(),
             'shift' => $this->shift->value,
-            'in_at' => $this->in_at->toIso8601String(),
-            'out_at' => $this->out_at?->toIso8601String(),
-            'minutes' => $this->minutes,
+            'in_at' => ($this->erp_in_at ?? $this->in_at)->toIso8601String(),
+            // Filled from the ERP: the one punch was either the in or the out.
+            'out_at' => ($this->isFilledFromErp() ? $this->erp_out_at ?? $this->in_at : $this->out_at)?->toIso8601String(),
+            'minutes' => $this->erp_minutes ?? $this->minutes,
+            'from_erp' => match (true) {
+                $this->erp_in_at !== null => 'in',
+                $this->erp_out_at !== null => 'out',
+                default => null,
+            },
             'punches' => $this->punches,
             'in_device' => $this->deviceName($this->inDevice),
             'out_device' => $this->deviceName($this->outDevice),
-            'incomplete' => $this->is_incomplete,
+            'incomplete' => $this->is_incomplete && ! $this->isFilledFromErp(),
+            'waiting_for_erp' => $this->isWaitingForErp(),
         ];
     }
 

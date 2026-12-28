@@ -7,6 +7,8 @@ namespace App\Models;
 use App\Enums\WorkShift;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Scopes\ProjectScope;
+use App\Support\BusinessDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -26,7 +28,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $out_at
  * @property int|null $minutes
  * @property int $punches
- * @property bool $is_incomplete
+ * @property bool $is_incomplete by the punches alone
+ * @property Carbon|null $erp_in_at the missing in, from the ERP (ErpTimeFiller)
+ * @property Carbon|null $erp_out_at the missing out, from the ERP
+ * @property int|null $erp_minutes null = not filled from the ERP
  * @property-read Employee|null $employee
  * @property-read Project|null $project
  * @property-read AttendanceDevice|null $inDevice
@@ -46,7 +51,24 @@ class AttendanceWorkDay extends Model
             'minutes' => 'integer',
             'punches' => 'integer',
             'is_incomplete' => 'boolean',
+            'erp_in_at' => 'datetime',
+            'erp_out_at' => 'datetime',
+            'erp_minutes' => 'integer',
         ];
+    }
+
+    public function isFilledFromErp(): bool
+    {
+        return $this->erp_minutes !== null;
+    }
+
+    /** No usable in and out yet, but the timekeeper's record can still arrive. */
+    public function isWaitingForErp(): bool
+    {
+        return config('attendance.erp_times')
+            && $this->is_incomplete && ! $this->isFilledFromErp()
+            && $this->employee_id !== null && $this->shift === WorkShift::Day
+            && $this->work_date->toDateString() >= CarbonImmutable::parse(BusinessDate::today())->subDays((int) config('attendance.erp_days'))->toDateString();
     }
 
     /**
