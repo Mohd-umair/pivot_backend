@@ -542,6 +542,18 @@ return [
                     'permission' => 'manpower.view',
                 ],
                 [
+                    'text' => 'Compare the last punch with the out in the ERP.',
+                    'steps' => [
+                        'Under Show, choose Different out in ERP.',
+                        'These people have an out in the ERP that is more than one hour from their last punch.',
+                        'The Out column shows the last punch first. The ERP time is written under it, after ERP.',
+                        'The Hours column also shows both. The first number is by the punches, and the number after ERP is with the ERP out.',
+                        'The app counts the punches. Ask the timekeeper why the two times are different.',
+                    ],
+                    'result' => 'The Different out in ERP card shows how many people this is on the chosen day.',
+                    'permission' => 'manpower.view',
+                ],
+                [
                     'text' => 'See the night shift.',
                     'steps' => [
                         'Under Show, choose Night shift.',

@@ -51,6 +51,7 @@ return [
     // Take a missing in or out from the timekeeper's record in the ERP. On when the ERP connection is set.
     'erp_times' => (bool) env('ATTENDANCE_ERP_TIMES', (string) env('ERP_DB_HOST') !== ''),
     'erp_days' => 7, // days back to look again: the ERP is filled the same day up to a few days later
+    'out_differs_minutes' => 60, // an ERP out further than this from the last punch is shown next to it
 
     // Raise transfer requests (and their alerts) after each update. Parked: the project comes from the ERP.
     'transfer_requests' => (bool) env('ATTENDANCE_TRANSFER_REQUESTS', false),

@@ -47,6 +47,11 @@ final class WorkDayResource extends JsonResource
                 $this->erp_out_at !== null => 'out',
                 default => null,
             },
+            // The timekeeper's out when it is far from the last punch. Shown next to it; the hours stay by the punches.
+            'erp_out_differs' => $this->erp_other_out_at === null ? null : [
+                'out_at' => $this->erp_other_out_at->toIso8601String(),
+                'minutes' => (int) $this->in_at->diffInMinutes($this->erp_other_out_at),
+            ],
             'punches' => $this->punches,
             'in_device' => $this->deviceName($this->inDevice),
             'out_device' => $this->deviceName($this->outDevice),

@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $erp_in_at the missing in, from the ERP (ErpTimeFiller)
  * @property Carbon|null $erp_out_at the missing out, from the ERP
  * @property int|null $erp_minutes null = not filled from the ERP
+ * @property Carbon|null $erp_other_out_at the ERP's out when it is far from the last punch; shown, never counted
  * @property-read Employee|null $employee
  * @property-read Project|null $project
  * @property-read AttendanceDevice|null $inDevice
@@ -54,6 +55,7 @@ class AttendanceWorkDay extends Model
             'erp_in_at' => 'datetime',
             'erp_out_at' => 'datetime',
             'erp_minutes' => 'integer',
+            'erp_other_out_at' => 'datetime',
         ];
     }
 

@@ -24,7 +24,7 @@ final readonly class DailyAttendance
 
     public const array WHO = ['labour', 'staff', 'unknown'];
 
-    public const array SHOW = ['night', 'incomplete', 'erp'];
+    public const array SHOW = ['night', 'incomplete', 'erp', 'out_differs'];
 
     public function __construct(private PermissionResolver $permissions) {}
 
@@ -38,6 +38,7 @@ final readonly class DailyAttendance
             ->when($filters['show'] === 'night', static fn (Builder $q) => $q->where('shift', WorkShift::Night))
             ->when($filters['show'] === 'incomplete', static fn (Builder $q) => $q->where('is_incomplete', true)->whereNull('erp_minutes'))
             ->when($filters['show'] === 'erp', static fn (Builder $q) => $q->whereNotNull('erp_minutes'))
+            ->when($filters['show'] === 'out_differs', static fn (Builder $q) => $q->whereNotNull('erp_other_out_at'))
             ->with(['employee.position', 'employee.currentProject', 'project', 'inDevice', 'outDevice'])
             ->orderBy('punch_no')
             ->paginate($perPage);
@@ -47,7 +48,7 @@ final readonly class DailyAttendance
      * Numbers above the list; the "Show" filter is left out of them.
      *
      * @param  Filters  $filters
-     * @return array{present: int, labour: int, staff: int, unknown: int, night: int, incomplete: int}
+     * @return array{present: int, labour: int, staff: int, unknown: int, night: int, incomplete: int, out_differs: int}
      */
     public function totals(User $user, array $filters): array
     {
@@ -58,7 +59,8 @@ final readonly class DailyAttendance
              SUM(CASE WHEN {$contract} = ? THEN 1 ELSE 0 END) AS staff,
              SUM(CASE WHEN employee_id IS NULL THEN 1 ELSE 0 END) AS unknown_people,
              SUM(CASE WHEN shift = ? THEN 1 ELSE 0 END) AS night,
-             SUM(CASE WHEN is_incomplete AND erp_minutes IS NULL THEN 1 ELSE 0 END) AS incomplete",
+             SUM(CASE WHEN is_incomplete AND erp_minutes IS NULL THEN 1 ELSE 0 END) AS incomplete,
+             COUNT(erp_other_out_at) AS out_differs",
             [ContractType::Labour->value, ContractType::Staff->value, WorkShift::Night->value],
         )->first();
 
@@ -69,6 +71,7 @@ final readonly class DailyAttendance
             'unknown' => (int) $row?->unknown_people,
             'night' => (int) $row?->night,
             'incomplete' => (int) $row?->incomplete,
+            'out_differs' => (int) $row?->out_differs,
         ];
     }
 
