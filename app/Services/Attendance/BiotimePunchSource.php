@@ -16,6 +16,7 @@ use Illuminate\Database\DatabaseManager;
  *
  * @phpstan-import-type Device from PunchSource
  * @phpstan-import-type PunchDay from PunchSource
+ * @phpstan-import-type Punch from PunchSource
  */
 final class BiotimePunchSource implements PunchSource
 {
@@ -78,6 +79,25 @@ final class BiotimePunchSource implements PunchSource
             'serial' => (string) $r->serial,
             'punches' => (int) $r->punches,
             'last_punch_at' => (string) $r->last_at,
+        ], $rows);
+    }
+
+    public function punches(string $day): array
+    {
+        $next = CarbonImmutable::parse($day)->addDay()->toDateString();
+        $rows = $this->conn()->select(
+            "SELECT DISTINCT UPPER(LTRIM(RTRIM(emp_code))) AS employee_no, UPPER(LTRIM(RTRIM(terminal_sn))) AS serial,
+                    CONVERT(varchar(19), punch_time, 120) AS punched_at
+               FROM {$this->from()}
+              WHERE punch_time >= ? AND punch_time < ? AND punch_time <= ?
+                AND emp_code <> '' AND terminal_sn IS NOT NULL AND terminal_sn <> ''",
+            ["{$day}T00:00:00", "{$next}T00:00:00", $this->latestBelievable()],
+        );
+
+        return array_map(static fn (object $r): array => [
+            'employee_no' => (string) $r->employee_no,
+            'serial' => (string) $r->serial,
+            'at' => (string) $r->punched_at,
         ], $rows);
     }
 

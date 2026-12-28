@@ -41,6 +41,16 @@ return [
     // BioTime areas whose devices count from the start. An admin can change each device.
     'worker_areas' => ['Workers'],
 
+    // Working days (in, out, hours) from the punches. Times are site time.
+    'day_starts_at' => 3, // a day shift owns the punches from 03:00 to 03:00
+    'night_starts_at' => 12, // a night shift from noon to noon
+    'evening_hour' => 15, // a first punch from this hour on is an evening start
+    'rest_minutes' => 16 * 60, // no punch for this long = they were off
+    'shortest_day_minutes' => 60, // punches closer together than this are one visit, not in and out
+
+    // Raise transfer requests (and their alerts) after each update. Parked: the project comes from the ERP.
+    'transfer_requests' => (bool) env('ATTENDANCE_TRANSFER_REQUESTS', false),
+
     // An update still "running" after this many minutes is treated as crashed.
     'stale_after_minutes' => 60,
 ];

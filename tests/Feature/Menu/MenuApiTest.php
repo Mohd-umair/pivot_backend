@@ -29,6 +29,7 @@ it('shows the full tree, nested groups included, to a holder of every permission
     expect(menuLabels($response->json('data')))->toBe([
         'Dashboard',
         'Employees',
+        ['Attendance' => ['Daily attendance']],
         ['Records' => ['Inductions', 'Certificates', 'Incidents', 'Medical']],
         ['PPE' => [
             'Issue PPE', 'Expiring PPE', 'Subcontractor PPE', 'PPE register', 'Monthly PPE report',
@@ -42,7 +43,7 @@ it('shows the full tree, nested groups included, to a holder of every permission
         ->assertJsonPath('data.0.icon', 'dashboard')
         ->assertJsonPath('data.0.route', '/dashboard')
         ->assertJsonPath('data.2.type', 'group')
-        ->assertJsonPath('data.5.children.3.type', 'group');
+        ->assertJsonPath('data.6.children.3.type', 'group');
 });
 
 it('shows the hidden attendance links again when an admin switches them on', function () {
@@ -120,7 +121,7 @@ it('reflects menu changes at once (cache is cleared on save, delete and restore)
 
     MenuItem::query()->where('label', 'Tools')->sole()->update(['is_active' => false]);
     expect(collect($this->getJson('/api/v1/me/menu')->json('data'))->pluck('label')->all())
-        ->toBe(['Home', 'Employees', 'Records', 'PPE', 'Admin']);
+        ->toBe(['Home', 'Employees', 'Attendance', 'Records', 'PPE', 'Admin']);
 });
 
 it('adds a company\'s own items to the shared menu, and only for that company', function () {
@@ -146,6 +147,6 @@ it('seeds idempotently and keeps admin edits', function () {
 
     $this->seed(MenuSeeder::class);
 
-    expect(MenuItem::query()->count())->toBe(36)
+    expect(MenuItem::query()->count())->toBe(37)
         ->and(MenuItem::query()->where('label', 'Employees')->sole()->icon)->toBe('person');
 });

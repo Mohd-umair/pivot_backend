@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Admin\SettingController;
 use App\Http\Controllers\Api\V1\Admin\UserAssignmentController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
 use App\Http\Controllers\Api\V1\Attendance\AttendanceDeviceController;
+use App\Http\Controllers\Api\V1\Attendance\DailyAttendanceController;
 use App\Http\Controllers\Api\V1\Attendance\OtherSiteController;
 use App\Http\Controllers\Api\V1\Attendance\SiteTransferRequestController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
@@ -350,6 +351,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::delete('items/{ppeItem}/variants/{variant}', [PpeItemVariantController::class, 'destroy'])->name('items.variants.destroy');
             });
         });
+
+        // Who worked on a day: in, out and hours from the punches (view only).
+        Route::get('attendance/daily', DailyAttendanceController::class)->middleware('can:manpower.view')->name('attendance.daily');
 
         // Workers punching at another site than their current project (view only).
         Route::middleware('can:attendance.view')->group(function (): void {

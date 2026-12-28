@@ -91,7 +91,15 @@ return [
             ],
         ],
 
-         'ppe_setup' => [
+        'manpower' => [
+            'label' => 'Manpower',
+            // Can be granted per project: a timekeeper or engineer sees their own site only.
+            'permissions' => [
+                'manpower.view' => ['label' => 'View daily attendance', 'description' => 'See who worked on a day, with in, out and hours from the punch machines.'],
+            ],
+        ],
+
+        'ppe_setup' => [
             'label' => 'PPE setup',
             // The item list is shared by every project, so only a company-wide grant counts.
             'company_wide_only' => true,
@@ -101,7 +109,7 @@ return [
                 'ppe.allot' => ['label' => 'Send PPE to projects', 'description' => 'Record PPE the central store sends to a project and see every project\'s stock. Includes View PPE.', 'includes' => ['ppe.view']],
             ],
         ],
-        
+
     ],
-           
+
 ];
