@@ -12,15 +12,16 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Copies recent punches into attendance_days, one row per employee, device and
- * day. Each day is replaced as a whole, so running it again is safe. Employee
- * numbers the app does not know are counted and skipped.
+ * Copies recent punches: every punch into attendance_punches, and one row per
+ * employee, device and day into attendance_days (numbers the app does not know
+ * are counted and skipped there). Each day is replaced as a whole, so running
+ * it again is safe. Then the working days are worked out (WorkDayBuilder).
  *
- * @phpstan-type Counts array{days: int, devices: int, new_devices: int, people: int, unknown_people: int}
+ * @phpstan-type Counts array{days: int, devices: int, new_devices: int, people: int, unknown_people: int, work_days: int}
  */
 final readonly class AttendanceSyncer
 {
-    public function __construct(private PunchSource $source) {}
+    public function __construct(private PunchSource $source, private WorkDayBuilder $workDays) {}
 
     /** @return Counts */
     public function sync(int $companyId): array
@@ -60,18 +61,32 @@ final readonly class AttendanceSyncer
                 ];
             }
 
-            DB::transaction(static function () use ($companyId, $day, $rows): void {
+            $punches = $this->punches($companyId, $day, $deviceIds);
+
+            DB::transaction(function () use ($companyId, $day, $rows, $punches): void {
                 DB::table('attendance_days')->where('work_date', $day->toDateString())
                     ->whereIn('attendance_device_id', DB::table('attendance_devices')->select('id')->where('company_id', $companyId))
                     ->delete();
                 foreach (array_chunk(array_values($rows), 1000) as $chunk) {
                     DB::table('attendance_days')->insert($chunk);
                 }
+
+                DB::table('attendance_punches')->where('company_id', $companyId)
+                    ->where('punched_at', '>=', $this->utc($day->toDateString()))
+                    ->where('punched_at', '<', $this->utc($day->addDay()->toDateString()))
+                    ->delete();
+                foreach (array_chunk($punches, 1000) as $chunk) {
+                    DB::table('attendance_punches')->insert($chunk);
+                }
             });
             $days++;
         }
 
         DB::table('attendance_days')->where('work_date', '<', $oldest->toDateString())->delete();
+        DB::table('attendance_punches')->where('company_id', $companyId)->where('punched_at', '<', $this->utc($oldest->toDateString()))->delete();
+
+        // One day earlier too: a night shift of that day ends with the first punches read.
+        $this->workDays->build($companyId, $from->subDay()->max($oldest), $today);
 
         return [
             'days' => $days,
@@ -79,6 +94,7 @@ final readonly class AttendanceSyncer
             'new_devices' => $new,
             'people' => count($known),
             'unknown_people' => count($unknown),
+            'work_days' => DB::table('attendance_work_days')->where('company_id', $companyId)->where('work_date', $today->toDateString())->count(),
         ];
     }
 
@@ -86,7 +102,7 @@ final readonly class AttendanceSyncer
     private function from(int $companyId, CarbonImmutable $today, CarbonImmutable $oldest): CarbonImmutable
     {
         $last = AttendanceSync::query()->where('company_id', $companyId)->where('status', 'completed')->latest('id')->first();
-        if ($last?->started_at === null) {
+        if ($last?->started_at === null || ! isset($last->counts['work_days'])) { // never, or not since working days exist
             return $oldest;
         }
 
@@ -95,6 +111,28 @@ final readonly class AttendanceSyncer
         $from = $lastDay->min($today)->subDays($reread);
 
         return $from->max($oldest);
+    }
+
+    /**
+     * @param  array<string, int>  $deviceIds
+     * @return list<array{company_id: int, punch_no: string, punched_at: string, attendance_device_id: int}>
+     */
+    private function punches(int $companyId, CarbonImmutable $day, array $deviceIds): array
+    {
+        $rows = [];
+        foreach ($this->source->punches($day->toDateString()) as $p) {
+            $deviceId = $deviceIds['#'.$p['serial']] ?? null;
+            if ($deviceId !== null) {
+                $rows[] = [
+                    'company_id' => $companyId,
+                    'punch_no' => $p['employee_no'],
+                    'punched_at' => $this->utc($p['at']),
+                    'attendance_device_id' => $deviceId,
+                ];
+            }
+        }
+
+        return $rows;
     }
 
     /** @return array{array<string, int>, int} "#serial" => id, and how many are new */

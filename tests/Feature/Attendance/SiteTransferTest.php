@@ -46,6 +46,11 @@ final class TransferPunches implements PunchSource
             array_filter($this->punches, static fn (array $p): bool => $p[2] === $day),
         ));
     }
+
+    public function punches(string $day): array
+    {
+        return [];
+    }
 }
 
 /** One attendance update; the given days are December 2026, e.g. ['1', 'B', 22, 23]. */
@@ -74,6 +79,7 @@ function onDay(int $day): void
 }
 
 beforeEach(function () {
+    config(['attendance.transfer_requests' => true]);
     onDay(23);
     [$this->p165, $this->p166, $this->p172] = array_map(
         fn (string $code): Project => Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => $code]),

@@ -60,6 +60,10 @@ final readonly class AttendanceSyncRunner
             return $sync;
         }
 
+        if (! config('attendance.transfer_requests')) {
+            return $sync;
+        }
+
         try {
             $sync->forceFill(['counts' => [...($sync->counts ?? []), 'new_transfer_requests' => $this->transfers->refresh($sync->company_id)]])->save();
         } catch (Throwable $e) {

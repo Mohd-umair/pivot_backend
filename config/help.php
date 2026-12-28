@@ -506,6 +506,58 @@ return [
             ],
         ],
 
+        'attendance.daily' => [
+            'title' => 'Daily attendance',
+            'route' => '/attendance/daily',
+            'intro' => 'Who worked on a day, with the time in, the time out and the hours. It is filled from the punch machines by itself. Open it with Attendance, then Daily attendance, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'See who worked on a day.',
+                    'steps' => [
+                        'Choose the day in the Date box. It opens on today.',
+                        'Choose the project in the project list at the top of the app, or leave it on all projects.',
+                        'Each row is one person. In is their first punch, Out is their last punch, and Hours is the time between them. No break is taken off.',
+                        'Still in means the day is not over and there is no out punch yet.',
+                    ],
+                    'result' => 'The number cards at the top show how many people were present, and how many of them are labour, staff, on night shift or not in the employee list.',
+                    'permission' => 'manpower.view',
+                ],
+                [
+                    'text' => 'Find people whose out punch is missing.',
+                    'steps' => [
+                        'Under Show, choose Missing out punch.',
+                        'These people punched only once, or all their punches are within one hour, so their hours cannot be counted.',
+                        'Ask the person or the foreman what happened that day.',
+                    ],
+                    'permission' => 'manpower.view',
+                ],
+                [
+                    'text' => 'See the night shift.',
+                    'steps' => [
+                        'Under Show, choose Night shift.',
+                        'A night counts on the day it started. Example: in at 18:00 on Monday and out at 05:00 on Tuesday is shown on Monday.',
+                        'The app decides day or night from the person\'s punches of the last two weeks, so someone who changed shift a few days ago can still show the old one.',
+                    ],
+                    'permission' => 'manpower.view',
+                ],
+                [
+                    'text' => 'See punch numbers that are not in the employee list.',
+                    'steps' => [
+                        'Under People, choose Not in the employee list.',
+                        'These are often supplier workers. The Machine column shows where they punched.',
+                    ],
+                    'permission' => 'manpower.view',
+                ],
+                [
+                    'text' => 'Find one person.',
+                    'steps' => [
+                        'Type a name or employee number in the search box.',
+                    ],
+                    'permission' => 'manpower.view',
+                ],
+            ],
+        ],
+
         'attendance.other-site' => [
             'title' => 'At another site',
             'route' => '/attendance/other-site',
