@@ -11,6 +11,8 @@ use App\Models\AttendanceSync;
 use App\Models\Company;
 use App\Models\User;
 use App\Support\Audit\ActingUser;
+use App\Support\BusinessDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -21,6 +23,7 @@ final readonly class AttendanceSyncRunner
     public function __construct(
         private AttendanceSyncer $syncer,
         private SiteTransferRaiser $transfers,
+        private ErpTimeFiller $erpTimes,
     ) {}
 
     /** "Update now" in the app: queued, so the page answers at once. */
@@ -60,6 +63,8 @@ final readonly class AttendanceSyncRunner
             return $sync;
         }
 
+        $this->fillFromErp($sync);
+
         if (! config('attendance.transfer_requests')) {
             return $sync;
         }
@@ -74,6 +79,22 @@ final readonly class AttendanceSyncRunner
         return $sync;
     }
 
+    /** The punches are in either way; a day the ERP could not be read is tried again on the next update. */
+    private function fillFromErp(AttendanceSync $sync): void
+    {
+        if (! config('attendance.erp_times')) {
+            return;
+        }
+
+        try {
+            $counts = ['filled_from_erp' => $this->erpTimes->fill($sync->company_id, CarbonImmutable::parse(BusinessDate::today()))];
+        } catch (Throwable $e) {
+            Log::error('Missing times could not be read from the ERP', ['sync' => $sync->public_id, 'error' => $e->getMessage()]);
+            $counts = ['erp_failed' => 1];
+        }
+        $sync->forceFill(['counts' => [...($sync->counts ?? []), ...$counts]])->save();
+    }
+
     public function companyId(): int
     {
         $id = Company::query()->where('code', (string) config('attendance.company_code'))->value('id');
@@ -84,7 +105,7 @@ final readonly class AttendanceSyncRunner
         return (int) $id;
     }
 
-    /** @return array{running: bool, failed_message: string|null, last_success_at: string|null, unknown_people: int, scheduled: bool, every_minutes: int} */
+    /** @return array{running: bool, failed_message: string|null, last_success_at: string|null, erp_failed: bool, unknown_people: int, scheduled: bool, every_minutes: int} */
     public function status(int $companyId): array
     {
         $latest = AttendanceSync::query()->where('company_id', $companyId)->latest('id')->first();
@@ -94,6 +115,7 @@ final readonly class AttendanceSyncRunner
             'running' => $latest !== null && $latest->status->isOpen() && ! $this->isStale($latest),
             'failed_message' => $latest?->status === AttendanceSyncStatus::Failed ? $latest->message : null,
             'last_success_at' => $good?->finished_at?->toIso8601String(),
+            'erp_failed' => isset($good->counts['erp_failed']),
             'unknown_people' => (int) ($good->counts['unknown_people'] ?? 0),
             'scheduled' => (bool) config('attendance.enabled'),
             'every_minutes' => (int) config('attendance.every_minutes'),

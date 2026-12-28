@@ -82,8 +82,8 @@ it('compares the ERP times with the punches of the same day', function (): void 
     expect(Artisan::call('erp:attendance', ['--days' => 1]))->toBe(0);
 
     expect(erpAttendanceOutput())
-        ->toContain('| Sun 2026-12-27 | 5 | 5 | 5 | 4 | 2026-12-28 09:00 | 2026-12-28 09:00 |')
-        ->toContain('| Mon 2026-12-28 | 0 | 0 | 0 | 0 | - | - |')
+        ->toContain('| Sun 2026-12-27 | 5 | 5 | 5 | 4 | 2026-12-28 09:00 | 2026-12-28 09:00 | 5 |')
+        ->toContain('| Mon 2026-12-28 | 0 | 0 | 0 | 0 | - | - | 5 |')
         ->toContain('| CheckOut | 4 | 1 |')
         ->toContain('CheckIn is the same time as ActualCheckIn on 1 line(s)')
         ->toContain('| 06:00 - 17:00 | 2 |')
@@ -94,6 +94,10 @@ it('compares the ERP times with the punches of the same day', function (): void 
         ->toContain('1 person-day(s) have a time in the ERP but no punch')
         ->toContain('| Within 5 minutes | 1 | 0 |')
         ->toContain('| 31 to 60 minutes | 0 | 1 |')
+        ->toContain('| ERP out is later than the last punch | 0 |')
+        ->toContain('| 06:00 - 16:00 | 1 |') // in the ERP only
+        ->toContain('10. People who first punched after 15:00')
+        ->toContain('| 18:00 - 05:00 | 1 |')
         ->not->toContain('70001');
 
     foreach ([...$erp->queries, ...$biotime->queries] as $sql) {

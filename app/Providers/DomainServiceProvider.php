@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Alerts\DigestChannel;
+use App\Contracts\Attendance\PunchSource;
+use App\Contracts\Attendance\TimekeeperTimes;
 use App\Contracts\Audit\SensitiveAccessLogger;
 use App\Contracts\Auth\PermissionCatalog;
 use App\Contracts\Auth\PermissionResolver;
 use App\Contracts\Dashboard\DashboardSummaryProvider;
-use App\Contracts\Attendance\PunchSource;
 use App\Contracts\Erp\EmployeeSource;
 use App\Contracts\Qr\QrCodeGenerator;
 use App\Contracts\Security\BlindIndexer;
@@ -26,13 +27,14 @@ use App\Policies\UserPolicy;
 use App\Services\Alerts\DigestChannels;
 use App\Services\Alerts\InAppDigestChannel;
 use App\Services\Alerts\MailDigestChannel;
+use App\Services\Attendance\BiotimePunchSource;
+use App\Services\Attendance\ErpTimekeeperTimes;
 use App\Services\Audit\DatabaseSensitiveAccessLogger;
 use App\Services\Auth\CachedPermissionResolver;
 use App\Services\Auth\ConfigPermissionCatalog;
 use App\Services\Auth\DatabasePermissionResolver;
 use App\Services\Auth\LoginService;
 use App\Services\Dashboard\EmployeeDashboardSummaryProvider;
-use App\Services\Attendance\BiotimePunchSource;
 use App\Services\Erp\SqlViewEmployeeSource;
 use App\Services\Help\HelpCatalog;
 use App\Services\Qr\EndroidQrCodeGenerator;
@@ -89,6 +91,8 @@ final class DomainServiceProvider extends ServiceProvider
             config('erp.transfers.view') === null ? null : (string) config('erp.transfers.view'),
             (array) config('erp.transfers.columns', []),
         ));
+
+        $this->app->bind(TimekeeperTimes::class, ErpTimekeeperTimes::class);
 
         // Another attendance system = another PunchSource class bound here.
         $this->app->bind(PunchSource::class, static fn (Application $app): PunchSource => new BiotimePunchSource(

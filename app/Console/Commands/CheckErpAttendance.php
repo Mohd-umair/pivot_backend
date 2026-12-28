@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\Employee;
+use App\Models\Project;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -22,6 +23,9 @@ use Throwable;
  *
  *   php artisan erp:attendance            the last 7 days
  *   php artisan erp:attendance --days=14
+ *
+ * @phpstan-type ErpEntry array{in: int|null, out: int|null, actual_out: int|null, job: string}
+ * @phpstan-type PunchEntry array{n: int, first: int, last: int}
  */
 #[Signature('erp:attendance {--days=7 : How many days to look at, 1 to 31}')]
 #[Description('Show what the ERP attendance holds, when it arrives, and how well it matches the BioTime punches')]
@@ -57,25 +61,34 @@ final class CheckErpAttendance extends Command
         $employees = Employee::query()->withoutGlobalScopes()->whereNull('deleted_at')->pluck('employee_no')
             ->mapWithKeys(fn (mixed $no): array => [$this->key($no) => true])->all();
 
-        $arrivals = [];
+        $projects = Project::query()->withoutGlobalScopes()->pluck('code')
+            ->mapWithKeys(fn (mixed $code): array => [$this->key($code) => true])->all();
+
+        $arrivals = $yesterday = [];
         for ($day = $today->subDays($days); $day <= $today; $day = $day->addDay()) {
             // One day at a time: about 10,000 people each.
             $rows = $this->erpDay($erp, $day);
-            $arrivals[] = $this->arrival($day, $rows);
-            array_walk($rows, $this->countRow(...));
+            $punches = $this->punchDay($biotime, $day);
+            $arrivals[] = [...$this->arrival($day, $rows), count($punches)];
+            array_walk($rows, fn (\stdClass $r) => $this->countRow($r, $projects));
+            $people = $this->byPerson($rows);
+            $this->compareNights($yesterday, $punches);
             if ($day < $today) {
-                $this->compare($this->byPerson($rows), $this->punchDay($biotime, $day), $employees);
+                $this->compare($people, $punches, $employees, $day);
+                $yesterday = $this->eveningStarts($people, $punches);
             }
         }
 
         $this->components->info('1. ERP attendance by day (today is included, to see how late it arrives)');
-        $this->table(['Day', 'Lines', 'People', 'With in', 'With out', 'First entered', 'Last entered'], $arrivals);
+        $this->table(['Day', 'Lines', 'People', 'With in', 'With out', 'First entered', 'Last entered', 'People in BioTime'], $arrivals);
 
         $this->showColumns();
         $this->showValues('3. Shifts in the ERP', 'shift', 'Shift');
         $this->showValues('4. Most common in and out times (typed times look round)', 'pair', 'In - out');
         $this->showNight();
         $this->showComparison();
+        $this->showOutDifference();
+        $this->showOnlyErp();
 
         return self::SUCCESS;
     }
@@ -97,7 +110,7 @@ final class CheckErpAttendance extends Command
         ));
     }
 
-    /** @return array<string, array{n: int, first: int, last: int}> first and last punch in minutes of the day, by punch number */
+    /** @return array<string, PunchEntry> first and last punch in minutes of the day, by punch number */
     private function punchDay(ConnectionInterface $db, CarbonImmutable $day): array
     {
         $table = implode('.', array_map(
@@ -135,9 +148,14 @@ final class CheckErpAttendance extends Command
         ];
     }
 
-    private function countRow(\stdClass $r): void
+    /** @param array<string, bool> $projects */
+    private function countRow(\stdClass $r, array $projects): void
     {
         $this->add('lines');
+        $job = trim((string) $r->job);
+        if ($job !== '') {
+            isset($projects[$this->key($job)]) ? $this->add('job_known') : $this->addValue('job_unknown', $job);
+        }
         foreach (['check_in', 'check_out', 'break_in', 'break_out', 'actual_in', 'actual_out', 'shift', 'job', 'category', 'boq', 'machine'] as $column) {
             $value = trim((string) $r->{$column});
             if ($value !== '') {
@@ -168,7 +186,7 @@ final class CheckErpAttendance extends Command
      * One entry per person; a line with both times wins over one without.
      *
      * @param  list<\stdClass>  $rows
-     * @return array<string, array{in: int|null, out: int|null}>
+     * @return array<string, ErpEntry>
      */
     private function byPerson(array $rows): array
     {
@@ -178,6 +196,8 @@ final class CheckErpAttendance extends Command
             $entry = [
                 'in' => $this->isTime($r->check_in) ? $this->minutes($r->check_in) : null,
                 'out' => $this->isTime($r->check_out) ? $this->minutes($r->check_out) : null,
+                'actual_out' => (string) $r->actual_out === '' ? null : $this->minutes(substr((string) $r->actual_out, 11, 5)),
+                'job' => trim((string) $r->job) ?: '(no project)',
             ];
             if (isset($people[$key])) {
                 $this->add('extra_lines');
@@ -192,11 +212,11 @@ final class CheckErpAttendance extends Command
     }
 
     /**
-     * @param  array<string, array{in: int|null, out: int|null}>  $erp
-     * @param  array<string, array{n: int, first: int, last: int}>  $punches
+     * @param  array<string, ErpEntry>  $erp
+     * @param  array<string, PunchEntry>  $punches
      * @param  array<string, bool>  $employees
      */
-    private function compare(array $erp, array $punches, array $employees): void
+    private function compare(array $erp, array $punches, array $employees, CarbonImmutable $day): void
     {
         foreach ($punches as $key => $p) {
             $entry = $erp[$key] ?? null;
@@ -221,12 +241,69 @@ final class CheckErpAttendance extends Command
                 $this->add('compared');
                 $this->add('in:'.$this->distance($entry['in'] - $p['first']));
                 $this->add('out:'.$this->distance($entry['out'] - $p['last']));
+                if (abs($entry['out'] - $p['last']) > 60) {
+                    $this->countOutDifference($entry, $p, $day);
+                }
             }
         }
-        $this->add('only_erp', count(array_filter(
-            array_diff_key($erp, $punches),
-            static fn (array $e): bool => $e['in'] !== null || $e['out'] !== null,
-        )));
+        foreach (array_diff_key($erp, $punches) as $e) {
+            if ($e['in'] !== null || $e['out'] !== null) {
+                $this->add('only_erp');
+                $this->addValue('only_erp_job', $e['job']);
+                $this->addValue('only_erp_pair', $this->clock($e['in']).' - '.$this->clock($e['out']));
+            }
+        }
+    }
+
+    /**
+     * @param  ErpEntry  $erp
+     * @param  PunchEntry  $punch
+     */
+    private function countOutDifference(array $erp, array $punch, CarbonImmutable $day): void
+    {
+        $this->add('far');
+        $this->add($erp['out'] > $punch['last'] ? 'far:later' : 'far:earlier');
+        $this->add($punch['n'] === 2 ? 'far:two' : 'far:more');
+        if ($erp['actual_out'] !== null) {
+            $this->add(abs($erp['actual_out'] - $punch['last']) <= 5 ? 'far:actual_punch' : 'far:actual_other');
+        }
+        $this->addValue('far_hour', sprintf('%02d:00', intdiv($punch['last'], 60)));
+        $this->addValue('far_out', $this->clock($erp['out']));
+        $this->addValue('far_day', $day->format('D Y-m-d'));
+        $this->addValue('far_job', $erp['job']);
+    }
+
+    /**
+     * People whose first punch of the day was in the evening, with their ERP line.
+     *
+     * @param  array<string, ErpEntry>  $erp
+     * @param  array<string, PunchEntry>  $punches
+     * @return array<string, ErpEntry|null>
+     */
+    private function eveningStarts(array $erp, array $punches): array
+    {
+        $starts = [];
+        foreach ($punches as $key => $p) {
+            if ($p['first'] >= self::EVENING) {
+                $starts[$key] = $erp[$key] ?? null;
+            }
+        }
+
+        return $starts;
+    }
+
+    /**
+     * @param  array<string, ErpEntry|null>  $yesterday  evening starts
+     * @param  array<string, PunchEntry>  $punches  the next day
+     */
+    private function compareNights(array $yesterday, array $punches): void
+    {
+        foreach ($yesterday as $key => $erp) {
+            if (($punches[$key]['first'] ?? self::EVENING) < 10 * 60) {
+                $this->addValue('evening', $erp === null ? 'Not in ERP' : $this->clock($erp['in']).' - '.$this->clock($erp['out']));
+                $this->addValue('evening_job', $erp['job'] ?? 'Not in ERP');
+            }
+        }
     }
 
     private function showColumns(): void
@@ -274,6 +351,37 @@ final class CheckErpAttendance extends Command
         ));
     }
 
+    private function showOutDifference(): void
+    {
+        $this->components->info("8. The {$this->count('far')} day(s) where the ERP out is more than 1 hour from the last punch");
+        $this->table(['What', 'Days'], [
+            ['ERP out is later than the last punch', $this->count('far:later')],
+            ['ERP out is earlier than the last punch', $this->count('far:earlier')],
+            ['The person punched 2 times', $this->count('far:two')],
+            ['The person punched 3 times or more', $this->count('far:more')],
+            ['ERP ActualCheckOut is the last punch', $this->count('far:actual_punch')],
+            ['ERP ActualCheckOut is another time', $this->count('far:actual_other')],
+        ]);
+        $this->showValues('Hour of their last punch', 'far_hour', 'Hour');
+        $this->showValues('Their out in the ERP', 'far_out', 'CheckOut');
+        $this->showValues('By day', 'far_day', 'Day');
+        $this->showValues('By project', 'far_job', 'JobID');
+    }
+
+    private function showOnlyErp(): void
+    {
+        $this->components->info("9. The {$this->count('only_erp')} person-day(s) in the ERP without any punch");
+        $this->showValues('By project', 'only_erp_job', 'JobID');
+        $this->showValues('Their times in the ERP', 'only_erp_pair', 'In - out');
+
+        $this->components->info('10. People who first punched after 15:00 and again before 10:00 the next day (night shift, or a forgotten punch)');
+        $this->showValues('Their times in the ERP', 'evening', 'In - out');
+        $this->showValues('By project', 'evening_job', 'JobID');
+
+        $this->components->info("11. ERP projects: {$this->count('job_known')} line(s) have a JobID that is a project code in this app");
+        $this->showValues('JobIDs that are not', 'job_unknown', 'JobID');
+    }
+
     private function showValues(string $title, string $group, string $header): void
     {
         $values = $this->values[$group] ?? [];
@@ -303,6 +411,11 @@ final class CheckErpAttendance extends Command
     private function isTime(?string $time): bool
     {
         return $time !== null && $time !== '' && $time !== '00:00';
+    }
+
+    private function clock(?int $minutes): string
+    {
+        return $minutes === null ? 'none' : sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
     }
 
     private function minutes(string $time): int

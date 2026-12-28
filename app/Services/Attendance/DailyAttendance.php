@@ -24,7 +24,7 @@ final readonly class DailyAttendance
 
     public const array WHO = ['labour', 'staff', 'unknown'];
 
-    public const array SHOW = ['night', 'incomplete'];
+    public const array SHOW = ['night', 'incomplete', 'erp'];
 
     public function __construct(private PermissionResolver $permissions) {}
 
@@ -36,7 +36,8 @@ final readonly class DailyAttendance
     {
         return $this->query($user, $filters)
             ->when($filters['show'] === 'night', static fn (Builder $q) => $q->where('shift', WorkShift::Night))
-            ->when($filters['show'] === 'incomplete', static fn (Builder $q) => $q->where('is_incomplete', true))
+            ->when($filters['show'] === 'incomplete', static fn (Builder $q) => $q->where('is_incomplete', true)->whereNull('erp_minutes'))
+            ->when($filters['show'] === 'erp', static fn (Builder $q) => $q->whereNotNull('erp_minutes'))
             ->with(['employee.position', 'employee.currentProject', 'project', 'inDevice', 'outDevice'])
             ->orderBy('punch_no')
             ->paginate($perPage);
@@ -57,7 +58,7 @@ final readonly class DailyAttendance
              SUM(CASE WHEN {$contract} = ? THEN 1 ELSE 0 END) AS staff,
              SUM(CASE WHEN employee_id IS NULL THEN 1 ELSE 0 END) AS unknown_people,
              SUM(CASE WHEN shift = ? THEN 1 ELSE 0 END) AS night,
-             SUM(CASE WHEN is_incomplete THEN 1 ELSE 0 END) AS incomplete",
+             SUM(CASE WHEN is_incomplete AND erp_minutes IS NULL THEN 1 ELSE 0 END) AS incomplete",
             [ContractType::Labour->value, ContractType::Staff->value, WorkShift::Night->value],
         )->first();
 
