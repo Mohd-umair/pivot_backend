@@ -12,9 +12,9 @@ declare(strict_types=1);
 | Order in this file = sort_order.
 */
 return [
-    ['type' => 'link', 'label' => 'Dashboard', 'icon' => 'dashboard', 'route' => '/dashboard', 'permission' => null],
+    ['type' => 'link', 'label' => 'Dashboard', 'icon' => 'dashboard', 'route' => '/dashboard', 'permission' => 'dashboard.overview.view'],
 
-    ['type' => 'link', 'label' => 'Employees', 'icon' => 'badge', 'route' => '/employees', 'permission' => 'employees.view'],
+    ['type' => 'link', 'label' => 'Employees', 'icon' => 'badge', 'route' => '/employees', 'permission' => 'employees.list.view'],
 
     ['type' => 'group', 'label' => 'Attendance', 'icon' => 'schedule', 'children' => [
         ['type' => 'link', 'label' => 'Daily attendance', 'icon' => 'event_available', 'route' => '/attendance/daily', 'permission' => 'manpower.view'],
@@ -31,10 +31,10 @@ return [
     ]],
 
     ['type' => 'group', 'label' => 'Records', 'icon' => 'assignment', 'children' => [
-        ['type' => 'link', 'label' => 'Inductions', 'icon' => 'school', 'route' => '/inductions', 'permission' => 'hse.view'],
-        ['type' => 'link', 'label' => 'Certificates', 'icon' => 'workspace_premium', 'route' => '/certificates', 'permission' => 'hse.view'],
-        ['type' => 'link', 'label' => 'Incidents', 'icon' => 'report', 'route' => '/incidents', 'permission' => 'hse.view'],
-        ['type' => 'link', 'label' => 'Medical', 'icon' => 'medical_services', 'route' => '/medical', 'permission' => 'medical.view'],
+        ['type' => 'link', 'label' => 'Inductions', 'icon' => 'school', 'route' => '/inductions', 'permission' => 'safety.inductions.view'],
+        ['type' => 'link', 'label' => 'Certificates', 'icon' => 'workspace_premium', 'route' => '/certificates', 'permission' => 'safety.certificates.view'],
+        ['type' => 'link', 'label' => 'Incidents', 'icon' => 'report', 'route' => '/incidents', 'permission' => 'safety.incidents.view'],
+        ['type' => 'link', 'label' => 'Medical', 'icon' => 'medical_services', 'route' => '/medical', 'permission' => 'medical.screenings.view'],
     ]],
 
     ['type' => 'group', 'label' => 'PPE', 'icon' => 'safety_check', 'children' => [
@@ -52,8 +52,8 @@ return [
     ['type' => 'group', 'label' => 'Tools', 'icon' => 'handyman', 'children' => [
         ['type' => 'link', 'label' => 'QR & Stickers', 'icon' => 'qr_code_2', 'route' => '/qr-stickers', 'permission' => 'qr.tags.view'],
         ['type' => 'link', 'label' => 'Scan helmet', 'icon' => 'qr_code_scanner', 'route' => '/scan', 'permission' => 'qr.tags.scan'],
-        ['type' => 'link', 'label' => 'Import', 'icon' => 'upload_file', 'route' => '/import', 'permission' => 'import.run'],
-        ['type' => 'link', 'label' => 'Reports', 'icon' => 'bar_chart', 'route' => '/reports', 'permission' => 'reports.export'],
+        ['type' => 'link', 'label' => 'Import', 'icon' => 'upload_file', 'route' => '/import', 'permission' => 'employees.list.import'],
+        ['type' => 'link', 'label' => 'Reports', 'icon' => 'bar_chart', 'route' => '/reports', 'permission' => 'employees.list.export'],
     ]],
 
     ['type' => 'group', 'label' => 'Admin', 'icon' => 'admin_panel_settings', 'children' => [

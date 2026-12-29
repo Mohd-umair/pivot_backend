@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Queries\EmployeeListQuery;
 use App\Services\Compliance\ComplianceService;
 use App\Services\Compliance\ComplianceWindow;
+use App\Support\Auth\ComplianceVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
@@ -22,16 +23,15 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Excel reports. Rows are the employee list's rows (ProjectScope + the same
- * filters), narrowed to the projects where the user holds reports.export:
- * viewing a project does not by itself allow taking its data away.
+ * filters), narrowed to the projects where the user holds the report's
+ * export permission: viewing a project does not by itself allow taking its data
+ * away, and exporting does not show what the pages hide (ComplianceVisibility).
  * Every export is written to sensitive_access_logs.
  *
  * @phpstan-import-type Filters from EmployeeListQuery
  */
 final readonly class ReportExporter
 {
-    public const string PERMISSION = 'reports.export';
-
     public function __construct(
         private EmployeeListQuery $list,
         private PermissionResolver $permissions,
@@ -43,30 +43,35 @@ final readonly class ReportExporter
     /** @param Filters $filters */
     public function employees(User $user, array $filters, Request $request): BinaryFileResponse
     {
-        $query = $this->query($user, $filters);
+        $query = $this->query($user, $filters, 'employees.list.export');
         $this->record($user, 'employees', $filters, $query, $request);
 
-        return Excel::download(new EmployeesExport($query, $this->window), $this->fileName('employees'));
+        return Excel::download(new EmployeesExport($query, $this->window, $this->visibility($user)), $this->fileName('employees'));
     }
 
     /** @param Filters $filters */
     public function compliance(User $user, array $filters, Request $request): BinaryFileResponse
     {
         // Compliance is tracked for active employees only.
-        $query = $this->query($user, $filters)->where('employees.status', EmployeeStatus::Active->value);
+        $query = $this->query($user, $filters, 'safety.compliance.export')->where('employees.status', EmployeeStatus::Active->value);
         $this->record($user, 'compliance', $filters, $query, $request);
 
-        return Excel::download(new ComplianceExport($query, $this->compliance, $this->window), $this->fileName('compliance'));
+        return Excel::download(new ComplianceExport($query, $this->compliance, $this->window, $this->visibility($user)), $this->fileName('compliance'));
+    }
+
+    private function visibility(User $user): ComplianceVisibility
+    {
+        return ComplianceVisibility::for($this->permissions->for($user));
     }
 
     /**
      * @param  Filters  $filters
      * @return Builder<Employee>
      */
-    public function query(User $user, array $filters): Builder
+    public function query(User $user, array $filters, string $permission): Builder
     {
         $query = $this->list->build($filters);
-        $projectIds = $this->permissions->for($user)->projectIdsWith(self::PERMISSION);
+        $projectIds = $this->permissions->for($user)->projectIdsWith($permission);
 
         return $projectIds === null ? $query : $query->whereIn('employees.current_project_id', $projectIds);
     }

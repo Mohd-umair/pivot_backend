@@ -82,7 +82,7 @@ function syncAndMap(): void
 /** @return array<string, array<string, mixed>> report rows by employee number */
 function awayRows(string $query = ''): array
 {
-    return collect(test()->actingAs(userWith(['attendance.view', 'employees.view']))
+    return collect(test()->actingAs(userWith(['attendance.view', ...EMPLOYEES_VIEW]))
         ->getJson("/api/v1/attendance/other-site{$query}")->assertOk()->json('data'))
         ->keyBy('employee.employee_no')->all();
 }
@@ -190,7 +190,7 @@ it('shows only workers the user may see', function () {
     syncAndMap();
 
     $user = userWith(['attendance.view']);
-    assignRole($user, makeRole(['employees.view'], 'Site'), $this->p166);
+    assignRole($user, makeRole(EMPLOYEES_VIEW, 'Site'), $this->p166);
 
     expect($this->actingAs($user)->getJson('/api/v1/attendance/other-site')->assertOk()->json('data.*.employee.employee_no'))->toBe(['2']);
 });
@@ -271,14 +271,14 @@ it('refuses a project of another company', function () {
 });
 
 it('checks permissions, company-wide only', function () {
-    $viewer = userWith(['attendance.view', 'employees.view']);
+    $viewer = userWith(['attendance.view', ...EMPLOYEES_VIEW]);
     $siteOnly = userWith(['attendance.devices'], $this->p165);
 
     $this->actingAs($viewer)->getJson('/api/v1/attendance/other-site')->assertOk();
     $this->actingAs($viewer)->getJson('/api/v1/admin/attendance/devices')->assertForbidden();
     $this->actingAs($viewer)->postJson('/api/v1/admin/attendance/sync')->assertForbidden();
     $this->actingAs($siteOnly)->getJson('/api/v1/attendance/other-site')->assertForbidden();
-    $this->actingAs(userWith(['employees.view']))->getJson('/api/v1/attendance/other-site')->assertForbidden();
+    $this->actingAs(userWith(EMPLOYEES_VIEW))->getJson('/api/v1/attendance/other-site')->assertForbidden();
 });
 
 it('updates from the app and refuses a second update while one runs', function () {
@@ -301,7 +301,7 @@ it('exports the same rows to Excel', function () {
     syncAndMap();
     Excel::fake();
 
-    $this->actingAs(userWith(['attendance.view', 'employees.view']))->get('/api/v1/attendance/other-site.xlsx?min_days=2')->assertOk();
+    $this->actingAs(userWith(['attendance.view', ...EMPLOYEES_VIEW]))->get('/api/v1/attendance/other-site.xlsx?min_days=2')->assertOk();
 
     Excel::assertDownloaded('at-another-site-2026-12-23.xlsx', function (OtherSiteExport $export): bool {
         $rows = iterator_to_array($export->generator(), false);

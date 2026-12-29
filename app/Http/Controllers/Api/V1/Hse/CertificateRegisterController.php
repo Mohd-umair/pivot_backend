@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\V1\Hse;
 use App\Enums\ComplianceStatus;
 use App\Enums\EmployeeStatus;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Hse\HseListRequest;
+use App\Http\Requests\Hse\CertificateListRequest;
 use App\Http\Resources\Hse\CertificateResource;
 use App\Models\EmployeeCertificate;
 use App\Models\Project;
@@ -25,7 +25,7 @@ final class CertificateRegisterController extends Controller
 {
     public function __construct(private readonly ComplianceWindow $window) {}
 
-    public function index(HseListRequest $request): JsonResponse
+    public function index(CertificateListRequest $request): JsonResponse
     {
         $base = $this->filtered($request);
 
@@ -68,19 +68,19 @@ final class CertificateRegisterController extends Controller
     }
 
     /** @return Builder<EmployeeCertificate> */
-    private function filtered(HseListRequest $request): Builder
+    private function filtered(CertificateListRequest $request): Builder
     {
         $like = $request->likePattern();
         $type = $request->validated('type');
         $project = $request->project();
-        $hseProjects = $request->hseProjectIds();
+        $projectIds = $request->projectIds();
 
         return ComplianceService::latestCertificates(EmployeeCertificate::query())
             ->when(is_string($type), fn (Builder $q) => $q->whereHas('certificateType', fn (Builder $t) => $t->where('public_id', $type)))
             // whereHas applies Employee's ProjectScope: only the user's projects.
             ->whereHas('employee', fn (Builder $e) => $e
                 ->where('status', EmployeeStatus::Active)
-                ->when($hseProjects !== null, fn (Builder $q) => $q->whereIn('current_project_id', $hseProjects ?? []))
+                ->when($projectIds !== null, fn (Builder $q) => $q->whereIn('current_project_id', $projectIds ?? []))
                 ->when($project, fn (Builder $q, Project $p) => $q->where('current_project_id', $p->id))
                 ->when($like !== null, fn (Builder $q) => $q->where(fn (Builder $w) => $w
                     ->where('full_name', 'like', $like)

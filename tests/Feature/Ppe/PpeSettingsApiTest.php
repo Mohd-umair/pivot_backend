@@ -14,7 +14,7 @@ it('needs ppe.settings company-wide', function () {
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
 
     $this->actingAs(userWith(['ppe.settings'], $project))->getJson('/api/v1/ppe/items')->assertForbidden();
-    $this->actingAs(userWith(['hse.edit']))->postJson('/api/v1/ppe/items', ['name' => 'X', 'unit' => 'NOS'])->assertForbidden();
+    $this->actingAs(userWith(SAFETY_EDIT))->postJson('/api/v1/ppe/items', ['name' => 'X', 'unit' => 'NOS'])->assertForbidden();
 });
 
 it('lists items with their variants', function () {

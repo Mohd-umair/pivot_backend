@@ -49,7 +49,7 @@ beforeEach(function () {
 
     EmployeeIdentityDocument::factory()->create(['employee_id' => $this->day31->id, 'doc_type' => IdentityDocumentType::Passport, 'expiry_date' => '2027-01-10']);
 
-    $this->viewer = userWith(['employees.view', 'hse.view', 'sensitive.view'], $this->p1);
+    $this->viewer = userWith([...EMPLOYEES_VIEW, ...SAFETY_VIEW, 'employees.documents.reveal'], $this->p1);
 });
 
 it('counts the induction register by status on the user\'s projects', function () {
@@ -139,6 +139,6 @@ it('gives the HSE form options with the current settings', function () {
         ->assertJsonStructure(['data' => ['certificate_types' => [['id', 'name', 'validity_months']], 'violation_types', 'incident_types', 'injury_types', 'ppe_items']]);
 });
 
-it('needs employees.view for the registers', function (string $url) {
+it('needs employees.list.view for the registers', function (string $url) {
     $this->actingAs(userWith(['qr.tags.scan'], $this->p1))->getJson($url)->assertForbidden();
 })->with(['/api/v1/inductions/register', '/api/v1/certificates', '/api/v1/hse/options', '/api/v1/incidents']);

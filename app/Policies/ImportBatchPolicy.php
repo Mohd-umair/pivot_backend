@@ -10,7 +10,7 @@ use App\Models\ImportBatch;
 use App\Models\User;
 
 /**
- * The HR file touches every project, so importing needs import.run granted
+ * The HR file touches every project, so importing needs employees.list.import granted
  * company-wide; a project-level grant is not enough. Batches of another
  * company answer 404.
  */
@@ -20,7 +20,7 @@ final readonly class ImportBatchPolicy
 
     public function run(User $user): bool
     {
-        return $this->permissions->for($user)->hasCompanyWide('import.run');
+        return $this->permissions->for($user)->hasCompanyWide('employees.list.import');
     }
 
     public function manage(User $user, ImportBatch $batch): bool

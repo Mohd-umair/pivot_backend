@@ -31,14 +31,15 @@ final class EmployeeOptionsController extends Controller
         $permissions = $resolver->for($user);
 
         $projects = Project::query()
-            ->accessible($permissions->projectIdsWith('employees.view'))
+            ->accessible($permissions->projectIdsWith('employees.list.view'))
             ->orderByDesc('is_head_office')->orderBy('code')
             ->get(['id', 'public_id', 'code', 'name'])
             ->map(fn (Project $p): array => [
                 'id' => $p->public_id,
                 'code' => $p->code,
                 'name' => $p->name,
-                'can_edit' => $permissions->has('hr.edit', $p->id),
+                'can_add' => $permissions->has('employees.list.add', $p->id),
+                'can_transfer_to' => $permissions->has('employees.transfers.add', $p->id),
             ]);
 
         return response()->json(['data' => [

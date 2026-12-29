@@ -16,7 +16,7 @@ declare(strict_types=1);
 | is `module.feature.action`, e.g. qr.tags.add:
 |
 |   'qr' => ['label' => 'Helmet QR', 'features' => [
-|       'tags' => ['label' => 'Helmet tags', 'needs' => ['employees.view'], 'actions' => [
+|       'tags' => ['label' => 'Helmet tags', 'needs' => ['employees.list.view'], 'actions' => [
 |           'view' => ['description' => '...'],
 |           'add' => ['description' => '...'],
 |           'print' => ['description' => '...'],
@@ -25,7 +25,7 @@ declare(strict_types=1);
 |
 | - Actions: view, add, edit, delete, import, export have their own column in
 |   the role editor. Any other name (print, approve, ...) is allowed too and
-|   shows under "Other". "edit" covers update: there is no separate update.
+|   shows on a line under the feature. "edit" covers update: there is no separate update.
 | - Every action brings the feature's `view` with it. An action that works
 |   without the page says 'standalone' => true.
 | - 'includes' => [keys] on an action: holding it grants those too.
@@ -52,21 +52,124 @@ return [
     'guard' => 'web',
 
     'modules' => [
-        'employees' => [
-            'label' => 'Employees',
-            'permissions' => [
-                'employees.view' => ['label' => 'View employees', 'description' => 'See the employee list and basic profile.'],
-                'hr.edit' => ['label' => 'Edit HR part', 'description' => 'Personal, emergency and location data.'],
-                'sensitive.view' => ['label' => 'View sensitive IDs', 'description' => 'Passport, Emirates ID and visa numbers. Every view is logged.'],
-                'import.run' => ['label' => 'Run Excel import', 'description' => 'Upload the HR list and apply it.'],
+        'dashboard' => [
+            'label' => 'Dashboard',
+            'features' => [
+                'overview' => [
+                    'label' => 'Overview',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'Open the dashboard. Each card shows only what the other permissions allow.'],
+                    ],
+                ],
             ],
         ],
-        'hse' => [
-            'label' => 'HSE',
-            'permissions' => [
-                'hse.view' => ['label' => 'View HSE part', 'description' => 'See induction, training, violations and incidents, and the PPE given to a worker on their profile (read only). Without it the profile and the menu leave out induction, training, violations and incidents.'],
-                // `includes`: holding this permission also grants those (you cannot edit what you cannot see).
-                'hse.edit' => ['label' => 'Edit HSE part', 'description' => 'Record induction, training, violations and incidents. Includes View HSE part. Giving PPE needs Give PPE.', 'includes' => ['hse.view']],
+        'employees' => [
+            'label' => 'Employees',
+            'features' => [
+                'list' => [
+                    'label' => 'Employee list',
+                    'actions' => [
+                        // Also decides which workers a user can find anywhere in the app (ProjectScope).
+                        'view' => ['description' => 'See the employee list and the basic profile: name, number, position, project, photo.'],
+                        'add' => ['description' => 'Add a new employee. The ID documents and emergency contacts steps need their own Add permission.'],
+                        'edit' => ['description' => 'Change personal and job details, and the photo.'],
+                        'delete' => ['description' => 'Delete an employee.'],
+                        // The HR file spans every project. Import has its own page, so it brings no View.
+                        'import' => ['description' => 'Upload the HR Excel list and apply it.', 'standalone' => true, 'needs' => [], 'company_wide_only' => true],
+                        'export' => ['description' => 'Download the employee list as Excel.'],
+                    ],
+                ],
+                'documents' => [
+                    'label' => 'ID documents',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'See which ID documents an employee has and when they expire. The numbers stay hidden.'],
+                        'add' => ['description' => 'Add an ID document with its scanned copy.'],
+                        'edit' => ['description' => 'Change an ID document or replace its copy.'],
+                        'delete' => ['description' => 'Delete an ID document.'],
+                        'reveal' => ['label' => 'Show number and copy', 'description' => 'See the full passport, Emirates ID and visa number and open the scanned copy. Every view is logged.'],
+                    ],
+                ],
+                'contacts' => [
+                    'label' => 'Emergency contacts',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'See the emergency contacts.'],
+                        'add' => ['description' => 'Add an emergency contact.'],
+                        'edit' => ['description' => 'Change an emergency contact.'],
+                        'delete' => ['description' => 'Delete an emergency contact.'],
+                    ],
+                ],
+                'transfers' => [
+                    'label' => 'Project transfers',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'See the projects an employee worked on.'],
+                        'add' => ['description' => 'Move employees to another project. Needed on both projects.'],
+                    ],
+                ],
+            ],
+        ],
+        'safety' => [
+            'label' => 'Safety',
+            'features' => [
+                'inductions' => [
+                    'label' => 'Inductions',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'See inductions and the induction status, on the Inductions page, the employee list, the profile and in Excel.'],
+                        'add' => ['description' => 'Record an induction, for one worker or a whole session.'],
+                        'edit' => ['description' => 'Change an induction.'],
+                        'delete' => ['description' => 'Delete an induction.'],
+                    ],
+                ],
+                'certificates' => [
+                    'label' => 'Certificates',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'See certificates, when they expire, and their scanned copies.'],
+                        'add' => ['description' => 'Add a certificate.'],
+                        'edit' => ['description' => 'Change a certificate or replace its copy.'],
+                        'delete' => ['description' => 'Delete a certificate.'],
+                    ],
+                ],
+                'violations' => [
+                    'label' => 'Violations',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'See the safety violations of a worker.'],
+                        'add' => ['description' => 'Record a violation.'],
+                        'edit' => ['description' => 'Change a violation.'],
+                        'delete' => ['description' => 'Delete a violation.'],
+                    ],
+                ],
+                'incidents' => [
+                    'label' => 'Incidents',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'See incidents and the workers involved.'],
+                        'add' => ['description' => 'Report an incident.'],
+                        'edit' => ['description' => 'Change an incident.'],
+                        'delete' => ['description' => 'Delete an incident.'],
+                    ],
+                ],
+                'compliance' => [
+                    'label' => 'Compliance report',
+                    // Without these two the report leaves out the induction and certificate columns.
+                    'needs' => ['employees.list.view', 'safety.inductions.view', 'safety.certificates.view'],
+                    'actions' => [
+                        'export' => ['description' => 'Download the compliance report as Excel.'],
+                    ],
+                ],
+                'worker-ppe' => [
+                    'label' => 'PPE on the profile',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        // Never opens the PPE pages: those need the PPE permissions.
+                        'view' => ['description' => 'See the PPE given to a worker, on their profile only.'],
+                    ],
+                ],
             ],
         ],
         'qr' => [
@@ -74,7 +177,7 @@ return [
             'features' => [
                 'tags' => [
                     'label' => 'Helmet tags',
-                    'needs' => ['employees.view'],
+                    'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'Open QR & Stickers: the workers with their helmet tag, and who still needs one.'],
                         'add' => ['description' => 'Issue a tag, or a new code when a helmet is lost.'],
@@ -88,16 +191,42 @@ return [
         ],
         'medical' => [
             'label' => 'Medical',
-            'permissions' => [
-                'medical.view' => ['label' => 'View medical data', 'description' => 'Screenings, diseases and health register. Every view is logged.'],
-                'medical.edit' => ['label' => 'Edit medical data', 'description' => 'Record screenings and diseases.'],
-                'medical.summary' => ['label' => 'Medical summary', 'description' => 'Fitness result and date of the latest screenings only; no notes, diseases or files.'],
-            ],
-        ],
-        'reports' => [
-            'label' => 'Reports',
-            'permissions' => [
-                'reports.export' => ['label' => 'Export reports', 'description' => 'Download employee and compliance lists as Excel.'],
+            'features' => [
+                'screenings' => [
+                    'label' => 'Screenings',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'Open the Medical page and see screenings with their notes. Every view is logged.'],
+                        'add' => ['description' => 'Record a screening.'],
+                        'edit' => ['description' => 'Change a screening.'],
+                        'delete' => ['description' => 'Delete a screening.'],
+                    ],
+                ],
+                'diseases' => [
+                    'label' => 'Diseases',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'See the diseases of a worker, and the medical alert after a helmet scan. Every view is logged.'],
+                        'add' => ['description' => 'Record a disease.'],
+                        'edit' => ['description' => 'Change a disease.'],
+                        'delete' => ['description' => 'Delete a disease.'],
+                    ],
+                ],
+                'register' => [
+                    'label' => 'Health register',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'See the health register of a worker and its copy. Every view is logged.'],
+                        'edit' => ['description' => 'Open or change the health register and its copy.'],
+                    ],
+                ],
+                'summary' => [
+                    'label' => 'Fitness result',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'See the result and date of the latest screenings only: no notes, diseases or files.'],
+                    ],
+                ],
             ],
         ],
         'ppe' => [
@@ -136,7 +265,7 @@ return [
             // The list compares every project, so only a company-wide grant counts.
             'company_wide_only' => true,
             'permissions' => [
-                'attendance.view' => ['label' => 'View workers at another site', 'description' => 'See workers who punch at another site than their current project. Also needs View employees.'],
+                'attendance.view' => ['label' => 'View workers at another site', 'description' => 'See workers who punch at another site than their current project. Also needs Employee list: View.'],
                 'attendance.devices' => ['label' => 'Set up punch devices', 'description' => 'Choose the project of each punch device and update the punches. Includes View workers at another site.', 'includes' => ['attendance.view']],
             ],
         ],

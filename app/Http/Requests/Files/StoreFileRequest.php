@@ -23,8 +23,8 @@ use Illuminate\Validation\Validator;
  * uploads): the photo, an identity document, a certificate or the health
  * register. PDF / JPG / PNG, checked by content, at most
  * induction.files.max_upload_kb. An identity document takes an optional
- * `side` (front, the default, or back). Each category needs the edit right of its
- * part (hr.edit, hse.edit, medical.edit) on the employee's project.
+ * `side` (front, the default, or back). Each category needs the add or edit
+ * permission of its part on the employee's project (FileAttachment).
  */
 final class StoreFileRequest extends FormRequest
 {
@@ -90,7 +90,8 @@ final class StoreFileRequest extends FormRequest
                 return;
             }
 
-            Gate::authorize(FileAttachment::abilities($category)[1], $employee);
+            $permissions = FileAttachment::permissions($category);
+            abort_unless(Gate::any([$permissions['add'], $permissions['edit']], $employee), 403);
 
             $record = $this->record($category, $employee);
             if ($record === null) {
@@ -110,6 +111,9 @@ final class StoreFileRequest extends FormRequest
                 $this->input('side') === 'back' => 'back_file_id',
                 default => 'file_id',
             };
+            if ($record->getAttribute($column) !== null) {
+                Gate::authorize($permissions['edit'], $employee); // replacing a copy is a change
+            }
             $this->target = new FileAttachment($category, $employee, $record, $column);
         }];
     }

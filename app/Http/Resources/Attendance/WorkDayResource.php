@@ -31,7 +31,7 @@ final class WorkDayResource extends JsonResource
                 'full_name' => $employee->full_name,
                 'position' => $employee->position?->title,
                 'contract_type' => $employee->contract_type,
-                'can_open' => $user->can('view', $employee),
+                'can_open' => $user->can('employees.list.view', $employee),
             ],
             'supplier_worker' => $this->supplierWorker === null ? null : [
                 'name' => $this->supplierWorker->name,

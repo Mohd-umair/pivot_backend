@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
- * A chronic or occupational disease (restricted: medical.view). Notes are
+ * A chronic or occupational disease (restricted: medical.diseases.view). Notes are
  * encrypted. The scan card shows only a "medical alert" flag, never this.
  *
  * @property int $id

@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Queries\EmployeeListQuery;
 use App\Queries\EmployeeListSummary;
 use App\Services\Employees\EmployeeService;
+use App\Support\Auth\ComplianceVisibility;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -53,13 +54,13 @@ final class EmployeeController extends Controller
         $filters = $request->validated();
 
         return response()->json([
-            'data' => $summary->counts($filters, $permissions->for($user)->has('hse.view')),
+            'data' => $summary->counts($filters, ComplianceVisibility::for($permissions->for($user))),
         ]);
     }
 
     public function show(Employee $employee): EmployeeResource
     {
-        Gate::authorize('view', $employee);
+        Gate::authorize('employees.list.view', $employee);
 
         return new EmployeeResource($this->loadProfile($employee));
     }
@@ -89,7 +90,7 @@ final class EmployeeController extends Controller
 
     public function destroy(Employee $employee): Response
     {
-        Gate::authorize('delete', $employee);
+        Gate::authorize('employees.list.delete', $employee);
         $this->employees->delete($employee);
 
         return response()->noContent();

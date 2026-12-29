@@ -16,7 +16,7 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * Nurse worklist: employees waiting for a pre-employment or post-induction
- * screening on the projects where the user has medical.view, with the count
+ * screening on the projects where the user has medical.screenings.view, with the count
  * of each list for the tabs. Shows no medical data, only who is pending.
  */
 final class MedicalWorklistController extends Controller
@@ -31,7 +31,7 @@ final class MedicalWorklistController extends Controller
         /** @var User $user */
         $user = $request->user();
         $project = $request->project();
-        $projectIds = $project !== null ? [$project->id] : $this->permissions->for($user)->projectIdsWith('medical.view');
+        $projectIds = $project !== null ? [$project->id] : $this->permissions->for($user)->projectIdsWith('medical.screenings.view');
         $like = $request->likePattern();
         $workers = $request->workerFilter();
         $type = $request->type();

@@ -26,7 +26,7 @@ final class HealthRegisterController extends Controller
 
     public function show(Request $request, Employee $employee): JsonResponse
     {
-        Gate::authorize('viewMedical', $employee);
+        Gate::authorize('medical.register.view', $employee);
         /** @var User $user */
         $user = $request->user();
         $this->accessLog->record(SensitiveAction::ViewMedical, $user, $employee, $request, ['section' => 'health_register']);

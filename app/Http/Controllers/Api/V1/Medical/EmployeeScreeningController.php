@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * Medical screenings of one employee, newest first. Reading needs
- * medical.view on the employee's project and is logged; writing medical.edit.
+ * medical.screenings.view on the employee's project and is logged.
  */
 final class EmployeeScreeningController extends Controller
 {
@@ -32,7 +32,7 @@ final class EmployeeScreeningController extends Controller
 
     public function index(Request $request, Employee $employee): AnonymousResourceCollection
     {
-        Gate::authorize('viewMedical', $employee);
+        Gate::authorize('medical.screenings.view', $employee);
         /** @var User $user */
         $user = $request->user();
         $this->accessLog->record(SensitiveAction::ViewMedical, $user, $employee, $request, ['section' => 'screenings']);
@@ -56,7 +56,7 @@ final class EmployeeScreeningController extends Controller
 
     public function destroy(Employee $employee, MedicalScreening $medicalScreening): Response
     {
-        Gate::authorize('editMedical', $employee);
+        Gate::authorize('medical.screenings.delete', $employee);
         $this->medical->deleteScreening($medicalScreening);
 
         return response()->noContent();

@@ -22,7 +22,7 @@ final class EmployeeViolationController extends Controller
 
     public function index(Employee $employee): AnonymousResourceCollection
     {
-        Gate::authorize('viewHse', $employee);
+        Gate::authorize('safety.violations.view', $employee);
 
         return ViolationResource::collection(
             $employee->violations()->with(['project:id,public_id,code,name', 'violationType'])
@@ -46,7 +46,7 @@ final class EmployeeViolationController extends Controller
 
     public function destroy(Employee $employee, HseViolation $violation): Response
     {
-        Gate::authorize('editHse', $employee);
+        Gate::authorize('safety.violations.delete', $employee);
         $this->violations->delete($violation);
 
         return response()->noContent();

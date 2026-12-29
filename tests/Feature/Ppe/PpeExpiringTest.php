@@ -29,7 +29,7 @@ beforeEach(function () {
     $this->tower = Employee::factory()->onProject($this->p2)->create(['employee_no' => '40001', 'full_name' => 'Tower Worker']);
 
     $this->admin = superAdmin();
-    $this->officer = userWith(['employees.view', 'ppe.view'], $this->p1);
+    $this->officer = userWith([...EMPLOYEES_VIEW, 'ppe.view'], $this->p1);
 });
 
 function expiringIssue(Employee $worker, string $date, PpeItem $item): void
@@ -109,8 +109,8 @@ it('leaves out PPE given again, returned, of inactive items, of leavers and of s
 });
 
 it('needs ppe.view on the project; the HSE permissions do not open it', function () {
-    $this->actingAs(userWith(['employees.view', 'hse.edit'], $this->p1))->getJson('/api/v1/ppe/expiring')->assertForbidden();
-    $this->actingAs(userWith(['employees.view'], $this->p1))->getJson('/api/v1/ppe/expiring')->assertForbidden();
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...SAFETY_EDIT], $this->p1))->getJson('/api/v1/ppe/expiring')->assertForbidden();
+    $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))->getJson('/api/v1/ppe/expiring')->assertForbidden();
     $this->actingAs($this->officer)->getJson('/api/v1/ppe/expiring?project='.$this->p2->public_id)->assertForbidden();
     $this->getJson('/api/v1/ppe/expiring?status=lost&days=0')->assertUnprocessable()->assertJsonValidationErrors(['status', 'days']);
 });

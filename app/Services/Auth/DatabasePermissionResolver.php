@@ -72,7 +72,7 @@ final readonly class DatabasePermissionResolver implements PermissionResolver
     }
 
     /**
-     * A permission brings the ones it includes (hse.edit -> hse.view).
+     * A permission brings the ones it includes (employees.contacts.edit -> employees.contacts.view).
      *
      * @param  list<string>  $names
      * @return list<string>

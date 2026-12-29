@@ -75,7 +75,7 @@ class EmployeeIdentityDocument extends Model
             ->where('doc_number_hash', app(BlindIndexer::class)->hash($type->value, $number));
     }
 
-    /** "784-****-****-1234" style masking for people without sensitive.view. */
+    /** "784-****-****-1234" style masking for people without employees.documents.reveal. */
     public function maskedNumber(): string
     {
         $plain = app(BlindIndexer::class)->normalize($this->doc_number);

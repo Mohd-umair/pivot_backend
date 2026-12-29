@@ -22,7 +22,7 @@ beforeEach(function () {
 
 it('refuses a role end date in the past or before the start', function (?string $from, ?string $to, bool $ok) {
     $user = activeUser();
-    $role = makeRole(['employees.view'], 'Viewer');
+    $role = makeRole(EMPLOYEES_VIEW, 'Viewer');
     $body = ['valid_from' => $from, 'valid_to' => $to];
 
     $grant = $this->postJson("/api/v1/admin/users/{$user->public_id}/assignments", ['role' => $role->public_id, 'project' => null, ...$body]);

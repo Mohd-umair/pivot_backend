@@ -52,7 +52,7 @@ it('offers the form pick-lists', function () {
     $response = $this->actingAs($this->admin)->getJson('/api/v1/admin/menu-items/options')->assertOk();
 
     expect(collect($response->json('data.types'))->pluck('value')->all())->toBe(['section', 'group', 'link'])
-        ->and(collect($response->json('data.permissions'))->flatMap(fn ($m) => collect($m['permissions'])->pluck('key'))->all())->toContain('menu.manage', 'employees.view')
+        ->and(collect($response->json('data.permissions'))->flatMap(fn ($m) => collect($m['permissions'])->pluck('key'))->all())->toContain('menu.manage', 'employees.list.view')
         ->and(collect($response->json('data.routes'))->pluck('path')->all())->toContain('/dashboard', '/admin/settings/menu')
         ->and($response->json('data.icons'))->toContain('dashboard');
 });
@@ -111,7 +111,7 @@ it('edits an item and clears the fields its type does not use', function () {
     $this->actingAs($this->admin)->putJson('/api/v1/admin/menu-items/'.menuId('Reports'), [
         'type' => 'link', 'label' => 'Reports (Excel)', 'icon' => 'analytics', 'route' => '/reports',
         'external_url' => 'https://example.com/reports', 'open_in_new_tab' => true,
-        'permission_key' => 'reports.export', 'parent_id' => menuId('Tools'), 'is_active' => false,
+        'permission_key' => 'employees.list.export', 'parent_id' => menuId('Tools'), 'is_active' => false,
     ])->assertOk()
         ->assertJsonPath('data.label', 'Reports (Excel)')
         ->assertJsonPath('data.route', null)

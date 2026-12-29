@@ -20,9 +20,9 @@ beforeEach(function () {
     foreach (['qr.manage', 'qr.scan'] as $old) {
         Permission::query()->create(['name' => $old, 'guard_name' => 'web', 'module' => 'hse']);
     }
-    $this->manager = makeRole(['employees.view', 'qr.manage', 'qr.scan'], 'Manager');
+    $this->manager = makeRole(['employees.list.view', 'qr.manage', 'qr.scan'], 'Manager');
     $this->scanner = makeRole(['qr.scan'], 'Scanner');
-    $this->other = makeRole(['employees.view'], 'Other');
+    $this->other = makeRole(['employees.list.view'], 'Other');
     $this->deleted = makeRole(['qr.manage'], 'Deleted');
     $this->deleted->delete();
     foreach (['qr.manage' => '/qr-stickers', 'qr.scan' => '/scan'] as $key => $route) {
@@ -37,9 +37,9 @@ beforeEach(function () {
 it('gives every role the new keys of what it held, deleted roles too', function () {
     $this->migration->up();
 
-    expect(($this->held)($this->manager))->toBe(['employees.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan', 'qr.tags.view'])
+    expect(($this->held)($this->manager))->toBe(['employees.list.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan', 'qr.tags.view'])
         ->and(($this->held)($this->scanner))->toBe(['qr.tags.scan'])
-        ->and(($this->held)($this->other))->toBe(['employees.view'])
+        ->and(($this->held)($this->other))->toBe(['employees.list.view'])
         ->and(($this->held)($this->deleted))->toBe(['qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.view'])
         ->and(($this->links)())->toBe(['qr.tags.view', 'qr.tags.scan'])
         ->and(DB::table('permissions')->whereIn('name', ['qr.manage', 'qr.scan'])->exists())->toBeFalse()
@@ -63,7 +63,7 @@ it('puts everything back on rollback', function () {
     $this->migration->up();
     $this->migration->down();
 
-    expect(($this->held)($this->manager))->toBe(['employees.view', 'qr.manage', 'qr.scan'])
+    expect(($this->held)($this->manager))->toBe(['employees.list.view', 'qr.manage', 'qr.scan'])
         ->and(($this->held)($this->scanner))->toBe(['qr.scan'])
         ->and(($this->held)($this->deleted))->toBe(['qr.manage'])
         ->and(($this->links)())->toBe(['qr.manage', 'qr.scan'])

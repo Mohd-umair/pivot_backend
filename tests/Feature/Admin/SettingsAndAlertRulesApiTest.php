@@ -17,8 +17,8 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-15 10:00', 'Asia/Dubai'));
     $this->seed(SettingsSeeder::class);
     $this->admin = userWith(['settings.manage']);
-    $this->hseRole = makeRole(['employees.view'], 'HSE Admin');
-    $this->officeRole = makeRole(['employees.view'], 'HO Database Manager');
+    $this->hseRole = makeRole([...EMPLOYEES_VIEW, ...SAFETY_VIEW], 'HSE Admin');
+    $this->officeRole = makeRole([...EMPLOYEES_VIEW, ...SAFETY_VIEW], 'HO Database Manager');
 });
 
 /* ---------- access ---------- */

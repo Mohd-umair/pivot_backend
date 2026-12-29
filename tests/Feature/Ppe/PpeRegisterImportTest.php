@@ -73,7 +73,7 @@ beforeEach(function () {
     $this->darkXl = PpeItemVariant::query()->create(['ppe_item_id' => $this->coverall->id, 'colour' => 'Civil dark blue', 'size' => 'XL']);
     PpeItemVariant::query()->create(['ppe_item_id' => $this->coverall->id, 'colour' => 'Civil dark blue', 'size' => 'L']);
 
-    $this->officer = userWith(['employees.view', 'ppe.issue'], $this->p1);
+    $this->officer = userWith([...EMPLOYEES_VIEW, 'ppe.issue'], $this->p1);
 });
 
 /** Upload the register as the officer and return the batch id. */
@@ -200,7 +200,7 @@ it('downloads the rows that could not be imported', function () {
 });
 
 it('needs ppe.issue on the project, and keeps each import to its uploader', function () {
-    $this->actingAs(userWith(['employees.view', 'ppe.view'], $this->p1))
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, 'ppe.view'], $this->p1))
         ->post('/api/v1/ppe/register-imports', ['file' => oldRegister()], ['Accept' => 'application/json'])
         ->assertForbidden();
 
@@ -210,6 +210,6 @@ it('needs ppe.issue on the project, and keeps each import to its uploader', func
     $this->postJson("/api/v1/ppe/register-imports/{$id}/analyse", ['sheet' => 'Register-1', 'header_row' => 6])
         ->assertUnprocessable()->assertJsonValidationErrors('project');
 
-    $this->actingAs(userWith(['employees.view', 'ppe.issue'], $this->p1))->getJson("/api/v1/ppe/register-imports/{$id}")->assertNotFound();
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, 'ppe.issue'], $this->p1))->getJson("/api/v1/ppe/register-imports/{$id}")->assertNotFound();
     expect(ImportBatch::query()->count())->toBe(1);
 });

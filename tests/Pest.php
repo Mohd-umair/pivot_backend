@@ -30,6 +30,49 @@ function spaHeaders(): array
     return ['Origin' => 'http://localhost:4200', 'Referer' => 'http://localhost:4200/'];
 }
 
+/*
+| Groups of permissions for tests that are about something else than the
+| permission itself. A test of one permission names that key.
+*/
+const EMPLOYEES_VIEW = [
+    'dashboard.overview.view',
+    'employees.list.view',
+    'employees.documents.view',
+    'employees.contacts.view',
+    'employees.transfers.view',
+];
+const EMPLOYEES_EDIT = [
+    'employees.list.add', 'employees.list.edit', 'employees.list.delete',
+    'employees.documents.add', 'employees.documents.edit', 'employees.documents.delete',
+    'employees.contacts.add', 'employees.contacts.edit', 'employees.contacts.delete',
+    'employees.transfers.add',
+];
+const SAFETY_VIEW = [
+    'safety.inductions.view',
+    'safety.certificates.view',
+    'safety.violations.view',
+    'safety.incidents.view',
+    'safety.worker-ppe.view',
+];
+const SAFETY_EDIT = [
+    'safety.worker-ppe.view',
+    'safety.inductions.add', 'safety.inductions.edit', 'safety.inductions.delete',
+    'safety.certificates.add', 'safety.certificates.edit', 'safety.certificates.delete',
+    'safety.violations.add', 'safety.violations.edit', 'safety.violations.delete',
+    'safety.incidents.add', 'safety.incidents.edit', 'safety.incidents.delete',
+];
+const MEDICAL_VIEW = [
+    'medical.screenings.view',
+    'medical.diseases.view',
+    'medical.register.view',
+    'medical.summary.view',
+];
+const MEDICAL_EDIT = [
+    'medical.screenings.add', 'medical.screenings.edit', 'medical.screenings.delete',
+    'medical.diseases.add', 'medical.diseases.edit', 'medical.diseases.delete',
+    'medical.register.edit',
+];
+
 /** @param list<string> $permissions */
 function makeRole(array $permissions, string $name = 'Test Role', bool $system = false): Role
 {

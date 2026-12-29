@@ -51,11 +51,11 @@ it('shows the hidden attendance links again when an admin switches them on', fun
 
     $labels = menuLabels($this->actingAs(userWith(['transfers.approve']))->getJson('/api/v1/me/menu')->json('data'));
 
-    expect($labels)->toBe(['Dashboard', ['Attendance' => ['Transfer requests']]]);
+    expect($labels)->toBe([['Attendance' => ['Transfer requests']]]);
 });
 
 it('hides items the user lacks and drops groups left empty', function () {
-    $response = $this->actingAs(userWith(['employees.view', 'hse.view']))->getJson('/api/v1/me/menu')->assertOk();
+    $response = $this->actingAs(userWith([...EMPLOYEES_VIEW, ...SAFETY_VIEW]))->getJson('/api/v1/me/menu')->assertOk();
 
     expect(menuLabels($response->json('data')))->toBe([
         'Dashboard',
@@ -65,7 +65,7 @@ it('hides items the user lacks and drops groups left empty', function () {
 });
 
 it('shows the medical team no HSE links', function () {
-    $response = $this->actingAs(userWith(['employees.view', 'medical.view']))->getJson('/api/v1/me/menu')->assertOk();
+    $response = $this->actingAs(userWith([...EMPLOYEES_VIEW, ...MEDICAL_VIEW]))->getJson('/api/v1/me/menu')->assertOk();
 
     expect(menuLabels($response->json('data')))->toBe([
         'Dashboard',
@@ -78,18 +78,17 @@ it('keeps only the parents a deep item needs', function () {
     $response = $this->actingAs(userWith(['audit.view']))->getJson('/api/v1/me/menu')->assertOk();
 
     expect(menuLabels($response->json('data')))->toBe([
-        'Dashboard',
         ['Admin' => ['Audit log']],
     ]);
 });
 
 it('counts a permission granted on one project, but admin items only company-wide', function () {
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
-    $user = userWith(['employees.view', 'users.manage'], $project);
+    $user = userWith([...EMPLOYEES_VIEW, 'users.manage'], $project);
 
     $labels = menuLabels($this->actingAs($user)->getJson('/api/v1/me/menu')->json('data'));
 
-    // Inductions, Certificates and Incidents need hse.view, which this user does not have.
+    // Inductions, Certificates and Incidents need their own view permission, which this user does not have.
     expect($labels)->toBe([
         'Dashboard',
         'Employees',

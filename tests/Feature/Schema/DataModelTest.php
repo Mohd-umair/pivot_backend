@@ -109,7 +109,7 @@ it('scopes the compliance view to the user\'s projects', function () {
     $other = Project::factory()->create(['company_id' => pivotCompany()->id]);
     Employee::factory()->onProject($other)->count(2)->create();
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view'], 'Viewer'), $this->project);
+    assignRole($user, makeRole(EMPLOYEES_VIEW, 'Viewer'), $this->project);
 
     Sanctum::actingAs($user);
     $this->app['auth']->guard('web')->setUser($user);

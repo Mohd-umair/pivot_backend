@@ -8,6 +8,7 @@ use App\Contracts\Alerts\DigestChannel;
 use App\Contracts\Attendance\PunchSource;
 use App\Contracts\Attendance\TimekeeperTimes;
 use App\Contracts\Audit\SensitiveAccessLogger;
+use App\Contracts\Auth\OwnedByProject;
 use App\Contracts\Auth\PermissionCatalog;
 use App\Contracts\Auth\PermissionResolver;
 use App\Contracts\Dashboard\DashboardSummaryProvider;
@@ -151,9 +152,10 @@ final class DomainServiceProvider extends ServiceProvider
 
     /**
      * Every catalog permission becomes a Gate ability, so controllers, routes
-     * (`can:hr.edit`) and policies all go through the same resolver:
-     *   $user->can('hse.edit')            -> anywhere
-     *   $user->can('hse.edit', $project)  -> on that project
+     * (`can:employees.list.view`) and policies all go through the same resolver:
+     *   $user->can('safety.incidents.add')             -> anywhere
+     *   $user->can('safety.incidents.add', $project)   -> on that project
+     *   $user->can('safety.incidents.edit', $incident) -> on the project of that record
      */
     private function registerPermissionGate(): void
     {
@@ -169,10 +171,14 @@ final class DomainServiceProvider extends ServiceProvider
                 return $permissions->hasCompanyWide($ability);
             }
 
-            $project = $arguments[0] ?? null;
-            $projectId = $project instanceof Project ? $project->id : (is_int($project) ? $project : null);
+            $on = $arguments[0] ?? null;
+            if ($on instanceof OwnedByProject) {
+                $projectId = $on->permissionProjectId();
 
-            return $permissions->has($ability, $projectId);
+                return $projectId === null ? $permissions->hasCompanyWide($ability) : $permissions->has($ability, $projectId);
+            }
+
+            return $permissions->has($ability, $on instanceof Project ? $on->id : (is_int($on) ? $on : null));
         });
     }
 

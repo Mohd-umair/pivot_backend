@@ -13,7 +13,7 @@ it('needs ppe.settings company-wide', function () {
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
 
     $this->actingAs(userWith(['ppe.settings'], $project))->getJson('/api/v1/ppe/reasons')->assertForbidden();
-    $this->actingAs(userWith(['hse.edit']))->postJson('/api/v1/ppe/reasons', ['name' => 'X', 'deducts' => false])->assertForbidden();
+    $this->actingAs(userWith(SAFETY_EDIT))->postJson('/api/v1/ppe/reasons', ['name' => 'X', 'deducts' => false])->assertForbidden();
 });
 
 it('lists the reasons with the newest first', function () {

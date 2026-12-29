@@ -35,7 +35,7 @@ final class SiteTransferRequestResource extends JsonResource
                 'status' => $employee->status,
                 'project' => $employee->currentProject === null ? null : new ProjectResource($employee->currentProject),
                 // The profile opens only for people who may see the worker's current project.
-                'can_open' => $user->can('view', $employee),
+                'can_open' => $user->can('employees.list.view', $employee),
             ],
             'from_project' => $this->fromProject === null ? null : new ProjectResource($this->fromProject),
             'to_project' => $this->toProject === null ? null : new ProjectResource($this->toProject),

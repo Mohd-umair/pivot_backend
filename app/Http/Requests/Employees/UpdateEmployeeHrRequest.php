@@ -17,7 +17,7 @@ final class UpdateEmployeeHrRequest extends FormRequest
     {
         $employee = $this->route('employee');
 
-        return $employee instanceof Employee && ($this->user()?->can('update', $employee) ?? false);
+        return $employee instanceof Employee && ($this->user()?->can('employees.list.edit', $employee) ?? false);
     }
 
     /** @return array<string, mixed> */

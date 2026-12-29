@@ -28,9 +28,7 @@ final class DashboardSummaryRequest extends FormRequest
             return false;
         }
 
-        return $project === null
-            ? $permissions->has('employees.view')
-            : $permissions->has('employees.view', $project->id);
+        return $permissions->has('dashboard.overview.view', $project?->id);
     }
 
     /** @return array<string, list<string>> */

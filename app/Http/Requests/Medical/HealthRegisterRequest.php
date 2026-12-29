@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Medical;
 
+use App\Http\Requests\Hse\HseRecordRequest;
+
 /** Open or change the employee's health register (one per employee). */
-final class HealthRegisterRequest extends MedicalRecordRequest
+final class HealthRegisterRequest extends HseRecordRequest
 {
+    protected function permission(): string
+    {
+        return 'medical.register.edit';
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

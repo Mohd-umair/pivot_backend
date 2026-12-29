@@ -24,7 +24,7 @@ final class EmployeeCertificateController extends Controller
 
     public function index(Employee $employee): JsonResponse
     {
-        Gate::authorize('viewHse', $employee);
+        Gate::authorize('safety.certificates.view', $employee);
 
         $rows = $employee->certificates()->with(['certificateType', 'file'])->get()
             ->sortBy([
@@ -61,7 +61,7 @@ final class EmployeeCertificateController extends Controller
 
     public function destroy(Employee $employee, EmployeeCertificate $certificate): Response
     {
-        Gate::authorize('editHse', $employee);
+        Gate::authorize('safety.certificates.delete', $employee);
         $this->certificates->delete($certificate);
 
         return response()->noContent();

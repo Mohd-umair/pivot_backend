@@ -44,7 +44,7 @@ function validEmployeePayload(Project $project, array $overrides = []): array
 /* ---------- list ---------- */
 
 it('lists only employees on the user\'s projects', function () {
-    $this->actingAs(userWith(['employees.view'], $this->p1))
+    $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))
         ->getJson('/api/v1/employees')
         ->assertOk()
         ->assertJsonCount(3, 'data')
@@ -55,8 +55,8 @@ it('lists only employees on the user\'s projects', function () {
 it('tells the grid which row actions the user may take, per project', function () {
     // HR editor on P1 only, viewer company-wide: edit/delete on P1 rows, view only on P2 rows.
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view', 'hr.edit'], 'HR P1'), $this->p1);
-    assignRole($user, makeRole(['employees.view'], 'Viewer all'));
+    assignRole($user, makeRole([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT], 'HR P1'), $this->p1);
+    assignRole($user, makeRole(EMPLOYEES_VIEW, 'Viewer all'));
 
     $rows = collect($this->actingAs($user)->getJson('/api/v1/employees?per_page=50')->assertOk()->json('data'))
         ->keyBy('id');
@@ -70,7 +70,7 @@ it('tells the grid which row actions the user may take, per project', function (
 });
 
 it('lets a company-wide user see every project, with server paging', function () {
-    $this->actingAs(userWith(['employees.view']))
+    $this->actingAs(userWith(EMPLOYEES_VIEW))
         ->getJson('/api/v1/employees?per_page=2&page=2')
         ->assertOk()
         ->assertJsonCount(2, 'data')
@@ -79,7 +79,7 @@ it('lets a company-wide user see every project, with server paging', function ()
 });
 
 it('filters, searches and sorts', function () {
-    $user = userWith(['employees.view']);
+    $user = userWith(EMPLOYEES_VIEW);
     $target = $this->theirs->first();
     $target->update(['full_name' => 'Zakir Hussain', 'employee_no' => '99001']);
 
@@ -99,14 +99,14 @@ it('finds an employee by helmet tag code (the top bar search)', function () {
     $employee = $this->mine->first();
     HelmetTag::factory()->create(['employee_id' => $employee->id, 'tag_code' => 'abcdefghjkmnpqrstuvw']);
 
-    $this->actingAs(userWith(['employees.view']))
+    $this->actingAs(userWith(EMPLOYEES_VIEW))
         ->getJson('/api/v1/employees?search=ABCDEFGHJKMNPQRSTUVW')
         ->assertJsonPath('meta.total', 1)
         ->assertJsonPath('data.0.id', $employee->public_id);
 });
 
 it('filters by induction compliance', function () {
-    $user = userWith(['employees.view']);
+    $user = userWith([...EMPLOYEES_VIEW, 'safety.inductions.view']);
     [$valid, $overdue] = [$this->mine[0], $this->mine[1]];
     Induction::factory()->conductedOn(now('Asia/Dubai')->subMonth()->toDateString())->create(['employee_id' => $valid->id, 'project_id' => $this->p1->id]);
     Induction::factory()->conductedOn(now('Asia/Dubai')->subYear()->toDateString())->create(['employee_id' => $overdue->id, 'project_id' => $this->p1->id]);
@@ -121,7 +121,7 @@ it('filters by induction compliance', function () {
 });
 
 it('counts the employees for the cards, with the same filters as the list', function () {
-    $user = userWith(['employees.view', 'hse.view']);
+    $user = userWith([...EMPLOYEES_VIEW, ...SAFETY_VIEW]);
     $this->mine[0]->update(['status' => 'left']);
     Induction::factory()->conductedOn(now('Asia/Dubai')->subYear()->toDateString())->create(['employee_id' => $this->mine[1]->id, 'project_id' => $this->p1->id]);
 
@@ -136,8 +136,8 @@ it('counts the employees for the cards, with the same filters as the list', func
         ]]);
 });
 
-it('counts only the user\'s projects and hides induction numbers without hse.view', function () {
-    $this->actingAs(userWith(['employees.view'], $this->p1))
+it('counts only the user\'s projects and hides induction numbers without safety.inductions.view', function () {
+    $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))
         ->getJson('/api/v1/employees/summary')
         ->assertOk()
         ->assertJsonPath('data.total', 3)
@@ -145,7 +145,7 @@ it('counts only the user\'s projects and hides induction numbers without hse.vie
         ->assertJsonPath('data.induction_overdue', null);
 });
 
-it('requires employees.view for the list', function () {
+it('requires employees.list.view for the list', function () {
     $this->actingAs(userWith(['qr.tags.scan']))->getJson('/api/v1/employees')->assertForbidden();
 });
 
@@ -156,7 +156,7 @@ it('rejects guests', function () {
 /* ---------- profile ---------- */
 
 it('answers 404 for an employee on another project', function () {
-    $this->actingAs(userWith(['employees.view'], $this->p1))
+    $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))
         ->getJson('/api/v1/employees/'.$this->theirs->first()->public_id)
         ->assertNotFound();
 });
@@ -164,21 +164,21 @@ it('answers 404 for an employee on another project', function () {
 it('shows the profile with abilities for the signed-in user', function () {
     $employee = $this->mine->first();
 
-    $this->actingAs(userWith(['employees.view'], $this->p1))
+    $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))
         ->getJson("/api/v1/employees/{$employee->public_id}")
         ->assertOk()
         ->assertJsonPath('data.id', $employee->public_id)
         ->assertJsonPath('data.project.code', 'P172C')
-        ->assertJsonPath('data.abilities', ['update' => false, 'delete' => false, 'view_sensitive' => false, 'hse_view' => false, 'hse_edit' => false,
+        ->assertJsonPath('data.abilities', ['update' => false, 'delete' => false,
             'ppe_view' => false, 'ppe_issue' => false, 'qr_add' => false, 'qr_delete' => false, 'qr_print' => false,
-            'medical_view' => false, 'medical_edit' => false, 'medical_summary' => false,
-        ]);
+        ])
+        ->assertJsonPath('data.permissions', EMPLOYEES_VIEW);
 });
 
 /* ---------- create ---------- */
 
 it('creates an employee with first assignment, helmet tag, IDs and a primary contact', function () {
-    $user = userWith(['employees.view', 'hr.edit'], $this->p1);
+    $user = userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT], $this->p1);
 
     $response = $this->actingAs($user)->postJson('/api/v1/employees', validEmployeePayload($this->p1))
         ->assertCreated()
@@ -194,15 +194,15 @@ it('creates an employee with first assignment, helmet tag, IDs and a primary con
         ->and(EmployeeIdentityDocument::query()->whereDocNumber(IdentityDocumentType::Passport, 'N1234567')->exists())->toBeTrue();
 });
 
-it('refuses to create on a project without hr.edit there', function () {
-    $user = userWith(['employees.view', 'hr.edit'], $this->p1);
+it('refuses to create on a project without employees.list.add there', function () {
+    $user = userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT], $this->p1);
 
     $this->actingAs($user)->postJson('/api/v1/employees', validEmployeePayload($this->p2))->assertForbidden();
-    $this->actingAs(userWith(['employees.view'], $this->p1))->postJson('/api/v1/employees', validEmployeePayload($this->p1))->assertForbidden();
+    $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))->postJson('/api/v1/employees', validEmployeePayload($this->p1))->assertForbidden();
 });
 
 it('validates the create payload', function () {
-    $user = userWith(['employees.view', 'hr.edit']);
+    $user = userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT]);
     Employee::factory()->onProject($this->p1)->create(['employee_no' => '70001']);
     EmployeeIdentityDocument::factory()->create(['employee_id' => $this->mine->first()->id, 'doc_type' => 'passport', 'doc_number' => 'N1234567']);
 
@@ -226,7 +226,7 @@ it('updates the HR part, mapping lookups by public id', function () {
     $position = Position::query()->create(['title' => 'Steel Fixer']);
     Nationality::query()->create(['iso2' => 'IN', 'name' => 'India']);
 
-    $this->actingAs(userWith(['employees.view', 'hr.edit'], $this->p1))
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT], $this->p1))
         ->patchJson("/api/v1/employees/{$employee->public_id}/hr", ['position' => $position->public_id, 'nationality' => 'in', 'status' => 'on_leave'])
         ->assertOk()
         ->assertJsonPath('data.position.title', 'Steel Fixer')
@@ -234,25 +234,25 @@ it('updates the HR part, mapping lookups by public id', function () {
         ->assertJsonPath('data.status', 'on_leave');
 });
 
-it('protects update and delete with hr.edit on the employee\'s project', function () {
+it('protects update and delete with their own permission on the employee\'s project', function () {
     $employee = $this->mine->first();
-    $viewer = userWith(['employees.view'], $this->p1);
+    $viewer = userWith(EMPLOYEES_VIEW, $this->p1);
 
     $this->actingAs($viewer)->patchJson("/api/v1/employees/{$employee->public_id}/hr", ['full_name' => 'X Y'])->assertForbidden();
     $this->actingAs($viewer)->deleteJson("/api/v1/employees/{$employee->public_id}")->assertForbidden();
 
-    $this->actingAs(userWith(['employees.view', 'hr.edit'], $this->p1))->deleteJson("/api/v1/employees/{$employee->public_id}")->assertNoContent();
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT], $this->p1))->deleteJson("/api/v1/employees/{$employee->public_id}")->assertNoContent();
     expect(Employee::withTrashed()->find($employee->id)?->trashed())->toBeTrue();
 });
 
 /* ---------- sensitive identity documents ---------- */
 
-it('masks ID numbers in lists and reveals them only with sensitive.view, logging each view', function () {
+it('masks ID numbers in lists and reveals them only with employees.documents.reveal, logging each view', function () {
     $employee = $this->mine->first();
     $doc = EmployeeIdentityDocument::factory()->create(['employee_id' => $employee->id, 'doc_type' => 'emirates_id', 'doc_number' => '784-1990-1234567-1']);
     $url = "/api/v1/employees/{$employee->public_id}/documents";
 
-    $viewer = userWith(['employees.view'], $this->p1);
+    $viewer = userWith(EMPLOYEES_VIEW, $this->p1);
     $this->actingAs($viewer)->getJson($url)
         ->assertOk()
         ->assertJsonPath('data.0.number_masked', '***********5671')
@@ -260,7 +260,7 @@ it('masks ID numbers in lists and reveals them only with sensitive.view, logging
     $this->actingAs($viewer)->postJson("{$url}/{$doc->public_id}/reveal")->assertForbidden();
     expect(SensitiveAccessLog::query()->count())->toBe(0);
 
-    $hr = userWith(['employees.view', 'sensitive.view'], $this->p1);
+    $hr = userWith([...EMPLOYEES_VIEW, 'employees.documents.reveal'], $this->p1);
     $this->actingAs($hr)->postJson("{$url}/{$doc->public_id}/reveal")
         ->assertOk()
         ->assertJsonPath('data.doc_number', '784-1990-1234567-1')
@@ -275,14 +275,14 @@ it('masks ID numbers in lists and reveals them only with sensitive.view, logging
 it('does not resolve a document under another employee (no IDOR)', function () {
     $other = EmployeeIdentityDocument::factory()->create(['employee_id' => $this->mine[1]->id]);
 
-    $this->actingAs(userWith(['employees.view', 'sensitive.view']))
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, 'employees.documents.reveal']))
         ->postJson("/api/v1/employees/{$this->mine[0]->public_id}/documents/{$other->public_id}/reveal")
         ->assertNotFound();
 });
 
-it('adds, edits and deletes documents with hr.edit', function () {
+it('adds, edits and deletes documents with their own permissions', function () {
     $employee = $this->mine->first();
-    $hr = userWith(['employees.view', 'hr.edit'], $this->p1);
+    $hr = userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT], $this->p1);
     $url = "/api/v1/employees/{$employee->public_id}/documents";
 
     $id = $this->actingAs($hr)->postJson($url, ['doc_type' => 'passport', 'doc_number' => 'A9988776', 'expiry_date' => '2031-05-01'])
@@ -293,14 +293,14 @@ it('adds, edits and deletes documents with hr.edit', function () {
         ->assertUnprocessable()->assertJsonValidationErrors('doc_number');
     $this->actingAs($hr)->deleteJson("{$url}/{$id}")->assertNoContent();
 
-    $this->actingAs(userWith(['employees.view'], $this->p1))->postJson($url, ['doc_type' => 'passport', 'doc_number' => 'B1'])->assertForbidden();
+    $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))->postJson($url, ['doc_type' => 'passport', 'doc_number' => 'B1'])->assertForbidden();
 });
 
 /* ---------- emergency contacts ---------- */
 
 it('keeps exactly one primary emergency contact', function () {
     $employee = $this->mine->first();
-    $hr = userWith(['employees.view', 'hr.edit'], $this->p1);
+    $hr = userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT], $this->p1);
     $url = "/api/v1/employees/{$employee->public_id}/emergency-contacts";
 
     $first = $this->actingAs($hr)->postJson($url, ['contact_name' => 'First', 'phone' => '0501234567'])->assertCreated()
@@ -319,7 +319,7 @@ it('keeps exactly one primary emergency contact', function () {
 it('transfers: closes the open assignment, opens a new one and moves the employee', function () {
     $employee = $this->mine->first();
     app(EmployeeTransferService::class)->start($employee, $this->p1, CarbonImmutable::parse('2026-01-01'));
-    $user = userWith(['employees.view', 'hr.edit']);
+    $user = userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT]);
 
     $this->actingAs($user)->postJson("/api/v1/employees/{$employee->public_id}/assignments", [
         'project' => $this->p2->public_id, 'date' => '2026-06-15', 'reason' => 'Site handover',
@@ -336,40 +336,41 @@ it('transfers: closes the open assignment, opens a new one and moves the employe
         ->assertUnprocessable()->assertJsonPath('message', fn (string $m) => str_contains($m, 'already on P191'));
 });
 
-it('needs hr.edit on both the current and the destination project to transfer', function () {
+it('needs employees.transfers.add on both the current and the destination project to transfer', function () {
     $employee = $this->mine->first();
 
-    $this->actingAs(userWith(['employees.view', 'hr.edit'], $this->p1))
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT], $this->p1))
         ->postJson("/api/v1/employees/{$employee->public_id}/assignments", ['project' => $this->p2->public_id, 'date' => '2026-06-15'])
         ->assertForbidden();
 });
 
 it('bulk-transfers selected employees all or nothing', function () {
-    $user = userWith(['employees.view', 'hr.edit']);
+    $user = userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT]);
     $ids = $this->mine->pluck('public_id')->all();
 
     $this->actingAs($user)->postJson('/api/v1/employees/transfers', ['employees' => $ids, 'project' => $this->p2->public_id, 'date' => '2026-06-15'])
         ->assertOk()->assertJsonPath('data.transferred', 3);
     expect(Employee::query()->where('current_project_id', $this->p2->id)->count())->toBe(5);
 
-    $scoped = userWith(['employees.view', 'hr.edit'], $this->p2);
+    $scoped = userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT], $this->p2);
     $this->actingAs($scoped)->postJson('/api/v1/employees/transfers', ['employees' => [...$ids, $this->theirs->first()->public_id, 'NOPE'], 'project' => $this->p2->public_id, 'date' => '2026-06-16'])
         ->assertNotFound();
 });
 
 /* ---------- options and history ---------- */
 
-it('returns form options with editable projects flagged', function () {
-    $this->actingAs(userWith(['employees.view', 'hr.edit'], $this->p1))
+it('returns form options with the projects to add and transfer to flagged', function () {
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT], $this->p1))
         ->getJson('/api/v1/employees/options')
         ->assertOk()
         ->assertJsonPath('data.contract_types', ['LABOUR', 'STAFF'])
         ->assertJsonCount(1, 'data.projects')
-        ->assertJsonPath('data.projects.0.can_edit', true);
+        ->assertJsonPath('data.projects.0.can_add', true)
+        ->assertJsonPath('data.projects.0.can_transfer_to', true);
 });
 
 it('shows a history without internal ids or ID numbers', function () {
-    $user = userWith(['employees.view', 'hr.edit']);
+    $user = userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT]);
     $id = $this->actingAs($user)->postJson('/api/v1/employees', validEmployeePayload($this->p1))->json('data.id');
     $position = Position::query()->create(['title' => 'Rigger']);
     $this->actingAs($user)->patchJson("/api/v1/employees/{$id}/hr", ['position' => $position->public_id]);

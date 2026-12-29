@@ -49,7 +49,7 @@ return [
                         'The line under the title shows how many employees are active.',
                         'The Workforce mix card shows how many of them are Labour and how many are Staff.',
                     ],
-                    'permission' => 'employees.view',
+                    'permission' => 'dashboard.overview.view',
                 ],
                 [
                     'text' => 'See who is waiting for a screening.',
@@ -60,7 +60,7 @@ return [
                         'Click "View all" next to a list to open it on the Medical worklist page.',
                     ],
                     'result' => 'A worker leaves the card once their screening is recorded.',
-                    'permission' => 'medical.view',
+                    'permission' => 'medical.screenings.view',
                 ],
                 [
                     'text' => 'See whose PPE has expired or expires soon.',
@@ -86,7 +86,7 @@ return [
                         'Look at the IDs expiring tile at the top of the Dashboard.',
                         'The big number is how many workers have an ID that expires soon. The line under it says how many have expired.',
                     ],
-                    'permission' => ['sensitive.view', 'hr.edit'],
+                    'permission' => ['employees.documents.reveal', 'employees.documents.edit'],
                 ],
                 [
                     'text' => 'Deal with the most urgent workers first (Needs action).',
@@ -96,7 +96,7 @@ return [
                         'Click Review next to a worker to open their profile and fix what is missing.',
                         'Click "View all" under a group to see the full list.',
                     ],
-                    'permission' => ['hse.view', 'sensitive.view', 'hr.edit'],
+                    'permission' => ['safety.inductions.view', 'safety.certificates.view', 'employees.documents.reveal', 'employees.documents.edit'],
                 ],
                 [
                     'text' => 'See the figures for one project only.',
@@ -107,7 +107,7 @@ return [
                         'To see everything again, choose "All my projects".',
                     ],
                     'result' => 'Every number and list on the page now counts that project only.',
-                    'permission' => 'employees.view',
+                    'permission' => 'dashboard.overview.view',
                 ],
                 [
                     'text' => 'Check induction compliance.',
@@ -116,15 +116,23 @@ return [
                         'The percentage is the share of active workers whose induction is valid or due soon.',
                         'It says On track at 90% or more, Needs attention from 60%, and Critical below 60%.',
                     ],
-                    'permission' => 'hse.view',
+                    'permission' => 'safety.inductions.view',
                 ],
                 [
-                    'text' => 'See refreshers, certificates and missing inductions.',
+                    'text' => 'See refreshers and missing inductions.',
                     'steps' => [
-                        'Look at the tiles at the top of the Dashboard: Refresher due soon, Refresher overdue and Certificates expiring.',
+                        'Look at the tiles at the top of the Dashboard: Refresher due soon and Refresher overdue.',
                         'If some workers have no induction at all, a yellow warning bar appears at the top of the page.',
                     ],
-                    'permission' => 'hse.view',
+                    'permission' => 'safety.inductions.view',
+                ],
+                [
+                    'text' => 'See how many certificates expire soon.',
+                    'steps' => [
+                        'Look at the Certificates expiring tile at the top of the Dashboard.',
+                        'The big number is how many workers have a certificate that expires soon. The line under it says how many have expired.',
+                    ],
+                    'permission' => 'safety.certificates.view',
                 ],
                 [
                     'text' => 'Compare your projects.',
@@ -133,7 +141,7 @@ return [
                         'Click Table or Chart at the top right of the card to switch the view.',
                         'The 8 largest projects show first. Click "View all projects" to see the rest.',
                     ],
-                    'permission' => 'hse.view',
+                    'permission' => 'safety.inductions.view',
                 ],
                 [
                     'text' => 'Find the workers who have no induction.',
@@ -142,7 +150,7 @@ return [
                         'Or, in the yellow warning bar, click View employees.',
                     ],
                     'result' => 'The list of those workers opens, already filtered.',
-                    'permission' => 'hse.view',
+                    'permission' => 'safety.inductions.view',
                 ],
                 [
                     'text' => 'Record an induction.',
@@ -151,7 +159,7 @@ return [
                         'The induction register opens with the workers who have no induction.',
                         'Tick the workers who attended, then click Record attendance (see the help on that page).',
                     ],
-                    'permission' => 'hse.edit',
+                    'permission' => 'safety.inductions.add',
                 ],
                 [
                     'text' => 'Download the compliance report.',
@@ -160,7 +168,7 @@ return [
                         'Wait a moment while it says Preparing.',
                     ],
                     'result' => 'An Excel file is saved to your Downloads folder.',
-                    'permission' => 'reports.export',
+                    'permission' => 'safety.compliance.export',
                 ],
                 [
                     'text' => 'Import the HR Excel file.',
@@ -169,7 +177,7 @@ return [
                         'Or click Tools in the left menu, then Import.',
                         'Follow the steps on the Import page (see the help there).',
                     ],
-                    'permission' => 'import.run',
+                    'permission' => 'employees.list.import',
                     'company_wide' => true,
                 ],
             ],
@@ -188,7 +196,7 @@ return [
                         'Wait a moment. The list updates by itself, you do not need to press Enter.',
                     ],
                     'result' => 'Only matching employees stay in the list. Empty the box to see everyone again.',
-                    'permission' => 'employees.view',
+                    'permission' => 'employees.list.view',
                 ],
                 [
                     'text' => 'Filter the list.',
@@ -198,7 +206,7 @@ return [
                         'Each filter shows as a small tag above the list. Click its x to remove it, or Clear all to remove them all.',
                     ],
                     'result' => 'The list, and the number cards under the page title, show only the matching employees.',
-                    'permission' => 'employees.view',
+                    'permission' => 'employees.list.view',
                 ],
                 [
                     'text' => 'Open an employee\'s profile.',
@@ -207,7 +215,7 @@ return [
                         'Or click the eye icon in the Actions column on the right.',
                     ],
                     'result' => 'Their full profile opens. Use your browser\'s Back button to return to the list.',
-                    'permission' => 'employees.view',
+                    'permission' => 'employees.list.view',
                 ],
                 [
                     'text' => 'Save your favourite filters as a view.',
@@ -218,7 +226,7 @@ return [
                         'Next time, click Views and pick that name. The x next to a name deletes it.',
                     ],
                     'result' => 'The list comes back exactly as you saved it.',
-                    'permission' => 'employees.view',
+                    'permission' => 'employees.list.view',
                 ],
                 [
                     'text' => 'Show or hide columns.',
@@ -227,7 +235,7 @@ return [
                         'Tick a column to show it, or untick it to hide it.',
                         'Click anywhere outside the menu to close it.',
                     ],
-                    'permission' => 'employees.view',
+                    'permission' => 'employees.list.view',
                 ],
                 [
                     'text' => 'See induction status in the list.',
@@ -235,7 +243,7 @@ return [
                         'Look at the Induction column: Valid, Due soon, Overdue or Missing.',
                         'To list only one status, use the Induction box next to the search.',
                     ],
-                    'permission' => 'hse.view',
+                    'permission' => 'safety.inductions.view',
                 ],
                 [
                     'text' => 'Add a new employee.',
@@ -245,7 +253,7 @@ return [
                         'On the last step, click Add employee.',
                     ],
                     'result' => 'The new employee\'s profile opens and they appear in the list.',
-                    'permission' => 'hr.edit',
+                    'permission' => 'employees.list.add',
                 ],
                 [
                     'text' => 'Edit an employee.',
@@ -254,7 +262,7 @@ return [
                         'Click the pencil icon in the Actions column.',
                         'Change what you need and save.',
                     ],
-                    'permission' => 'hr.edit',
+                    'permission' => 'employees.list.edit',
                 ],
                 [
                     'text' => 'Delete an employee.',
@@ -264,7 +272,7 @@ return [
                         'Type the employee number shown in the box, then click Delete employee.',
                     ],
                     'result' => 'The employee is gone from the list.',
-                    'permission' => 'hr.edit',
+                    'permission' => 'employees.list.delete',
                 ],
                 [
                     'text' => 'Move employees to another project (transfer).',
@@ -275,7 +283,7 @@ return [
                         'Click Transfer.',
                     ],
                     'result' => 'The employees move to the new project, and the move is kept in their project history.',
-                    'permission' => 'hr.edit',
+                    'permission' => 'employees.transfers.add',
                 ],
                 [
                     'text' => 'Download the list as Excel.',
@@ -284,7 +292,7 @@ return [
                         'Click Export at the top right of the page.',
                     ],
                     'result' => 'An Excel file with every row that matches your filters is saved to your Downloads folder.',
-                    'permission' => 'reports.export',
+                    'permission' => 'employees.list.export',
                 ],
                 [
                     'text' => 'Import the HR Excel file.',
@@ -292,7 +300,7 @@ return [
                         'Click Import at the top right of the page.',
                         'Follow the steps on the Import page (see the help there).',
                     ],
-                    'permission' => 'import.run',
+                    'permission' => 'employees.list.import',
                     'company_wide' => true,
                 ],
             ],
@@ -307,10 +315,34 @@ return [
                     'text' => 'Read the employee\'s record.',
                     'steps' => [
                         'The top of the page shows the name, employee number, project and photo.',
-                        'On the right: Compliance (are their documents and training in date) and In an emergency (blood group and contact).',
-                        'Scroll down for Employment, Personal details, ID documents and Change history.',
+                        'On the right: Compliance (what is in date and what is missing) and In an emergency (blood group).',
+                        'Scroll down for Employment, Personal details and Change history.',
                     ],
-                    'permission' => 'employees.view',
+                    'permission' => 'employees.list.view',
+                ],
+                [
+                    'text' => 'See which ID documents the employee has.',
+                    'steps' => [
+                        'Open the ID documents section.',
+                        'Each row shows the document, its expiry date and the last digits of the number.',
+                    ],
+                    'permission' => 'employees.documents.view',
+                ],
+                [
+                    'text' => 'See who to call in an emergency.',
+                    'steps' => [
+                        'The main contact is on the right, under In an emergency.',
+                        'All contacts are in the Emergency contacts section.',
+                    ],
+                    'permission' => 'employees.contacts.view',
+                ],
+                [
+                    'text' => 'See the projects the employee worked on.',
+                    'steps' => [
+                        'Open the Project assignments section.',
+                        'The newest project is at the top, with the date it started.',
+                    ],
+                    'permission' => 'employees.transfers.view',
                 ],
                 [
                     'text' => 'Fill in what is missing.',
@@ -319,7 +351,7 @@ return [
                         'Click a part name in that bar.',
                     ],
                     'result' => 'The page jumps to that section so you can fill it in.',
-                    'permission' => 'employees.view',
+                    'permission' => 'employees.list.view',
                 ],
                 [
                     'text' => 'Open or fold a section.',
@@ -327,7 +359,7 @@ return [
                         'Click the title of a lower section (for example Change history) to open or fold it.',
                     ],
                     'result' => 'The page remembers your choice next time.',
-                    'permission' => 'employees.view',
+                    'permission' => 'employees.list.view',
                 ],
                 [
                     'text' => 'Use the helmet tag code.',
@@ -336,27 +368,64 @@ return [
                         'Click the copy icon to copy the code.',
                         'Click the code itself to open the emergency card that a helmet scan shows.',
                     ],
-                    'permission' => 'employees.view',
+                    'permission' => 'employees.list.view',
                 ],
                 [
-                    'text' => 'Change personal details, photo or emergency contacts.',
+                    'text' => 'Change personal details or the photo.',
                     'steps' => [
                         'To change details, click Edit at the top right, change the fields, and click Save changes on the last step.',
                         'To change the photo, drop a picture on the photo box, or click it and choose a file.',
-                        'To add a contact, click Add contact in Emergency contacts. Use the pencil or bin icon on a row to edit or remove it.',
-                        'Tick "Primary contact" for the person to show on the helmet emergency card.',
                     ],
-                    'permission' => 'hr.edit',
+                    'permission' => 'employees.list.edit',
                 ],
                 [
-                    'text' => 'Add or update ID documents (passport, Emirates ID, visa).',
+                    'text' => 'Add an emergency contact.',
+                    'steps' => [
+                        'In Emergency contacts, click Add contact.',
+                        'Type the name and the phone number, and click Save.',
+                        'Tick "Primary contact" for the person to show on the helmet emergency card.',
+                    ],
+                    'permission' => 'employees.contacts.add',
+                ],
+                [
+                    'text' => 'Change an emergency contact.',
+                    'steps' => [
+                        'In Emergency contacts, click the pencil icon on the row.',
+                        'Change what you need and click Save.',
+                    ],
+                    'permission' => 'employees.contacts.edit',
+                ],
+                [
+                    'text' => 'Remove an emergency contact.',
+                    'steps' => [
+                        'In Emergency contacts, click the bin icon on the row and confirm.',
+                    ],
+                    'permission' => 'employees.contacts.delete',
+                ],
+                [
+                    'text' => 'Add an ID document (passport, Emirates ID, visa).',
                     'steps' => [
                         'Open the ID documents section and click Add document.',
                         'Choose the document type, then type the number, issue date and expiry date.',
-                        'Drop the scan in the upload box, or click the box and choose the file.',
-                        'Click Save. Use the pencil or bin icon on a row to change or remove a document.',
+                        'Drop the scan in the upload box, or click the box and choose the file. A passport needs two images: the front side and the back side.',
+                        'Click Save.',
                     ],
-                    'permission' => 'hr.edit',
+                    'permission' => 'employees.documents.add',
+                ],
+                [
+                    'text' => 'Change an ID document.',
+                    'steps' => [
+                        'In the ID documents section, click the pencil icon on the row.',
+                        'Change what you need and click Save.',
+                    ],
+                    'permission' => 'employees.documents.edit',
+                ],
+                [
+                    'text' => 'Remove an ID document.',
+                    'steps' => [
+                        'In the ID documents section, click the bin icon on the row and confirm.',
+                    ],
+                    'permission' => 'employees.documents.delete',
                 ],
                 [
                     'text' => 'Passport images: front and back.',
@@ -365,7 +434,7 @@ return [
                         'To change an image, open the passport with the pencil icon and drop the new image on that side.',
                         'An image can be replaced but not removed.',
                     ],
-                    'permission' => 'hr.edit',
+                    'permission' => 'employees.documents.edit',
                 ],
                 [
                     'text' => 'Move the employee to another project (transfer).',
@@ -375,7 +444,7 @@ return [
                         'Choose the new project and the date, add a reason if you like, and click Transfer.',
                     ],
                     'result' => 'The old assignment ends the day before, and the new one starts on the date you chose.',
-                    'permission' => 'hr.edit',
+                    'permission' => 'employees.transfers.add',
                 ],
                 [
                     'text' => 'Delete the employee.',
@@ -385,7 +454,7 @@ return [
                         'Click Delete employee.',
                     ],
                     'result' => 'The employee list opens, without this employee.',
-                    'permission' => 'hr.edit',
+                    'permission' => 'employees.list.delete',
                 ],
                 [
                     'text' => 'See full passport, Emirates ID and visa numbers.',
@@ -394,25 +463,117 @@ return [
                         'In the ID documents section, click the eye icon next to a number to show it in full.',
                         'Click it again to hide it. Every time you show a number, it is recorded.',
                     ],
-                    'permission' => 'sensitive.view',
+                    'permission' => 'employees.documents.reveal',
                 ],
                 [
-                    'text' => 'See induction, training, certificates, violations and incidents.',
+                    'text' => 'See the inductions of the employee.',
                     'steps' => [
                         'Scroll down to the Induction & training section and click its title to open it.',
-                        'Each part (inductions, certificates, violations, incidents) lists what has been recorded.',
+                        'The Inductions part lists what has been recorded.',
                     ],
-                    'permission' => 'hse.view',
+                    'permission' => 'safety.inductions.view',
                 ],
                 [
-                    'text' => 'Record induction, certificates or a violation.',
+                    'text' => 'See the certificates of the employee.',
+                    'steps' => [
+                        'Scroll down to the Induction & training section and click its title to open it.',
+                        'The Certificates part lists what has been recorded.',
+                    ],
+                    'permission' => 'safety.certificates.view',
+                ],
+                [
+                    'text' => 'See the violations of the employee.',
+                    'steps' => [
+                        'Scroll down to the Induction & training section and click its title to open it.',
+                        'The Violations part lists what has been recorded.',
+                    ],
+                    'permission' => 'safety.violations.view',
+                ],
+                [
+                    'text' => 'See the incidents the employee was in.',
+                    'steps' => [
+                        'Scroll down to the Induction & training section and click its title to open it.',
+                        'The Incidents part lists what has been recorded.',
+                    ],
+                    'permission' => 'safety.incidents.view',
+                ],
+                [
+                    'text' => 'Record an induction.',
                     'steps' => [
                         'Open the Induction & training section.',
-                        'Click the button of the part you want: Record induction, Add certificate or Record violation.',
+                        'Click Record induction.',
                         'Fill in the box that opens and click Save. The date cannot be after today.',
-                        'To change a record, click the pencil icon on its row.',
                     ],
-                    'permission' => 'hse.edit',
+                    'permission' => 'safety.inductions.add',
+                ],
+                [
+                    'text' => 'Change an induction.',
+                    'steps' => [
+                        'Open the Induction & training section.',
+                        'Click the pencil icon on the row.',
+                        'Change what you need and click Save.',
+                    ],
+                    'permission' => 'safety.inductions.edit',
+                ],
+                [
+                    'text' => 'Delete an induction.',
+                    'steps' => [
+                        'Open the Induction & training section.',
+                        'Click the bin icon on the row and confirm.',
+                    ],
+                    'permission' => 'safety.inductions.delete',
+                ],
+                [
+                    'text' => 'Record a certificate.',
+                    'steps' => [
+                        'Open the Induction & training section.',
+                        'Click Add certificate.',
+                        'Fill in the box that opens and click Save. The date cannot be after today.',
+                    ],
+                    'permission' => 'safety.certificates.add',
+                ],
+                [
+                    'text' => 'Change a certificate.',
+                    'steps' => [
+                        'Open the Induction & training section.',
+                        'Click the pencil icon on the row.',
+                        'Change what you need and click Save.',
+                    ],
+                    'permission' => 'safety.certificates.edit',
+                ],
+                [
+                    'text' => 'Delete a certificate.',
+                    'steps' => [
+                        'Open the Induction & training section.',
+                        'Click the bin icon on the row and confirm.',
+                    ],
+                    'permission' => 'safety.certificates.delete',
+                ],
+                [
+                    'text' => 'Record a violation.',
+                    'steps' => [
+                        'Open the Induction & training section.',
+                        'Click Record violation.',
+                        'Fill in the box that opens and click Save. The date cannot be after today.',
+                    ],
+                    'permission' => 'safety.violations.add',
+                ],
+                [
+                    'text' => 'Change a violation.',
+                    'steps' => [
+                        'Open the Induction & training section.',
+                        'Click the pencil icon on the row.',
+                        'Change what you need and click Save.',
+                    ],
+                    'permission' => 'safety.violations.edit',
+                ],
+                [
+                    'text' => 'Delete a violation.',
+                    'steps' => [
+                        'Open the Induction & training section.',
+                        'Click the bin icon on the row and confirm.',
+                    ],
+                    'permission' => 'safety.violations.delete',
                 ],
                 [
                     'text' => 'See the PPE given to the worker.',
@@ -420,7 +581,7 @@ return [
                         'Scroll down to the PPE section and click its title to open it.',
                         'Each row shows the date, whether it was new or transferred, the project and the items with their sizes.',
                     ],
-                    'permission' => ['ppe.view', 'hse.view'],
+                    'permission' => ['ppe.view', 'safety.worker-ppe.view'],
                 ],
                 [
                     'text' => 'Give PPE to the worker.',
@@ -467,26 +628,95 @@ return [
                         'Scroll down to the Health section and click its title to open it.',
                         'It shows the latest fitness result and date for each screening.',
                     ],
-                    'permission' => ['medical.summary', 'medical.view'],
+                    'permission' => ['medical.summary.view', 'medical.screenings.view'],
                 ],
                 [
-                    'text' => 'Read the medical record.',
+                    'text' => 'Read the screenings of the employee.',
                     'steps' => [
-                        'Open the Health section.',
-                        'It lists screenings, diseases and the health register.',
+                        'Scroll down to the Health section and click its title to open it.',
+                        'Find Screenings.',
                         'Opening this section is recorded, because the data is confidential.',
                     ],
-                    'permission' => 'medical.view',
+                    'permission' => 'medical.screenings.view',
                 ],
                 [
-                    'text' => 'Record screenings, diseases and the health register.',
+                    'text' => 'Read the diseases of the employee.',
+                    'steps' => [
+                        'Scroll down to the Health section and click its title to open it.',
+                        'Find Diseases.',
+                        'Opening this section is recorded, because the data is confidential.',
+                    ],
+                    'permission' => 'medical.diseases.view',
+                ],
+                [
+                    'text' => 'Read the health register.',
+                    'steps' => [
+                        'Scroll down to the Health section and click its title to open it.',
+                        'Find Health register.',
+                        'Opening this section is recorded, because the data is confidential.',
+                    ],
+                    'permission' => 'medical.register.view',
+                ],
+                [
+                    'text' => 'Record a screening.',
                     'steps' => [
                         'Open the Health section.',
-                        'Click Record screening, Add disease, or Open register (Edit if it already exists).',
+                        'Click Record screening.',
                         'Fill in the box that opens and click Save.',
-                        'To change a row, click its pencil icon.',
                     ],
-                    'permission' => 'medical.edit',
+                    'permission' => 'medical.screenings.add',
+                ],
+                [
+                    'text' => 'Change a screening.',
+                    'steps' => [
+                        'Open the Health section.',
+                        'Click the pencil icon on the row.',
+                        'Change what you need and click Save.',
+                    ],
+                    'permission' => 'medical.screenings.edit',
+                ],
+                [
+                    'text' => 'Delete a screening.',
+                    'steps' => [
+                        'Open the Health section.',
+                        'Click the bin icon on the row and confirm.',
+                    ],
+                    'permission' => 'medical.screenings.delete',
+                ],
+                [
+                    'text' => 'Record a disease.',
+                    'steps' => [
+                        'Open the Health section.',
+                        'Click Add disease.',
+                        'Fill in the box that opens and click Save.',
+                    ],
+                    'permission' => 'medical.diseases.add',
+                ],
+                [
+                    'text' => 'Change a disease.',
+                    'steps' => [
+                        'Open the Health section.',
+                        'Click the pencil icon on the row.',
+                        'Change what you need and click Save.',
+                    ],
+                    'permission' => 'medical.diseases.edit',
+                ],
+                [
+                    'text' => 'Delete a disease.',
+                    'steps' => [
+                        'Open the Health section.',
+                        'Click the bin icon on the row and confirm.',
+                    ],
+                    'permission' => 'medical.diseases.delete',
+                ],
+                [
+                    'text' => 'Open or change the health register.',
+                    'steps' => [
+                        'Open the Health section.',
+                        'Click Open register, or Edit if it already exists.',
+                        'Fill in the box that opens and click Save.',
+                    ],
+                    'permission' => 'medical.register.edit',
                 ],
             ],
         ],
@@ -494,19 +724,19 @@ return [
         'employees.form' => [
             'title' => 'Add or edit employee',
             'route' => '/employees/new',
-            'intro' => 'A form in four steps for one employee. Open it with Add employee on the Employees page, or Edit on a profile.',
+            'intro' => 'A form in a few steps for one employee. Open it with Add employee on the Employees page, or Edit on a profile.',
             'actions' => [
                 [
                     'text' => 'Add a new employee.',
                     'steps' => [
                         'Step 1, Personal details: type the employee number, full name, contract type and other details. Fields marked * are required.',
-                        'Step 2, Identity documents: add the passport (front and back images) and Emirates ID.',
-                        'Step 3, Emergency contacts: add at least one person to call (you can skip this).',
-                        'Step 4, Assignment: choose the project, joining date and position.',
+                        'Identity documents: add the passport (front and back images) and Emirates ID. This step shows only if you may add ID documents.',
+                        'Emergency contacts: add at least one person to call (you can skip this). This step shows only if you may add contacts.',
+                        'Last step, Assignment: choose the project, joining date and position.',
                         'Click Next after each step, and Add employee on the last one.',
                     ],
                     'result' => 'The employee is saved and their profile opens.',
-                    'permission' => 'hr.edit',
+                    'permission' => 'employees.list.add',
                 ],
                 [
                     'text' => 'Change an employee\'s details.',
@@ -516,7 +746,7 @@ return [
                         'Click Save changes on the last step.',
                         'The employee number cannot be changed. To change the project, use Transfer on the profile.',
                     ],
-                    'permission' => 'hr.edit',
+                    'permission' => 'employees.list.edit',
                 ],
             ],
         ],
@@ -1143,7 +1373,7 @@ return [
                         'Check Sheet and "Headings are on". If they are wrong, choose the right sheet and the row that has the column names. Choose "No headings in this sheet" if there are none.',
                         'Cells with a formula are read as the value you see in Excel. #N/A counts as empty.',
                     ],
-                    'permission' => 'import.run',
+                    'permission' => 'employees.list.import',
                     'company_wide' => true,
                 ],
                 [
@@ -1155,7 +1385,7 @@ return [
                         'Click Re-check.',
                     ],
                     'result' => 'After you start the import, the next file with the same headings is matched the same way by itself.',
-                    'permission' => 'import.run',
+                    'permission' => 'employees.list.import',
                     'company_wide' => true,
                 ],
                 [
@@ -1165,7 +1395,7 @@ return [
                         'Click Change next to a value and choose what it means, or choose "Leave empty".',
                         'Click Re-check when you are done.',
                     ],
-                    'permission' => 'import.run',
+                    'permission' => 'employees.list.import',
                     'company_wide' => true,
                 ],
                 [
@@ -1176,7 +1406,7 @@ return [
                         'Values left out lists employees who are imported without one value, for example a passport number that is not a number.',
                         'Click Continue when it looks right, or "Choose another file" to start again. Continue stays grey while no row is valid, or until you click Re-check after a change.',
                     ],
-                    'permission' => 'import.run',
+                    'permission' => 'employees.list.import',
                     'company_wide' => true,
                 ],
                 [
@@ -1188,7 +1418,7 @@ return [
                         'Earlier imports are listed under Recent imports.',
                     ],
                     'result' => 'New employees are added and existing ones are updated, with their ID documents and emergency contact. A changed project is recorded as a transfer.',
-                    'permission' => 'import.run',
+                    'permission' => 'employees.list.import',
                     'company_wide' => true,
                 ],
             ],
@@ -1208,7 +1438,7 @@ return [
                         'Click Clear filters to see everyone again.',
                         'Each row shows the last induction date and when the next refresher is due.',
                     ],
-                    'permission' => 'hse.view',
+                    'permission' => 'safety.inductions.view',
                 ],
                 [
                     'text' => 'Record an induction session for many workers at once.',
@@ -1219,7 +1449,7 @@ return [
                         'Click "Record for" (it shows how many workers).',
                     ],
                     'result' => 'Each worker gets the induction and their next refresher date is worked out for you.',
-                    'permission' => 'hse.edit',
+                    'permission' => 'safety.inductions.add',
                 ],
             ],
         ],
@@ -1236,7 +1466,7 @@ return [
                         'Use the Certificate type box to see one kind only.',
                         'Type a name or employee number in the search box to find one worker.',
                     ],
-                    'permission' => 'hse.view',
+                    'permission' => 'safety.certificates.view',
                 ],
                 [
                     'text' => 'Add or renew a certificate.',
@@ -1245,7 +1475,7 @@ return [
                         'Open the Induction & training section and click Add certificate.',
                         'Choose the certificate, type the dates, drop the scan in the upload box, and click Save.',
                     ],
-                    'permission' => 'hse.edit',
+                    'permission' => 'safety.certificates.add',
                 ],
             ],
         ],
@@ -1262,7 +1492,7 @@ return [
                         'Or type a report number, a word from the description, or a worker\'s name in the search box.',
                         'Click the report number to open the incident.',
                     ],
-                    'permission' => 'hse.view',
+                    'permission' => 'safety.incidents.view',
                 ],
                 [
                     'text' => 'Report a new incident.',
@@ -1272,16 +1502,23 @@ return [
                         'Under Workers involved, type at least 2 letters of a name and pick the worker. Set their injury and lost days.',
                         'Leave Report no empty to number it automatically, and click Save incident.',
                     ],
-                    'permission' => 'hse.edit',
+                    'permission' => 'safety.incidents.add',
                 ],
                 [
-                    'text' => 'Change or delete an incident.',
+                    'text' => 'Change an incident.',
                     'steps' => [
                         'Open the incident from the list.',
                         'Change what you need and click Save changes.',
-                        'To delete it, click Delete at the top right and confirm.',
                     ],
-                    'permission' => 'hse.edit',
+                    'permission' => 'safety.incidents.edit',
+                ],
+                [
+                    'text' => 'Delete an incident.',
+                    'steps' => [
+                        'Open the incident from the list.',
+                        'Click Delete at the top right and confirm.',
+                    ],
+                    'permission' => 'safety.incidents.delete',
                 ],
             ],
         ],
@@ -1375,7 +1612,7 @@ return [
                         'Use the Position and Project boxes to see only those workers. You can pick more than one position.',
                         'Click Clear filters to see everyone again.',
                     ],
-                    'permission' => 'medical.view',
+                    'permission' => 'medical.screenings.view',
                 ],
                 [
                     'text' => 'Record a screening.',
@@ -1385,7 +1622,7 @@ return [
                         'Click Save.',
                     ],
                     'result' => 'The worker leaves the worklist.',
-                    'permission' => 'medical.edit',
+                    'permission' => 'medical.screenings.add',
                 ],
             ],
         ],
@@ -1402,7 +1639,7 @@ return [
                         'On the Employee list card, click Download Excel.',
                     ],
                     'result' => 'The Excel file is saved to your Downloads folder.',
-                    'permission' => 'reports.export',
+                    'permission' => 'employees.list.export',
                 ],
                 [
                     'text' => 'Download the compliance report.',
@@ -1411,7 +1648,7 @@ return [
                         'On the Compliance report card, click Download Excel.',
                     ],
                     'result' => 'The Excel file is saved to your Downloads folder.',
-                    'permission' => 'reports.export',
+                    'permission' => 'safety.compliance.export',
                 ],
             ],
         ],

@@ -23,7 +23,7 @@ use Spatie\Activitylog\Models\Activity;
  *
  * Changes to medical records list the changed FIELDS only, never values:
  * audit.view lets an administrator see who touched a medical record, not
- * what it says (that stays behind medical.view).
+ * what it says (that stays behind the medical permissions).
  *
  * @phpstan-type ActivityFilters array{log?: string|null, event?: string|null, user?: string|null, from?: string|null, to?: string|null}
  * @phpstan-type AccessFilters array{action?: string|null, user?: string|null, search?: string|null, from?: string|null, to?: string|null}

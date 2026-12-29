@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
- * A medical screening (restricted: medical.view). Observations are encrypted
+ * A medical screening (restricted: medical.screenings.view). Observations are encrypted
  * at rest and never copied into the activity log.
  *
  * @property int $id

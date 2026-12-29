@@ -22,7 +22,7 @@ final class EmployeeContactController extends Controller
 
     public function index(Employee $employee): AnonymousResourceCollection
     {
-        Gate::authorize('view', $employee);
+        Gate::authorize('employees.contacts.view', $employee);
 
         return EmergencyContactResource::collection(
             $employee->emergencyContacts()->orderByDesc('is_primary')->orderBy('id')->get()
@@ -48,7 +48,7 @@ final class EmployeeContactController extends Controller
 
     public function destroy(Employee $employee, EmployeeEmergencyContact $emergencyContact): Response
     {
-        Gate::authorize('update', $employee);
+        Gate::authorize('employees.contacts.delete', $employee);
         $this->employees->deleteContact($emergencyContact);
 
         return response()->noContent();

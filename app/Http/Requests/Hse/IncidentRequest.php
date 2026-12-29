@@ -17,8 +17,8 @@ use Illuminate\Validation\Validator;
 
 /**
  * Record (POST) or change (PATCH) an incident and the workers involved.
- * Creating needs hse.edit on the chosen project; changing needs it on the
- * incident's project, which cannot be moved. occurred_at is typed as local
+ * Creating needs safety.incidents.add on the chosen project; changing needs
+ * safety.incidents.edit on the incident's project, which cannot be moved. occurred_at is typed as local
  * Asia/Dubai time ("2026-12-15T08:30") and stored in UTC.
  */
 final class IncidentRequest extends FormRequest
@@ -36,11 +36,11 @@ final class IncidentRequest extends FormRequest
         }
         $incident = $this->incident();
         if ($incident !== null) {
-            return $user->can('update', $incident);
+            return $user->can('safety.incidents.edit', $incident);
         }
         $project = $this->project();
 
-        return $project === null || $user->can('recordHseOn', [Employee::class, $project]);
+        return $project === null || $user->can('safety.incidents.add', $project);
     }
 
     /** @return array<string, mixed> */

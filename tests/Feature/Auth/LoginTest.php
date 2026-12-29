@@ -9,14 +9,14 @@ const GOOD_PASSWORD = 'Correct-Horse-9!';
 
 it('logs in with valid credentials and returns the user without internal ids', function () {
     $user = activeUser(['email' => 'nurse@pivot.test']);
-    assignRole($user, makeRole(['employees.view']));
+    assignRole($user, makeRole(['employees.list.view']));
 
     $response = $this->withHeaders(spaHeaders())
         ->postJson('/api/v1/auth/login', ['email' => 'NURSE@pivot.test ', 'password' => GOOD_PASSWORD]);
 
     $response->assertOk()
         ->assertJsonPath('data.id', $user->public_id)
-        ->assertJsonPath('data.permissions.all', ['employees.view'])
+        ->assertJsonPath('data.permissions.all', ['employees.list.view'])
         ->assertJsonMissingPath('data.password');
 
     $this->assertAuthenticatedAs($user);
@@ -89,7 +89,7 @@ it('kicks out a user who was deactivated during their session', function () {
 it('blocks everything except /me, logout and password change until the password is changed', function () {
     $user = activeUser();
     $user->forceFill(['must_change_password' => true])->save();
-    assignRole($user, makeRole(['employees.view']));
+    assignRole($user, makeRole(['employees.list.view']));
     Sanctum::actingAs($user);
 
     $this->getJson('/api/v1/projects')->assertForbidden()->assertJsonPath('code', 'password_change_required');

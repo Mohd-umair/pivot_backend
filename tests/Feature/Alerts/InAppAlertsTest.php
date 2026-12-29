@@ -27,8 +27,8 @@ beforeEach(function () {
     $this->worker = Employee::factory()->onProject($this->p1)->create(['employee_no' => 'E001', 'full_name' => 'Ravi Kumar']);
     Induction::factory()->create(['employee_id' => $this->worker->id, 'project_id' => $this->p1->id, 'next_refresher_due' => '2026-12-25']);
 
-    $this->bellRole = makeRole(['employees.view'], 'Site bell');
-    $this->mailRole = makeRole(['employees.view'], 'Site mail');
+    $this->bellRole = makeRole([...EMPLOYEES_VIEW, ...SAFETY_VIEW, 'employees.documents.reveal'], 'Site bell');
+    $this->mailRole = makeRole([...EMPLOYEES_VIEW, ...SAFETY_VIEW, 'employees.documents.reveal'], 'Site mail');
     $this->bellUser = activeUser(['email' => 'bell@example.test']);
     assignRole($this->bellUser, $this->bellRole, $this->p1);
     $this->mailUser = activeUser(['email' => 'mail@example.test']);

@@ -81,7 +81,7 @@ final readonly class PpeExpiring
         $search = trim((string) ($filters['search'] ?? ''));
         $like = $search === '' ? null : '%'.addcslashes($search, '\\%_').'%';
 
-        // Workers the user may see (ProjectScope: employees.view).
+        // Workers the user may see (ProjectScope: employees.list.view).
         $visible = Employee::query()->select('employees.id');
 
         /** @var Builder<PpeIssueItem> $query */

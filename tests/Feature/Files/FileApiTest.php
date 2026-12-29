@@ -24,10 +24,10 @@ beforeEach(function () {
     $this->passport = EmployeeIdentityDocument::factory()->create(['employee_id' => $this->worker->id]);
     $this->otherDocument = EmployeeIdentityDocument::factory()->emiratesId()->create(['employee_id' => $this->worker->id]);
 
-    $this->hr = userWith(['employees.view', 'hr.edit', 'sensitive.view', 'import.run'], $this->p1);
-    $this->hseAdmin = userWith(['employees.view', 'sensitive.view', 'hse.edit', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan'], $this->p1);
-    $this->nurse = userWith(['employees.view', 'medical.view', 'medical.edit', 'qr.tags.scan'], $this->p1);
-    $this->viewer = userWith(['employees.view', 'qr.tags.scan'], $this->p1);
+    $this->hr = userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT, 'employees.documents.reveal', 'employees.list.import'], $this->p1);
+    $this->hseAdmin = userWith([...EMPLOYEES_VIEW, 'employees.documents.reveal', ...SAFETY_EDIT, 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan'], $this->p1);
+    $this->nurse = userWith([...EMPLOYEES_VIEW, ...MEDICAL_VIEW, ...MEDICAL_EDIT, 'qr.tags.scan'], $this->p1);
+    $this->viewer = userWith([...EMPLOYEES_VIEW, 'qr.tags.scan'], $this->p1);
 });
 
 function pdfUpload(string $name = 'passport scan.pdf'): UploadedFile
@@ -238,13 +238,13 @@ it('checks the right of the record the file hangs on', function () {
     Storage::disk('local')->put('health_register/b.pdf', '%PDF-1.4');
     HealthRegister::query()->create(['employee_id' => $this->worker->id, 'opened_on' => '2026-01-01', 'file_id' => $register->id]);
 
-    // ID copies need sensitive.view; health registers need medical.view.
+    // ID copies need employees.documents.reveal; health registers need medical.register.view.
     $this->actingAs($this->viewer)->get("/api/v1/files/{$passportCopy->public_id}")->assertForbidden();
     $this->actingAs($this->hseAdmin)->get("/api/v1/files/{$register->public_id}")->assertForbidden();
     $this->actingAs($this->nurse)->get("/api/v1/files/{$register->public_id}")->assertOk();
 
     // Outside the user's projects, unattached files and imports: not found.
-    $other = userWith(['employees.view', 'sensitive.view', 'medical.view'], $this->p2);
+    $other = userWith([...EMPLOYEES_VIEW, 'employees.documents.reveal', ...MEDICAL_VIEW], $this->p2);
     $this->actingAs($other)->get("/api/v1/files/{$passportCopy->public_id}")->assertNotFound();
     $orphan = StoredFile::factory()->create(['company_id' => pivotCompany()->id, 'category' => FileCategory::Certificate]);
     $import = StoredFile::factory()->create(['company_id' => pivotCompany()->id, 'category' => FileCategory::Import]);

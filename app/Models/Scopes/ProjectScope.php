@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Auth;
  */
 final class ProjectScope implements Scope
 {
-    public const string PERMISSION = 'employees.view';
+    public const string PERMISSION = 'employees.list.view';
 
     public function __construct(private readonly string $column = 'current_project_id') {}
 

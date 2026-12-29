@@ -46,7 +46,8 @@ final readonly class DashboardAlerts
     {
         return [
             ...$this->compliance->alerts(
-                $this->access->hse($user, $projectId),
+                $this->access->inductions($user, $projectId),
+                $this->access->certificates($user, $projectId),
                 $this->access->identityDocuments($user, $projectId),
             ),
             ...$this->screenings($this->access->medical($user, $projectId)),

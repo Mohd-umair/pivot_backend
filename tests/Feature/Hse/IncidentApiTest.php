@@ -17,7 +17,7 @@ beforeEach(function () {
     $this->p2 = Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => 'P191']);
     $this->crew = Employee::factory()->onProject($this->p1)->count(2)->create();
     $this->other = Employee::factory()->onProject($this->p2)->create();
-    $this->hse = userWith(['employees.view', 'hse.edit'], $this->p1);
+    $this->hse = userWith([...EMPLOYEES_VIEW, ...SAFETY_EDIT], $this->p1);
     $this->type = IncidentType::query()->firstOrFail();
     $this->injury = InjuryType::query()->firstOrFail();
 });
@@ -75,11 +75,11 @@ it('rejects workers the user cannot see and duplicates', function () {
     expect(Incident::query()->count())->toBe(0);
 });
 
-it('needs hse.edit on the incident project', function () {
+it('needs the safety permissions on the incident project', function () {
     $this->actingAs($this->hse)
         ->postJson('/api/v1/incidents', incidentPayload($this->p2, [['employee' => $this->crew[0]->public_id]]))
         ->assertForbidden();
-    $this->actingAs(userWith(['employees.view'], $this->p1))
+    $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))
         ->postJson('/api/v1/incidents', incidentPayload($this->p1, [['employee' => $this->crew[0]->public_id]]))
         ->assertForbidden();
 });
@@ -109,7 +109,7 @@ it('lists incidents on the user\'s projects only, with filters', function () {
     $this->postJson('/api/v1/incidents', incidentPayload($this->p1, [['employee' => $this->crew[1]->public_id]], ['occurred_at' => '2026-12-10T08:00', 'description' => 'Scaffold']))->assertCreated();
     $theirs = $this->postJson('/api/v1/incidents', incidentPayload($this->p2, [['employee' => $this->other->public_id]]))->assertCreated()->json('data.id');
 
-    $viewer = userWith(['employees.view', 'hse.view'], $this->p1);
+    $viewer = userWith([...EMPLOYEES_VIEW, ...SAFETY_VIEW], $this->p1);
     $this->actingAs($viewer)->getJson('/api/v1/incidents')
         ->assertOk()
         ->assertJsonCount(2, 'data')

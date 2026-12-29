@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Medical;
 
+use App\Http\Requests\Hse\HseRecordRequest;
+
 /** One chronic or occupational disease of a worker (type from the disease_types lookup). */
-final class DiseaseRequest extends MedicalRecordRequest
+final class DiseaseRequest extends HseRecordRequest
 {
+    protected function permission(): string
+    {
+        return $this->isUpdate() ? 'medical.diseases.edit' : 'medical.diseases.add';
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

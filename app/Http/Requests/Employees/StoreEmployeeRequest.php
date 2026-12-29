@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Requests\Employees;
 
 use App\Enums\IdentityDocumentType;
-use App\Models\Employee;
 use App\Models\EmployeeIdentityDocument;
 use App\Models\Project;
 use App\Models\User;
@@ -16,7 +15,8 @@ use Illuminate\Validation\Validator;
 
 /**
  * New employee: Personal + IDs + Emergency + Assignment in one atomic call
- * (the four steps of the add stepper). Needs hr.edit on the target project.
+ * (the four steps of the add stepper). Needs employees.list.add on the target
+ * project, and the Add permission of documents and contacts when they are sent.
  */
 final class StoreEmployeeRequest extends FormRequest
 {
@@ -30,7 +30,13 @@ final class StoreEmployeeRequest extends FormRequest
         $project = $this->project();
 
         // Unknown project: let validation answer 422 rather than a misleading 403.
-        return $user instanceof User && ($project === null || $user->can('createOn', [Employee::class, $project]));
+        if (! $user instanceof User || $project === null) {
+            return $user instanceof User;
+        }
+
+        return $user->can('employees.list.add', $project)
+            && ($this->input('documents', []) === [] || $user->can('employees.documents.add', $project))
+            && ($this->input('contacts', []) === [] || $user->can('employees.contacts.add', $project));
     }
 
     /** @return array<string, mixed> */

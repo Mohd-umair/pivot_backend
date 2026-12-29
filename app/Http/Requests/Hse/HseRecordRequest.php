@@ -12,17 +12,20 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 
 /**
- * Base for adding (POST) or changing (PATCH) one HSE record of the route's
- * employee. Needs hse.edit on the employee's project. The API speaks lookup
+ * Base for adding (POST) or changing (PATCH) one safety or medical record of the
+ * route's employee. Each record type names its permission. The API speaks lookup
  * public ids; payload() turns them into internal ids.
  */
 abstract class HseRecordRequest extends FormRequest
 {
+    /** The permission this request needs on the employee's project. */
+    abstract protected function permission(): string;
+
     public function authorize(): bool
     {
         $employee = $this->route('employee');
 
-        return $employee instanceof Employee && ($this->user()?->can('editHse', $employee) ?? false);
+        return $employee instanceof Employee && ($this->user()?->can($this->permission(), $employee) ?? false);
     }
 
     /** PATCH sends only what changed; POST must send every required field. */

@@ -77,7 +77,7 @@ it('sends the security headers on every response', function () {
 
 it('rate-limits Excel exports per user', function () {
     config(['induction.rate_limits.exports_per_minute' => 2]);
-    $user = userWith(['employees.view', 'reports.export']);
+    $user = userWith([...EMPLOYEES_VIEW, 'employees.list.export', 'safety.compliance.export']);
     Maatwebsite\Excel\Facades\Excel::fake();
 
     $this->actingAs($user);

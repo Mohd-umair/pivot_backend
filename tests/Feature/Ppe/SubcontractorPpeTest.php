@@ -13,7 +13,7 @@ beforeEach(function () {
     $this->p1 = Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => 'P165']);
     $this->p2 = Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => 'P200']);
     $this->helmet = PpeItem::query()->create(['name' => 'Sub helmet', 'unit' => 'NOS', 'validity_days' => 365]);
-    $this->officer = userWith(['employees.view', 'ppe.issue'], $this->p1);
+    $this->officer = userWith([...EMPLOYEES_VIEW, 'ppe.issue'], $this->p1);
 });
 
 function subIssue(array $extra = []): array
@@ -54,7 +54,7 @@ it('needs the company, the worker and ppe.issue on the project', function () {
         ->assertJsonValidationErrors(['subcontractor', 'worker_name']);
 
     $this->postJson('/api/v1/ppe/subcontractor-issues', subIssue(['project' => $this->p2->public_id]))->assertForbidden();
-    $this->actingAs(userWith(['employees.view', 'ppe.view'], $this->p1))
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, 'ppe.view'], $this->p1))
         ->postJson('/api/v1/ppe/subcontractor-issues', subIssue())->assertForbidden();
 });
 
@@ -89,7 +89,7 @@ it('does not reach an employee\'s PPE through the subcontractor routes', functio
 });
 
 it('counts in the register and the project stock', function () {
-    $this->actingAs(userWith(['employees.view', 'ppe.allot']))->postJson('/api/v1/ppe/allotments', [
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, 'ppe.allot']))->postJson('/api/v1/ppe/allotments', [
         'project' => $this->p1->public_id, 'allotted_on' => '2026-12-01',
         'items' => [['item' => $this->helmet->public_id, 'qty' => 10]],
     ])->assertCreated();

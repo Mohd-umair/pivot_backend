@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Nurse worklist query: which screening is pending (pre-employment or
- * post-induction), optional project (one where the user has medical.view),
+ * post-induction), optional project (one where the user has medical.screenings.view),
  * worker filters (employee no, name, positions), text search and paging.
  */
 final class WorklistRequest extends FormRequest
@@ -34,7 +34,7 @@ final class WorklistRequest extends FormRequest
             return false; // unknown or deleted project
         }
 
-        return app(PermissionResolver::class)->for($user)->has('medical.view', $project?->id);
+        return app(PermissionResolver::class)->for($user)->has('medical.screenings.view', $project?->id);
     }
 
     /** @return array<string, mixed> */

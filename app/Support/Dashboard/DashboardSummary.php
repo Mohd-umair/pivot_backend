@@ -7,8 +7,8 @@ namespace App\Support\Dashboard;
 /**
  * KPI figures for the dashboard, limited to the user's projects.
  * Counts are of active employees. A part the user may not see is null:
- * induction and certificates need hse.view, ID documents sensitive.view or
- * hr.edit (DashboardAccess), each on the project it counts. The percentage is
+ * induction and certificates each need their own view permission, ID documents the
+ * reveal or edit permission (DashboardAccess), each on the project it counts. The percentage is
  * also null when there is nobody to measure.
  *
  * @phpstan-type InductionCounts array{valid: int, due_soon: int, overdue: int, missing: int}
