@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Employees;
 
 use App\Contracts\Auth\PermissionResolver;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Employees\EmployeePhotosRequest;
 use App\Http\Requests\Employees\IndexEmployeesRequest;
 use App\Http\Requests\Employees\StoreEmployeeRequest;
 use App\Http\Requests\Employees\UpdateEmployeeHrRequest;
@@ -17,6 +18,7 @@ use App\Models\User;
 use App\Queries\EmployeeListQuery;
 use App\Queries\EmployeeListSummary;
 use App\Services\Employees\EmployeeService;
+use App\Services\Employees\SmallPhotos;
 use App\Support\Auth\ComplianceVisibility;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -43,6 +45,14 @@ final class EmployeeController extends Controller
         return EmployeeListResource::collection(
             $query->build($filters)->paginate($request->perPage())->withQueryString()
         );
+    }
+
+    /** Small photos of the rows on the screen, asked for after the list itself. */
+    public function photos(EmployeePhotosRequest $request, SmallPhotos $photos): JsonResponse
+    {
+        $found = Employee::query()->whereNotNull('photo_file_id')->with('photo')->whereIn('public_id', $request->people())->get();
+
+        return response()->json(['data' => (object) $photos->of($found)], 200, ['Cache-Control' => 'no-store, private']);
     }
 
     /** Numbers for the cards above the list, for the same filters. */

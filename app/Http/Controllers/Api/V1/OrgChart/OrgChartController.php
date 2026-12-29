@@ -18,9 +18,9 @@ use App\Models\Employee;
 use App\Models\OrgChartMember;
 use App\Models\Project;
 use App\Models\User;
+use App\Services\Employees\SmallPhotos;
 use App\Services\Manpower\ManpowerAccess;
 use App\Services\OrgChart\ChartPeople;
-use App\Services\OrgChart\ChartPhotos;
 use App\Services\OrgChart\ChartPlacement;
 use App\Services\OrgChart\ChartState;
 use App\Services\OrgChart\OrgChart;
@@ -76,7 +76,7 @@ final class OrgChartController extends Controller
     }
 
     /** Small photos, asked for in parts after the chart is on the screen. */
-    public function photos(ViewChartRequest $request, ChartPeople $people, ChartPhotos $photos): JsonResponse
+    public function photos(ViewChartRequest $request, ChartPeople $people, SmallPhotos $photos): JsonResponse
     {
         $project = $request->project();
         $found = $people->working($project->company_id)->with('photo')->whereIn('public_id', $request->people())
@@ -85,7 +85,7 @@ final class OrgChartController extends Controller
             ->get();
 
         return response()->json(
-            ['data' => (object) $found->mapWithKeys(static fn (Employee $e): array => [$e->public_id => $photos->small($e)])->filter()->all()],
+            ['data' => (object) $photos->of($found)],
             200,
             ['Cache-Control' => 'no-store, private'],
         );

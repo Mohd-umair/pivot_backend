@@ -194,6 +194,7 @@ return [
                         'Click the search box at the top of the list ("Name, employee no or tag code").',
                         'Type part of the name, the employee number (for example 10017) or the helmet tag code.',
                         'Wait a moment. The list updates by itself, you do not need to press Enter.',
+                        'The photo next to the name helps you to find the right person. A drawing of a person with a helmet means that nobody has added a photo yet.',
                     ],
                     'result' => 'Only matching employees stay in the list. Empty the box to see everyone again.',
                     'permission' => 'employees.list.view',
