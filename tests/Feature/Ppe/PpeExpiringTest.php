@@ -50,19 +50,19 @@ function expiringSetUp(): void
     expiringIssue(test()->amit, '2026-08-10', test()->shoes);  // 06-Feb-2027: 53 days left
 }
 
-it('lists PPE that has expired or expires within the window, soonest first', function () {
+it('lists PPE that has expired or expires within the window, latest given first', function () {
     expiringSetUp();
 
     $response = $this->actingAs($this->officer)->getJson('/api/v1/ppe/expiring')->assertOk();
 
     expect(array_map(fn ($r) => [$r['employee']['employee_no'], $r['item']['name'], $r['expires_on'], $r['days_left'], $r['status']], $response->json('data')))
         ->toBe([
+            ['29193', 'Expiring gloves', '2026-12-31', 16, 'due_soon'],
             ['30039', 'Expiring vest', '2026-11-09', -36, 'expired'],
             ['29193', 'Expiring shoes', '2026-12-17', 2, 'due_soon'],
-            ['29193', 'Expiring gloves', '2026-12-31', 16, 'due_soon'],
         ])
         ->and($response->json('data.0.project.code'))->toBe('P165')
-        ->and($response->json('data.0.employee.id'))->toBe($this->amit->public_id)
+        ->and($response->json('data.1.employee.id'))->toBe($this->amit->public_id)
         ->and($response->json('totals'))->toBe(['expired' => 1, 'due_soon' => 2])
         ->and($response->json('meta.days'))->toBe(30);
 });
@@ -123,7 +123,7 @@ it('downloads the list as Excel and logs it', function () {
 
     $sheet = IOFactory::load($response->getFile()->getPathname())->getActiveSheet();
     expect($sheet->getCell('A1')->getValue())->toBe('Project No')
-        ->and([$sheet->getCell('A2')->getValue(), $sheet->getCell('C2')->getValue(), $sheet->getCell('F2')->getValue(), $sheet->getCell('J2')->getValue(), $sheet->getCell('K2')->getValue()])
+        ->and([$sheet->getCell('A3')->getValue(), $sheet->getCell('C3')->getValue(), $sheet->getCell('F3')->getValue(), $sheet->getCell('J3')->getValue(), $sheet->getCell('K3')->getValue()])
         ->toEqual(['P165', '30039', 'Expiring vest', -36, 'Expired'])
         ->and($sheet->getCell('K4')->getValue())->toBe('Due soon')
         ->and($sheet->getCell('A5')->getValue())->toBeNull();

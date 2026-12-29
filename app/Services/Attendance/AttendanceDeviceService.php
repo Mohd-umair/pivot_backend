@@ -16,7 +16,7 @@ final class AttendanceDeviceService
     public function all(int $companyId): Collection
     {
         return AttendanceDevice::query()->where('company_id', $companyId)
-            ->with('projects')->orderBy('name')->orderBy('serial')->get();
+            ->with('projects')->orderByDesc('id')->get();
     }
 
     /** @return Collection<int, Project> */

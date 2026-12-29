@@ -26,7 +26,7 @@ beforeEach(function () {
     $make = function (Project $p, ?string $due): Employee {
         $e = Employee::factory()->onProject($p)->create();
         if ($due !== null) {
-            Induction::factory()->create(['employee_id' => $e->id, 'project_id' => $p->id, 'next_refresher_due' => $due]);
+            Induction::factory()->create(['employee_id' => $e->id, 'project_id' => $p->id, 'conducted_on' => CarbonImmutable::parse($due)->subMonths(6), 'next_refresher_due' => $due]);
         }
 
         return $e;
@@ -58,16 +58,18 @@ it('counts the induction register by status on the user\'s projects', function (
         ->assertOk()
         ->assertJsonPath('meta.counts', ['valid' => 1, 'due_soon' => 2, 'overdue' => 1, 'missing' => 1])
         ->assertJsonPath('meta.total', 5)
-        ->assertJsonPath('data.0.status', 'missing')
-        ->assertJsonPath('data.1.employee.id', $this->overdue->public_id)
-        ->assertJsonPath('data.1.status', 'overdue');
+        // Latest induction first, workers without one last.
+        ->assertJsonPath('data.*.employee.id', array_map(
+            fn (Employee $e) => $e->public_id,
+            [$this->day31, $this->day30, $this->day29, $this->overdue, $this->missing],
+        ));
 });
 
 it('puts day 29 and 30 in due soon and day 31 in valid', function () {
     $due = $this->actingAs($this->viewer)->getJson('/api/v1/inductions/register?status=due_soon')->assertOk()->json('data');
     $valid = $this->getJson('/api/v1/inductions/register?status=valid')->assertOk()->json('data');
 
-    expect(array_column($due, 'next_refresher_due'))->toBe(['2027-01-13', '2027-01-14'])
+    expect(array_column($due, 'next_refresher_due'))->toBe(['2027-01-14', '2027-01-13'])
         ->and(array_column($valid, 'next_refresher_due'))->toBe(['2027-01-15']);
 });
 

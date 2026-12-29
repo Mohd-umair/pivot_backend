@@ -49,10 +49,10 @@ final class InductionRegisterController extends Controller
 
         $page = $query
             ->with(['employee:id,public_id,employee_no,full_name,contract_type,position_id,current_project_id', 'employee.position:id,title', 'employee.currentProject:id,public_id,code,name'])
-            // Most urgent first: no induction, then the oldest due date.
-            ->orderByRaw('CASE WHEN next_refresher_due IS NULL THEN 0 ELSE 1 END')
-            ->orderBy('next_refresher_due')
-            ->orderBy('employee_id')
+            // Latest induction first; workers without one come last, newest employee first.
+            ->orderByRaw('CASE WHEN last_induction_on IS NULL THEN 1 ELSE 0 END')
+            ->orderByDesc('last_induction_on')
+            ->orderByDesc('employee_id')
             ->paginate($request->perPage())
             ->withQueryString();
 

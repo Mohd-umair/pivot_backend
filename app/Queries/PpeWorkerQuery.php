@@ -43,6 +43,6 @@ final readonly class PpeWorkerQuery
             ->when($filters['contract_type'] !== null, fn (Builder $q) => $q->where('contract_type', $filters['contract_type']));
         $workers->apply($query);
 
-        return $query->orderBy('employee_no')->orderBy('employees.id'); // stable paging
+        return $query->orderByDesc('employees.id'); // newest employee first
     }
 }

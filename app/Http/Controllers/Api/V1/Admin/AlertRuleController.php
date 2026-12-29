@@ -27,7 +27,7 @@ final class AlertRuleController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        $rules = AlertRule::query()->where('company_id', $this->user($request)->company_id)->orderBy('event')->orderBy('id')->get();
+        $rules = AlertRule::query()->where('company_id', $this->user($request)->company_id)->orderByDesc('id')->get();
 
         return AlertRuleResource::collection($rules)->additional(['meta' => [
             'events' => array_map(fn (AlertEvent $e): array => [

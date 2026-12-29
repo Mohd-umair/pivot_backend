@@ -102,7 +102,7 @@ it('marks a day without an out punch only when the day is over', function () {
     expect($yesterday['1'])->toMatchArray(['incomplete' => true, 'minutes' => null, 'out_at' => null])
         ->and($yesterday['2'])->toMatchArray(['incomplete' => true, 'minutes' => null, 'punches' => 2])
         ->and(dayRows('?date=2026-12-23')['3'])->toMatchArray(['incomplete' => false, 'out_at' => null])
-        ->and(array_keys(dayRows('?date=2026-12-22&show=incomplete')))->toBe([1, 2]);
+        ->and(array_keys(dayRows('?date=2026-12-22&show=incomplete')))->toBe([2, 1]); // latest punch first
 });
 
 it('keeps a late finish after midnight on the same day', function () {
@@ -153,7 +153,7 @@ it('takes the project from the machine, and from the employee at a shared gate',
     expect($rows['1']['project']['code'])->toBe('P165')->and($rows['1']['own_project']['code'])->toBe('P172')
         ->and($rows['2']['project']['code'])->toBe('P166')
         ->and($rows['3']['project'])->toBeNull()->and($rows['3']['own_project']['code'])->toBe('P172')
-        ->and(array_keys(dayRows("?date=2026-12-22&project={$this->p166->public_id}")))->toBe([2, 3]);
+        ->and(array_keys(dayRows("?date=2026-12-22&project={$this->p166->public_id}")))->toBe([3, 2]);
 });
 
 it('includes numbers that are not in the employee list', function () {
@@ -242,7 +242,7 @@ it('takes only the missing time from the ERP and keeps the punch', function () {
         ->and($rows['3'])->toMatchArray(['out_at' => null, 'minutes' => null, 'from_erp' => null, 'incomplete' => true, 'waiting_for_erp' => true])
         ->and($rows['4'])->toMatchArray(['minutes' => 700, 'from_erp' => 'out', 'other_out' => ['from' => 'punch', 'out_at' => '2026-12-22T10:00:00+00:00', 'minutes' => 490]])
         ->and($rows['5'])->toMatchArray(['minutes' => 700, 'from_erp' => 'out'])
-        ->and(array_keys(dayRows('?date=2026-12-22&show=erp', $user)))->toBe([1, 2, 5])
+        ->and(array_keys(dayRows('?date=2026-12-22&show=erp', $user)))->toBe([2, 5, 1])
         ->and(array_keys(dayRows('?date=2026-12-22&show=incomplete', $user)))->toBe([3])
         ->and($this->getJson('/api/v1/attendance/daily?date=2026-12-22')->json('totals.incomplete'))->toBe(1);
 });

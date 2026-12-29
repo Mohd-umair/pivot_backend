@@ -145,7 +145,7 @@ final readonly class PpeMonthly
     }
 
     /**
-     * Issues with a deduction in the month (one row per issue), oldest first,
+     * Issues with a deduction in the month (one row per issue), newest first,
      * with what the list and the Excel file show.
      *
      * @param  MonthFilters  $filters
@@ -163,8 +163,8 @@ final readonly class PpeMonthly
                 'items.item',
                 'items.variant',
             ])
-            ->orderBy('ppe_issues.issued_on')
-            ->orderBy('ppe_issues.id');
+            ->orderByDesc('ppe_issues.issued_on')
+            ->orderByDesc('ppe_issues.id');
     }
 
     /**

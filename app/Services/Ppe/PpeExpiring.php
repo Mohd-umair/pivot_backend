@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * The Expiring PPE page: PPE workers hold now (PpeHeldLines, the same rows as
  * the daily PPE expiry alert) that has expired or expires within `days`,
- * soonest first. A worker belongs to their current project, like the alerts,
+ * the latest given first. A worker belongs to their current project, like the alerts,
  * since that site gives the new PPE.
  *
  * Rows are limited to active employees the user may see (ProjectScope) whose
@@ -46,10 +46,8 @@ final readonly class PpeExpiring
         return $this->base($user, $filters, $today)
             ->select('ppe_issue_items.*')
             ->with(['issue.employee.position', 'issue.employee.currentProject', 'issue.project', 'item', 'variant'])
-            ->orderBy('ppe_issue_items.expires_on')
-            ->orderBy('e.employee_no')
-            ->orderBy('t.name')
-            ->orderBy('ppe_issue_items.id');
+            ->orderByDesc('i.issued_on')
+            ->orderByDesc('ppe_issue_items.id');
     }
 
     /**

@@ -46,9 +46,7 @@ final class CertificateRegisterController extends Controller
 
         $page = $query
             ->with(['certificateType', 'employee:id,public_id,employee_no,full_name,current_project_id', 'employee.currentProject:id,public_id,code,name'])
-            ->orderByRaw('CASE WHEN expires_on IS NULL THEN 1 ELSE 0 END')
-            ->orderBy('expires_on')
-            ->orderBy('id')
+            ->orderByDesc('id')
             ->paginate($request->perPage())
             ->withQueryString();
 

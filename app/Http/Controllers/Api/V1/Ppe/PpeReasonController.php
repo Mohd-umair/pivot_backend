@@ -18,7 +18,7 @@ final class PpeReasonController extends Controller
     public function index(): AnonymousResourceCollection
     {
         return PpeReasonResource::collection(
-            PpeReason::query()->orderBy('sort_order')->orderBy('name')->get()
+            PpeReason::query()->orderByDesc('id')->get()
         );
     }
 

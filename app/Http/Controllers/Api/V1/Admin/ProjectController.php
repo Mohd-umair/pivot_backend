@@ -31,8 +31,7 @@ final class ProjectController extends Controller
             Project::query()
                 ->where('company_id', $user->company_id)
                 ->withCount(self::employeeCount())
-                ->orderByDesc('is_head_office')
-                ->orderBy('code')
+                ->orderByDesc('id')
                 ->get()
         );
     }

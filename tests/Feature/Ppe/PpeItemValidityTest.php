@@ -61,7 +61,7 @@ it('applies the new validity to PPE already given when asked', function () {
         ->assertJsonPath('data.validity_days', 90)
         ->assertJsonPath('meta.given_updated', 2);
 
-    expect(validityExpiring())->toBe([['29193', '2026-10-30', 'expired'], ['30039', '2026-12-24', 'due_soon']])
+    expect(validityExpiring())->toBe([['30039', '2026-12-24', 'due_soon'], ['29193', '2026-10-30', 'expired']])
         ->and(validityDates($this->vest))->toBe(['2027-01-28', '2027-03-24'])
         ->and(Activity::query()->where('event', 'validity_applied')->count())->toBe(1);
 

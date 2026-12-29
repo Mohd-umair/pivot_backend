@@ -320,7 +320,7 @@ it('gives the ids of every matching worker for select all, capped at one print r
 
     $this->actingAs($manager)->getJson('/api/v1/helmet-tags/ids')
         ->assertOk()
-        ->assertJsonPath('data.ids', [$this->worker->public_id, $noTag->public_id]);
+        ->assertJsonPath('data.ids', [$noTag->public_id, $this->worker->public_id]);
 
     $this->actingAs($manager)->getJson('/api/v1/helmet-tags/ids?tag=lost')->assertUnprocessable();
 });

@@ -54,7 +54,7 @@ final class UserController extends Controller
                 fn (Builder $a) => $a->whereHas('project', fn (Builder $p) => $p->where('public_id', $project)),
             ))
             ->with(self::WITH)
-            ->orderBy('name')
+            ->orderByDesc('id')
             ->paginate($request->integer('per_page', 25))
             ->withQueryString();
 
