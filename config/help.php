@@ -777,7 +777,7 @@ return [
                         'Choose the project in the project list at the top of the app, or click its name on this page.',
                         'Every box is one person: photo, name and designation. The line above a box goes to the person they work under.',
                         'A grey box with On leave means the person is on leave now.',
-                        'A small arrow with a number under a box shows how many people are below. Click it to close or open that part.',
+                        'The number at the right of a box is how many people are below. Click it to close or open that part. Open all and Close all do it for the whole chart.',
                     ],
                     'result' => 'Transfers, leave and people who left change on the chart by themselves.',
                     'permission' => 'org-chart.chart.view',
@@ -811,7 +811,7 @@ return [
                     'steps' => [
                         'Look at the Not placed yet list. It has the people of this project who have no place yet.',
                         'Tick one or more people who work under the same person, then click Place.',
-                        'Under Works under, choose their manager. For the head of the project choose Top of the chart.',
+                        'Under Works under, choose their manager. For the head of the project choose Top of the chart (head of the project).',
                         'Choose the tower, the section and the shift if you use them, then click Save.',
                     ],
                     'result' => 'The people move from the list to the chart.',
@@ -862,7 +862,7 @@ return [
 
         'org-chart.setup' => [
             'title' => 'Chart setup',
-            'route' => '/org-chart/setup',
+            'route' => '/chart-setup',
             'intro' => 'The towers and coloured sections of a project, and which designations the charts show. Open it with Organisation, then Chart setup, in the left menu.',
             'actions' => [
                 [

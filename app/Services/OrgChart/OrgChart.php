@@ -38,7 +38,7 @@ final readonly class OrgChart
      */
     public function newcomers(Project $project, ChartState $state): Collection
     {
-        return $this->people->of($project)->with('position')
+        return $this->people->of($project)->with(['position', 'currentProject'])
             ->whereNotIn('id', $state->people->pluck('employee_id'))
             ->orderBy('full_name')->get();
     }

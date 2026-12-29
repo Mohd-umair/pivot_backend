@@ -18,7 +18,7 @@ return [
 
     ['type' => 'group', 'label' => 'Organisation', 'icon' => 'account_tree', 'children' => [
         ['type' => 'link', 'label' => 'Organisation chart', 'icon' => 'account_tree', 'route' => '/org-chart', 'permission' => 'org-chart.chart.view'],
-        ['type' => 'link', 'label' => 'Chart setup', 'icon' => 'domain', 'route' => '/org-chart/setup', 'permission' => 'org-chart.towers.view'],
+        ['type' => 'link', 'label' => 'Chart setup', 'icon' => 'domain', 'route' => '/chart-setup', 'permission' => 'org-chart.towers.view'],
     ]],
 
     ['type' => 'group', 'label' => 'Attendance', 'icon' => 'schedule', 'children' => [

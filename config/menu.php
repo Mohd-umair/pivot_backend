@@ -22,7 +22,7 @@ return [
         ['path' => '/employees', 'label' => 'Employees'],
         ['path' => '/employees/new', 'label' => 'Employees: add employee'],
         ['path' => '/org-chart', 'label' => 'Organisation chart'],
-        ['path' => '/org-chart/setup', 'label' => 'Chart setup'],
+        ['path' => '/chart-setup', 'label' => 'Chart setup'],
         ['path' => '/attendance/other-site', 'label' => 'At another site'],
         ['path' => '/attendance/transfers', 'label' => 'Transfer requests'],
         ['path' => '/inductions', 'label' => 'Inductions'],

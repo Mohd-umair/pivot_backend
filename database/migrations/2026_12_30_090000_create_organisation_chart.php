@@ -20,7 +20,7 @@ return new class extends Migration
 {
     private const array LINKS = [
         ['label' => 'Organisation chart', 'icon' => 'account_tree', 'route' => '/org-chart', 'permission_key' => 'org-chart.chart.view', 'sort_order' => 10],
-        ['label' => 'Chart setup', 'icon' => 'domain', 'route' => '/org-chart/setup', 'permission_key' => 'org-chart.towers.view', 'sort_order' => 20],
+        ['label' => 'Chart setup', 'icon' => 'domain', 'route' => '/chart-setup', 'permission_key' => 'org-chart.towers.view', 'sort_order' => 20],
     ];
 
     public function up(): void
