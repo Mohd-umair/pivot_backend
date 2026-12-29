@@ -29,7 +29,7 @@ it('shows the full tree, nested groups included, to a holder of every permission
     expect(menuLabels($response->json('data')))->toBe([
         'Dashboard',
         'Employees',
-        ['Attendance' => ['Daily attendance', 'Supplier workers', 'Project zones', 'My team', 'Team approvals', 'Attendance issues', 'Manpower report']],
+        ['Attendance' => ['Daily attendance', 'Supplier workers', 'Project zones', 'My team', 'Team approvals', 'Attendance issues', 'Manpower report', 'Timesheets', 'Monthly record']],
         ['Records' => ['Inductions', 'Certificates', 'Incidents', 'Medical']],
         ['PPE' => [
             'Issue PPE', 'Expiring PPE', 'Subcontractor PPE', 'PPE register', 'Monthly PPE report',
@@ -147,6 +147,6 @@ it('seeds idempotently and keeps admin edits', function () {
 
     $this->seed(MenuSeeder::class);
 
-    expect(MenuItem::query()->count())->toBe(43)
+    expect(MenuItem::query()->count())->toBe(45)
         ->and(MenuItem::query()->where('label', 'Employees')->sole()->icon)->toBe('person');
 });

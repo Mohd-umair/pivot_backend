@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class AttendanceProblems
 {
-    public function __construct(private ForemanTeam $team, private TeamDays $days) {}
+    public function __construct(private ForemanTeam $team, private TeamDays $days, private ClosedMonths $closed) {}
 
     /** @return list<Problem> */
     public function open(Project $project, string $date): array
@@ -99,6 +99,7 @@ final readonly class AttendanceProblems
         }
 
         DB::transaction(function () use ($timekeeper, $project, $date, $punchNo, $kind, $times, $reason): void {
+            $this->closed->check($project->id, $date);
             $day = AttendanceWorkDay::query()->where('company_id', $project->company_id)->where('punch_no', $punchNo)->where('work_date', $date)->first();
             $who = $day ?? ManpowerAllocation::query()->where('company_id', $project->company_id)->where('punch_no', $punchNo)->where('work_date', $date)->first();
             $correction = AttendanceCorrection::query()->create([
@@ -128,6 +129,7 @@ final readonly class AttendanceProblems
     public function undo(User $timekeeper, AttendanceCorrection $correction): void
     {
         DB::transaction(function () use ($timekeeper, $correction): void {
+            $this->closed->check($correction->project_id, $correction->work_date->toDateString());
             AttendanceWorkDay::query()->where('attendance_correction_id', $correction->id)->where('punches', 0)->delete();
             AttendanceWorkDay::query()->where('attendance_correction_id', $correction->id)->update(['attendance_correction_id' => null]);
             $correction->delete();

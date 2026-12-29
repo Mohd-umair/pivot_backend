@@ -26,6 +26,9 @@ final readonly class ManpowerAccess
     /** Confirming the absent list. */
     public const string ABSENT = 'manpower.absent';
 
+    /** Confirming a month, and opening it again. */
+    public const string MONTH = 'manpower.month';
+
     /** Seeing daily attendance and the manpower report. */
     public const string VIEW = 'manpower.view';
 

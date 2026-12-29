@@ -41,7 +41,7 @@ final readonly class ManpowerReport
     /** @return Report */
     public function day(Project $project, string $date): array
     {
-        $days = $this->labour($project, $date, $date)
+        $days = self::labour($project, $date, $date)
             ->with(['employee.position', 'supplierWorker.supplier', 'correction'])->orderBy('punch_no')->get();
         $chosen = ManpowerAllocation::query()->where('project_id', $project->id)->where('work_date', $date)->with(['foreman', 'zone'])->get()
             ->mapWithKeys(static fn (ManpowerAllocation $a): array => ['#'.$a->punch_no => $a]);
@@ -115,7 +115,7 @@ final readonly class ManpowerReport
         $first = CarbonImmutable::parse($date)->startOfMonth()->toDateString();
         /** @var array<string, Day> $days */
         $days = [];
-        foreach ($this->labour($project, $first, $date)->with('correction')->lazyById(2000) as $d) {
+        foreach (self::labour($project, $first, $date)->with('correction')->lazyById(2000) as $d) {
             $day = $d->work_date->toDateString();
             $days[$day] ??= ['date' => $day, 'own' => self::nothing(), 'supplier' => self::nothing()];
             self::add($days[$day][$d->supplier_worker_id === null ? 'own' : 'supplier'], $d->countedMinutes());
@@ -139,19 +139,29 @@ final readonly class ManpowerReport
     }
 
     /**
-     * Labour with attendance at the project. At a gate shared by several
+     * Labour with attendance at the project.
+     *
+     * @return Builder<AttendanceWorkDay>
+     */
+    public static function labour(Project $project, string $from, string $to): Builder
+    {
+        return self::at($project, $from, $to)
+            ->where(static fn (Builder $q) => $q->whereNotNull('supplier_worker_id')
+                ->orWhereHas('employee', static fn (Builder $e) => $e->where('contract_type', ContractType::Labour)));
+    }
+
+    /**
+     * Everyone with attendance at the project. At a gate shared by several
      * projects, someone whose project is not known counts only where a foreman
      * chose them, so that nobody is in two reports.
      *
      * @return Builder<AttendanceWorkDay>
      */
-    private function labour(Project $project, string $from, string $to): Builder
+    public static function at(Project $project, string $from, string $to): Builder
     {
         return AttendanceWorkDay::query()->where('company_id', $project->company_id)->whereBetween('work_date', [$from, $to])
             ->where(static fn (Builder $q) => $q->where('project_id', $project->id)
-                ->orWhere(static fn (Builder $w) => $w->whereNull('project_id')->whereExists(self::chosenHere($project))))
-            ->where(static fn (Builder $q) => $q->whereNotNull('supplier_worker_id')
-                ->orWhereHas('employee', static fn (Builder $e) => $e->where('contract_type', ContractType::Labour)));
+                ->orWhere(static fn (Builder $w) => $w->whereNull('project_id')->whereExists(self::chosenHere($project))));
     }
 
     private static function chosenHere(Project $project): \Illuminate\Database\Query\Builder
