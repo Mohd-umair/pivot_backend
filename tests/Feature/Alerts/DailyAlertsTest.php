@@ -50,9 +50,9 @@ beforeEach(function () {
     EmployeeCertificate::factory()->create(['employee_id' => $this->dueSoon->id, 'certificate_type_id' => $rigger->id, 'expires_on' => '2026-12-10']);
     EmployeeIdentityDocument::factory()->create(['employee_id' => $this->overdue->id, 'doc_type' => IdentityDocumentType::Passport, 'expiry_date' => '2027-01-05']);
 
-    $this->siteRole = makeRole(['employees.view'], 'Site HSE');
-    $this->officeRole = makeRole(['employees.view'], 'Head office');
-    $this->otherRole = makeRole(['employees.view'], 'Unrelated');
+    $this->siteRole = makeRole([...EMPLOYEES_VIEW, ...SAFETY_VIEW, 'employees.documents.reveal'], 'Site HSE');
+    $this->officeRole = makeRole([...EMPLOYEES_VIEW, ...SAFETY_VIEW, 'employees.documents.reveal'], 'Head office');
+    $this->otherRole = makeRole([...EMPLOYEES_VIEW, ...SAFETY_VIEW, 'employees.documents.reveal'], 'Unrelated');
 
     $this->site = activeUser(['email' => 'site@example.test', 'name' => 'Site Admin']);
     assignRole($this->site, $this->siteRole, $this->p1);

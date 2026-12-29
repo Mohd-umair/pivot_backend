@@ -12,6 +12,11 @@ use Illuminate\Validation\Rule;
  */
 final class CertificateRequest extends HseRecordRequest
 {
+    protected function permission(): string
+    {
+        return $this->isUpdate() ? 'safety.certificates.edit' : 'safety.certificates.add';
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

@@ -18,6 +18,6 @@ final class InductionFiltersController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        return response()->json(['data' => $options->for($user, 'hse.view')]);
+        return response()->json(['data' => $options->for($user, 'safety.inductions.view')]);
     }
 }

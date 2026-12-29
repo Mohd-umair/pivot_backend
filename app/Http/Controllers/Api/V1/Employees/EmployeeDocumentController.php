@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * Passport / visa / Emirates ID / insurance of one employee. Listing shows
- * masked numbers to anyone who may view the employee; revealing a number needs
- * sensitive.view on the employee's project and is written to
+ * masked numbers (employees.documents.view); revealing a number needs
+ * employees.documents.reveal on the employee's project and is written to
  * sensitive_access_logs (who, when, which document, from which IP).
  */
 final class EmployeeDocumentController extends Controller
@@ -34,7 +34,7 @@ final class EmployeeDocumentController extends Controller
 
     public function index(Employee $employee): AnonymousResourceCollection
     {
-        Gate::authorize('view', $employee);
+        Gate::authorize('employees.documents.view', $employee);
 
         return IdentityDocumentResource::collection(
             $employee->identityDocuments()->with(['file', 'backFile'])->orderBy('doc_type')->orderByDesc('expiry_date')->get()
@@ -57,7 +57,7 @@ final class EmployeeDocumentController extends Controller
 
     public function destroy(Employee $employee, EmployeeIdentityDocument $identityDocument): Response
     {
-        Gate::authorize('update', $employee);
+        Gate::authorize('employees.documents.delete', $employee);
         $this->employees->deleteDocument($identityDocument);
 
         return response()->noContent();
@@ -65,7 +65,7 @@ final class EmployeeDocumentController extends Controller
 
     public function reveal(Request $request, Employee $employee, EmployeeIdentityDocument $identityDocument): JsonResponse
     {
-        Gate::authorize('viewSensitive', $employee);
+        Gate::authorize('employees.documents.reveal', $employee);
 
         /** @var User $user */
         $user = $request->user();

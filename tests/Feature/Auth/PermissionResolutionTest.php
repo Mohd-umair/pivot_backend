@@ -10,51 +10,51 @@ use Laravel\Sanctum\Sanctum;
 
 it('gives a role created at runtime exactly its ticked permissions', function () {
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view', 'qr.tags.scan'], 'Camp Boss'));
+    assignRole($user, makeRole(['employees.list.view', 'qr.tags.scan'], 'Camp Boss'));
 
     $permissions = app(PermissionResolver::class)->for($user);
 
-    expect($permissions->all())->toBe(['employees.view', 'qr.tags.scan'])
+    expect($permissions->all())->toBe(['employees.list.view', 'qr.tags.scan'])
         ->and($user->can('qr.tags.scan'))->toBeTrue()
-        ->and($user->can('hr.edit'))->toBeFalse();
+        ->and($user->can('employees.list.edit'))->toBeFalse();
 });
 
 it('scopes permissions to the assigned project', function () {
     $user = activeUser();
     [$p1, $p2] = Project::factory()->count(2)->create(['company_id' => pivotCompany()->id]);
-    assignRole($user, makeRole(['hse.edit', 'employees.view']), $p1);
+    assignRole($user, makeRole([...SAFETY_EDIT, 'employees.list.view']), $p1);
 
-    expect($user->can('hse.edit', $p1))->toBeTrue()
-        ->and($user->can('hse.edit', $p2))->toBeFalse()
-        ->and($user->can('hse.edit'))->toBeTrue(); // "anywhere" (menus)
+    expect($user->can('safety.inductions.edit', $p1))->toBeTrue()
+        ->and($user->can('safety.inductions.edit', $p2))->toBeFalse()
+        ->and($user->can('safety.inductions.edit'))->toBeTrue(); // "anywhere" (menus)
 });
 
-it('grants what a permission includes (hse.edit includes hse.view), on the same project only', function () {
+it('grants what a permission includes (safety.inductions.edit includes safety.inductions.view), on the same project only', function () {
     $user = activeUser();
     [$p1, $p2] = Project::factory()->count(2)->create(['company_id' => pivotCompany()->id]);
-    assignRole($user, makeRole(['employees.view', 'hse.edit']), $p1);
+    assignRole($user, makeRole(['employees.list.view', ...SAFETY_EDIT]), $p1);
 
-    expect($user->can('hse.view', $p1))->toBeTrue()
-        ->and($user->can('hse.view', $p2))->toBeFalse();
+    expect($user->can('safety.inductions.view', $p1))->toBeTrue()
+        ->and($user->can('safety.inductions.view', $p2))->toBeFalse();
 });
 
 it('stops granting access when an assignment expires', function () {
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view']), null, '2020-01-01', now('Asia/Dubai')->subDay()->toDateString());
+    assignRole($user, makeRole(['employees.list.view']), null, '2020-01-01', now('Asia/Dubai')->subDay()->toDateString());
 
     expect(app(PermissionResolver::class)->for($user)->all())->toBe([]);
 });
 
 it('ignores assignments that have not started yet', function () {
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view']), null, now('Asia/Dubai')->addDay()->toDateString());
+    assignRole($user, makeRole(['employees.list.view']), null, now('Asia/Dubai')->addDay()->toDateString());
 
     expect(app(PermissionResolver::class)->for($user)->all())->toBe([]);
 });
 
 it('ignores deactivated roles', function () {
     $user = activeUser();
-    $role = makeRole(['employees.view']);
+    $role = makeRole(['employees.list.view']);
     assignRole($user, $role);
     $role->update(['is_active' => false]);
 
@@ -64,21 +64,21 @@ it('ignores deactivated roles', function () {
 it('never grants admin permissions through a project-level assignment', function () {
     $user = activeUser();
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
-    assignRole($user, makeRole(['roles.manage', 'employees.view']), $project);
+    assignRole($user, makeRole(['roles.manage', 'employees.list.view']), $project);
 
     expect($user->can('roles.manage'))->toBeFalse()
-        ->and(app(PermissionResolver::class)->for($user)->all())->toBe(['employees.view']);
+        ->and(app(PermissionResolver::class)->for($user)->all())->toBe(['employees.list.view']);
 });
 
 it('refreshes cached permissions when a role changes', function () {
     $user = activeUser();
-    $role = makeRole(['employees.view']);
+    $role = makeRole(['employees.list.view']);
     assignRole($user, $role);
-    expect(app(PermissionResolver::class)->for($user)->has('hr.edit'))->toBeFalse();
+    expect(app(PermissionResolver::class)->for($user)->has('employees.list.edit'))->toBeFalse();
 
-    app(RoleService::class)->update(superAdmin(), $role, [], ['employees.view', 'hr.edit']);
+    app(RoleService::class)->update(superAdmin(), $role, [], ['employees.list.view', 'employees.list.edit']);
 
-    expect(app(PermissionResolver::class)->for($user)->has('hr.edit'))->toBeTrue();
+    expect(app(PermissionResolver::class)->for($user)->has('employees.list.edit'))->toBeTrue();
 });
 
 it('filters employee queries to the user\'s projects (ProjectScope)', function () {
@@ -88,12 +88,12 @@ it('filters employee queries to the user\'s projects (ProjectScope)', function (
     Employee::factory()->count(5)->onProject($other)->create();
 
     $siteUser = activeUser();
-    assignRole($siteUser, makeRole(['employees.view'], 'Site'), $mine);
+    assignRole($siteUser, makeRole(['employees.list.view'], 'Site'), $mine);
     Sanctum::actingAs($siteUser);
     expect(Employee::query()->count())->toBe(3);
 
     $hoUser = activeUser();
-    assignRole($hoUser, makeRole(['employees.view'], 'HO'));
+    assignRole($hoUser, makeRole(['employees.list.view'], 'HO'));
     Sanctum::actingAs($hoUser);
     expect(Employee::query()->count())->toBe(8);
 });
@@ -105,7 +105,7 @@ it('shows a project-scoped user only their projects and figures on the dashboard
     Employee::factory()->count(6)->onProject($other)->create();
 
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view']), $mine);
+    assignRole($user, makeRole(EMPLOYEES_VIEW), $mine);
     Sanctum::actingAs($user);
 
     $this->getJson('/api/v1/projects')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $mine->public_id);

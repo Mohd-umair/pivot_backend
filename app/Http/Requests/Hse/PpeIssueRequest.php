@@ -21,12 +21,10 @@ use Illuminate\Validation\Validator;
  */
 class PpeIssueRequest extends HseRecordRequest
 {
-    /** Only ppe.issue gives PPE; hse.edit does not. */
-    public function authorize(): bool
+    /** Only ppe.issue gives PPE; no safety permission does. */
+    protected function permission(): string
     {
-        $employee = $this->route('employee');
-
-        return $employee instanceof Employee && ($this->user()?->can('issuePpe', $employee) ?? false);
+        return 'ppe.issue';
     }
 
     /** @return array<string, mixed> */

@@ -14,7 +14,7 @@ beforeEach(function () {
     $this->seed(LookupSeeder::class);
     $this->project = Project::factory()->create(['company_id' => pivotCompany()->id]);
     $this->worker = Employee::factory()->onProject($this->project)->create();
-    $this->officer = userWith(['employees.view', 'ppe.issue'], $this->project);
+    $this->officer = userWith([...EMPLOYEES_VIEW, 'ppe.issue'], $this->project);
     $this->url = "/api/v1/employees/{$this->worker->public_id}/ppe-issues";
 
     $this->shoes = PpeItem::query()->create(['name' => 'Test shoes', 'unit' => 'PAIR', 'validity_days' => 180]);

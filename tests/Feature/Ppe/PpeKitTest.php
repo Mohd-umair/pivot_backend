@@ -105,7 +105,7 @@ it('offers active kits in the Issue PPE form, without lines that can no longer b
     $this->yellow->update(['is_active' => false]);
 
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
-    $kits = $this->actingAs(userWith(['employees.view', 'ppe.issue'], $project))
+    $kits = $this->actingAs(userWith([...EMPLOYEES_VIEW, 'ppe.issue'], $project))
         ->getJson('/api/v1/hse/options')->assertOk()->json('data.ppe_kits');
 
     expect(array_column($kits, 'name'))->toBe(['New worker'])

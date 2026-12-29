@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\V1\Hse;
 
 use App\Enums\ComplianceStatus;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Hse\HseListRequest;
+use App\Http\Requests\Hse\InductionListRequest;
 use App\Http\Requests\Hse\InductionSessionRequest;
 use App\Http\Resources\Hse\HseRefs;
 use App\Models\Employee;
@@ -30,7 +30,7 @@ final class InductionRegisterController extends Controller
         private readonly InductionService $inductions,
     ) {}
 
-    public function index(HseListRequest $request): JsonResponse
+    public function index(InductionListRequest $request): JsonResponse
     {
         $base = $this->filtered($request);
 
@@ -118,15 +118,15 @@ final class InductionRegisterController extends Controller
     }
 
     /** @return Builder<EmployeeCompliance> */
-    private function filtered(HseListRequest $request): Builder
+    private function filtered(InductionListRequest $request): Builder
     {
         $like = $request->likePattern();
         $workers = $request->workerFilter();
 
-        $hseProjects = $request->hseProjectIds();
+        $projectIds = $request->projectIds();
 
         return EmployeeCompliance::query()
-            ->when($hseProjects !== null, fn (Builder $q) => $q->whereIn('current_project_id', $hseProjects ?? []))
+            ->when($projectIds !== null, fn (Builder $q) => $q->whereIn('current_project_id', $projectIds ?? []))
             ->when($request->project(), fn (Builder $q, Project $p) => $q->where('current_project_id', $p->id))
             ->when($like !== null, fn (Builder $q) => $q->whereHas('employee', fn (Builder $e) => $e
                 ->where(fn (Builder $w) => $w->where('full_name', 'like', $like)->orWhere('employee_no', 'like', $like))))

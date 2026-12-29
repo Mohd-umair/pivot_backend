@@ -119,11 +119,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('dashboard/alerts', [DashboardController::class, 'alerts'])->name('dashboard.alerts');
 
         /*
-        | Employees (HR part). employees.view is the entry ticket; ProjectScope limits
-        | rows to the user's projects and policies check hr.edit / sensitive.view per
+        | Employees (HR part). employees.list.view is the entry ticket; ProjectScope limits
+        | rows to the user's projects and each action checks its own permission on the
         | employee. Child records resolve only under their own employee (scopeBindings).
         */
-        Route::middleware('can:employees.view')->group(function (): void {
+        Route::middleware('can:employees.list.view')->group(function (): void {
             Route::get('employees/options', EmployeeOptionsController::class)->name('employees.options');
             Route::post('employees/transfers', [EmployeeAssignmentController::class, 'bulk'])->name('employees.transfers');
             Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
@@ -151,7 +151,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('employees/{employee}/assignments', [EmployeeAssignmentController::class, 'index'])->name('employees.assignments.index');
                 Route::post('employees/{employee}/assignments', [EmployeeAssignmentController::class, 'store'])->name('employees.assignments.store');
 
-                // HSE part of one worker: reading needs hse.view, writing hse.edit on the worker's project (policy checks).
+                // HSE part of one worker: each action has its own permission (safety.<feature>.<action>), checked on the worker's project.
                 foreach ([
                     'inductions' => [EmployeeInductionController::class, 'induction'],
                     'certificates' => [EmployeeCertificateController::class, 'certificate'],
@@ -165,34 +165,32 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 }
                 Route::get('employees/{employee}/incidents', [IncidentController::class, 'forEmployee'])->name('employees.incidents.index');
 
-                // Each PPE item's status for this worker (ppe.view or hse.view, checked per employee).
+                // Each PPE item's status for this worker (ppe.view or safety.worker-ppe.view, checked per employee).
                 Route::get('employees/{employee}/ppe-status', EmployeePpeStatusController::class)->name('employees.ppe-status');
 
-                // Fitness results only (medical.summary or medical.view, checked per employee).
+                // Fitness results only (medical.summary.view, checked per employee).
                 Route::get('employees/{employee}/medical-summary', MedicalSummaryController::class)->name('employees.medical-summary');
 
                 /*
                 | Medical part (Phase 4): own endpoints, never mixed into the employee
-                | resource. Reads need medical.view on the worker's project and are
-                | logged; writes medical.edit.
+                | resource. Each action needs its own permission on the worker's project; reads are
+                | logged.
                 */
-                Route::middleware('can:medical.view')->group(function (): void {
-                    foreach ([
-                        'screenings' => [EmployeeScreeningController::class, 'medicalScreening'],
-                        'diseases' => [EmployeeDiseaseController::class, 'disease'],
-                    ] as $path => [$controller, $param]) {
-                        Route::get("employees/{employee}/{$path}", [$controller, 'index'])->name("employees.{$path}.index");
-                        Route::post("employees/{employee}/{$path}", [$controller, 'store'])->name("employees.{$path}.store");
-                        Route::patch("employees/{employee}/{$path}/{{$param}}", [$controller, 'update'])->name("employees.{$path}.update");
-                        Route::delete("employees/{employee}/{$path}/{{$param}}", [$controller, 'destroy'])->name("employees.{$path}.destroy");
-                    }
-                    Route::get('employees/{employee}/health-register', [HealthRegisterController::class, 'show'])->name('employees.health-register.show');
-                    Route::put('employees/{employee}/health-register', [HealthRegisterController::class, 'update'])->name('employees.health-register.update');
-                });
+                foreach ([
+                    'screenings' => [EmployeeScreeningController::class, 'medicalScreening'],
+                    'diseases' => [EmployeeDiseaseController::class, 'disease'],
+                ] as $path => [$controller, $param]) {
+                    Route::get("employees/{employee}/{$path}", [$controller, 'index'])->name("employees.{$path}.index");
+                    Route::post("employees/{employee}/{$path}", [$controller, 'store'])->name("employees.{$path}.store");
+                    Route::patch("employees/{employee}/{$path}/{{$param}}", [$controller, 'update'])->name("employees.{$path}.update");
+                    Route::delete("employees/{employee}/{$path}/{{$param}}", [$controller, 'destroy'])->name("employees.{$path}.destroy");
+                }
+                Route::get('employees/{employee}/health-register', [HealthRegisterController::class, 'show'])->name('employees.health-register.show');
+                Route::put('employees/{employee}/health-register', [HealthRegisterController::class, 'update'])->name('employees.health-register.update');
             });
 
-            Route::middleware('can:medical.view')->group(function (): void {
-                Route::get('medical/options', MedicalOptionsController::class)->name('medical.options');
+            Route::get('medical/options', MedicalOptionsController::class)->middleware('can:medical.diseases.view')->name('medical.options');
+            Route::middleware('can:medical.screenings.view')->group(function (): void {
                 Route::get('medical/worklist', MedicalWorklistController::class)->name('medical.worklist');
                 Route::get('medical/worklist/filters', MedicalWorklistFiltersController::class)->name('medical.worklist.filters');
             });
@@ -207,11 +205,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
             /*
             | HSE registers (Phase 3). Rows are limited to the user's projects;
-            | writing checks hse.edit on the project in the request / policy.
+            | writing checks the action's permission on the project in the request.
             */
             Route::get('hse/options', HseOptionsController::class)->name('hse.options');
             Route::get('inductions/register', [InductionRegisterController::class, 'index'])->name('inductions.register');
-            Route::get('inductions/register/filters', InductionFiltersController::class)->middleware('can:hse.view')->name('inductions.register.filters');
+            Route::get('inductions/register/filters', InductionFiltersController::class)->middleware('can:safety.inductions.view')->name('inductions.register.filters');
             Route::post('inductions/sessions', [InductionRegisterController::class, 'session'])->name('inductions.sessions');
             Route::get('certificates', [CertificateRegisterController::class, 'index'])->name('certificates.index');
             Route::apiResource('incidents', IncidentController::class);
@@ -231,20 +229,20 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
             /*
             | Excel exports (Phase 6) with the employee list's filters. Rows are
-            | limited to projects where the user holds reports.export; each
+            | limited to projects where the user holds the export's permission; each
             | export is logged in sensitive_access_logs.
             */
-            Route::middleware(['can:reports.export', 'throttle:exports'])->group(function (): void {
-                Route::get('exports/employees.xlsx', [ExportController::class, 'employees'])->name('exports.employees');
-                Route::get('exports/compliance.xlsx', [ExportController::class, 'compliance'])->name('exports.compliance');
+            Route::middleware('throttle:exports')->group(function (): void {
+                Route::get('exports/employees.xlsx', [ExportController::class, 'employees'])->middleware('can:employees.list.export')->name('exports.employees');
+                Route::get('exports/compliance.xlsx', [ExportController::class, 'compliance'])->middleware('can:safety.compliance.export')->name('exports.compliance');
             });
         });
 
         /*
         | Excel import. The HR file spans every project, so running it needs
-        | import.run company-wide (ImportPolicy), not just on one project.
+        | employees.list.import company-wide (ImportPolicy), not just on one project.
         */
-        Route::middleware('can:import.run')->group(function (): void {
+        Route::middleware('can:employees.list.import')->group(function (): void {
             Route::get('imports', [ImportController::class, 'index'])->name('imports.index');
             Route::post('imports', [ImportController::class, 'store'])->middleware('throttle:uploads')->name('imports.store');
             Route::get('imports/{importBatch}', [ImportController::class, 'show'])->name('imports.show');

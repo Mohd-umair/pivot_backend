@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Employees;
 
+use App\Contracts\Auth\PermissionResolver;
 use App\Models\Employee;
+use App\Models\User;
+use App\Support\Auth\ComplianceVisibility;
+use App\Support\Auth\EffectivePermissions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,7 +24,9 @@ final class EmployeeListResource extends JsonResource
     public function toArray(Request $request): array
     {
         $e = $this->resource;
+        /** @var User|null $user */
         $user = $request->user();
+        $permissions = $user === null ? EffectivePermissions::none() : app(PermissionResolver::class)->for($user);
 
         return [
             'id' => $e->public_id,
@@ -36,15 +42,15 @@ final class EmployeeListResource extends JsonResource
                 'code' => $e->currentProject->code,
                 'name' => $e->currentProject->name,
             ],
-            'compliance' => ComplianceSummary::of($e->compliance),
+            'compliance' => ComplianceSummary::of($e->compliance, ComplianceVisibility::for($permissions)),
             'helmet_tag' => $this->when($e->relationLoaded('activeHelmetTag'), fn (): ?array => $e->activeHelmetTag === null ? null : [
                 'issued_at' => $e->activeHelmetTag->issued_at?->toIso8601String(),
                 'printed_at' => $e->activeHelmetTag->printed_at?->toIso8601String(),
             ]),
             // Row action buttons. The policy reads the cached effective permissions, so 50 rows cost no queries.
             'abilities' => [
-                'update' => $user?->can('update', $e) ?? false,
-                'delete' => $user?->can('delete', $e) ?? false,
+                'update' => $user?->can('employees.list.edit', $e) ?? false,
+                'delete' => $user?->can('employees.list.delete', $e) ?? false,
             ],
         ];
     }

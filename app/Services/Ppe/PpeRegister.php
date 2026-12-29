@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
  * like the sites' "Site PPE Register Summary" (PR-029-01-F02).
  *
  * Rows are limited to issues on projects where the user holds ppe.view,
- * and to workers the user may see (ProjectScope: employees.view).
+ * and to workers the user may see (ProjectScope: employees.list.view).
  *
  * Subcontractor workers' PPE (no employee) is listed too, on the same project rules.
  *

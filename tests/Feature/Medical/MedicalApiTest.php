@@ -24,9 +24,9 @@ beforeEach(function () {
     $this->worker = Employee::factory()->onProject($this->p1)->create(['full_name' => 'Ravi Kumar']);
 
     // The starting roles' permissions (database/seeders/data/default_roles.php).
-    $this->nurse = userWith(['employees.view', 'medical.view', 'medical.edit', 'qr.tags.scan'], $this->p1);
-    $this->hseAdmin = userWith(['employees.view', 'sensitive.view', 'hse.edit', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan'], $this->p1);
-    $this->hseManager = userWith(['employees.view', 'sensitive.view', 'hse.edit', 'medical.summary', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan'], $this->p1);
+    $this->nurse = userWith([...EMPLOYEES_VIEW, ...MEDICAL_VIEW, ...MEDICAL_EDIT, 'qr.tags.scan'], $this->p1);
+    $this->hseAdmin = userWith([...EMPLOYEES_VIEW, 'employees.documents.reveal', ...SAFETY_EDIT, 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan'], $this->p1);
+    $this->hseManager = userWith([...EMPLOYEES_VIEW, 'employees.documents.reveal', ...SAFETY_EDIT, 'medical.summary.view', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan'], $this->p1);
 });
 
 function medicalUrl(Employee $e, string $path = 'screenings'): string
@@ -81,22 +81,21 @@ it('hides the medical part from HSE Admin', function () {
 
     $this->actingAs($this->hseAdmin)->getJson("/api/v1/employees/{$this->worker->public_id}")
         ->assertOk()
-        ->assertJsonPath('data.abilities.medical_view', false)
-        ->assertJsonPath('data.abilities.medical_summary', false);
+        ->assertJsonPath('data.permissions', fn (array $held): bool => array_filter($held, fn (string $key): bool => str_starts_with($key, 'medical.')) === []);
 
     expect(SensitiveAccessLog::query()->count())->toBe(0);
 });
 
-it('checks medical.view on the worker\'s own project', function () {
+it('checks medical.screenings.view on the worker\'s own project', function () {
     $nurseElsewhere = activeUser();
-    assignRole($nurseElsewhere, makeRole(['employees.view'], 'Viewer all'));
-    assignRole($nurseElsewhere, makeRole(['medical.view', 'medical.edit'], 'Nurse P200'), $this->p2);
+    assignRole($nurseElsewhere, makeRole(EMPLOYEES_VIEW, 'Viewer all'));
+    assignRole($nurseElsewhere, makeRole([...MEDICAL_VIEW, ...MEDICAL_EDIT], 'Nurse P200'), $this->p2);
 
     $this->actingAs($nurseElsewhere)->getJson(medicalUrl($this->worker))->assertForbidden();
     $this->actingAs($nurseElsewhere)->getJson(medicalUrl($this->worker, 'diseases'))->assertForbidden();
 });
 
-it('gives medical.summary the latest result per type and nothing else', function () {
+it('gives medical.summary.view the latest result per type and nothing else', function () {
     MedicalScreening::factory()->create([
         'employee_id' => $this->worker->id, 'project_id' => $this->p1->id,
         'screening_type' => ScreeningType::PreEmployment, 'screened_on' => '2026-01-10', 'result' => 'unfit',
@@ -124,7 +123,7 @@ it('validates screenings and needs a project', function () {
         'screening_type' => 'annual', 'screened_on' => '2027-02-01', 'result' => 'maybe',
     ])->assertUnprocessable()->assertJsonValidationErrors(['screening_type', 'screened_on', 'result']);
 
-    $nurseAll = userWith(['employees.view', 'medical.view', 'medical.edit']);
+    $nurseAll = userWith([...EMPLOYEES_VIEW, ...MEDICAL_VIEW, ...MEDICAL_EDIT]);
     $noProject = Employee::factory()->create(['current_project_id' => null]);
     $this->actingAs($nurseAll)->postJson(medicalUrl($noProject), [
         'screening_type' => 'pre_employment', 'screened_on' => '2026-12-14', 'result' => 'fit',

@@ -18,6 +18,6 @@ final class MedicalWorklistFiltersController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        return response()->json(['data' => $options->for($user, 'medical.view')]);
+        return response()->json(['data' => $options->for($user, 'medical.screenings.view')]);
     }
 }

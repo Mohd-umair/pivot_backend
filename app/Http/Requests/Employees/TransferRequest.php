@@ -13,8 +13,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Transfer one employee (route {employee}) or many (body `employees`) to a
- * project. Needs hr.edit on the destination; each employee's own project is
- * checked by the controller (hr.edit there too).
+ * project. Needs employees.transfers.add on the destination; each employee's own project is
+ * checked by the controller (needed there too).
  */
 final class TransferRequest extends FormRequest
 {
@@ -25,7 +25,7 @@ final class TransferRequest extends FormRequest
         $user = $this->user();
         $project = $this->target();
 
-        return $user instanceof User && ($project === null || $user->can('createOn', [Employee::class, $project]));
+        return $user instanceof User && ($project === null || $user->can('employees.transfers.add', $project));
     }
 
     /** @return array<string, mixed> */

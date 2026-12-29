@@ -25,7 +25,7 @@ final class ProjectController extends Controller
         $user = $request->user();
 
         $projects = Project::query()
-            ->accessible($this->permissions->for($user)->projectIdsWith('employees.view'))
+            ->accessible($this->permissions->for($user)->projectIdsWith('employees.list.view'))
             ->orderByDesc('is_head_office')
             ->orderBy('code')
             ->get();

@@ -28,9 +28,9 @@ it('expands a permission with what it includes, transitively and without loops',
         ->and($catalog->expand('unknown'))->toBe(['unknown']);
 });
 
-it('makes hse.edit include hse.view in the real catalog', function () {
-    expect(realCatalog()->expand('hse.edit'))->toContain('hse.view')
-        ->and(realCatalog()->expand('medical.view'))->not->toContain('hse.view');
+it('makes safety.inductions.edit include safety.inductions.view in the real catalog', function () {
+    expect(realCatalog()->expand('safety.inductions.edit'))->toContain('safety.inductions.view')
+        ->and(realCatalog()->expand('medical.screenings.view'))->not->toContain('safety.inductions.view');
 });
 
 it('builds module.feature.action keys and names', function () {

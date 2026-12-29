@@ -105,7 +105,7 @@ it('finds an employee by ID to fill in the Add user form', function () {
             ->assertStatus(422)->assertJsonValidationErrors('employee_no');
     }
 
-    Sanctum::actingAs(userWith(['employees.view']));
+    Sanctum::actingAs(userWith(EMPLOYEES_VIEW));
     $this->getJson('/api/v1/admin/employee-lookup?employee_no=12345')->assertForbidden();
 });
 
@@ -145,9 +145,9 @@ it('still creates a user without an employee ID or designation', function () {
 
 it('grants a project role that takes effect immediately and is audited', function () {
     $user = activeUser();
-    $role = makeRole(['employees.view', 'hse.edit'], 'HSE Admin');
+    $role = makeRole([...EMPLOYEES_VIEW, ...SAFETY_EDIT], 'HSE Admin');
     Sanctum::actingAs($this->admin);
-    expect(app(PermissionResolver::class)->for($user)->has('hse.edit'))->toBeFalse();
+    expect(app(PermissionResolver::class)->for($user)->has('safety.inductions.edit'))->toBeFalse();
 
     $this->postJson("/api/v1/admin/users/{$user->public_id}/assignments", [
         'role' => $role->public_id, 'project' => $this->project->public_id, 'valid_from' => null, 'valid_to' => null,
@@ -157,8 +157,8 @@ it('grants a project role that takes effect immediately and is audited', functio
         ->assertJsonPath('data.is_current', true);
 
     $permissions = app(PermissionResolver::class)->for($user->fresh());
-    expect($permissions->has('hse.edit', $this->project->id))->toBeTrue()
-        ->and($permissions->hasCompanyWide('hse.edit'))->toBeFalse()
+    expect($permissions->has('safety.inductions.edit', $this->project->id))->toBeTrue()
+        ->and($permissions->hasCompanyWide('safety.inductions.edit'))->toBeFalse()
         ->and(Activity::query()->where('subject_type', (new UserRoleAssignment)->getMorphClass())->exists())->toBeTrue();
 
     // Same role on the same scope twice is refused.
@@ -169,7 +169,7 @@ it('grants a project role that takes effect immediately and is audited', functio
 
 it('validates assignment dates', function () {
     $user = activeUser();
-    $role = makeRole(['employees.view'], 'Viewer');
+    $role = makeRole(EMPLOYEES_VIEW, 'Viewer');
     Sanctum::actingAs($this->admin);
 
     $this->postJson("/api/v1/admin/users/{$user->public_id}/assignments", [
@@ -179,15 +179,15 @@ it('validates assignment dates', function () {
 
 it('blocks privilege escalation: you cannot grant what you do not hold', function () {
     $userAdmin = activeUser();
-    assignRole($userAdmin, makeRole(['users.manage', 'employees.view'], 'User Admin'));
+    assignRole($userAdmin, makeRole(['users.manage', ...EMPLOYEES_VIEW], 'User Admin'));
     $target = activeUser();
-    $hse = makeRole(['employees.view', 'hse.edit'], 'HSE Admin');
-    $viewer = makeRole(['employees.view'], 'Viewer');
+    $hse = makeRole([...EMPLOYEES_VIEW, ...SAFETY_EDIT], 'HSE Admin');
+    $viewer = makeRole(EMPLOYEES_VIEW, 'Viewer');
     Sanctum::actingAs($userAdmin);
 
     $this->postJson("/api/v1/admin/users/{$target->public_id}/assignments", [
         'role' => $hse->public_id, 'project' => null, 'valid_from' => null, 'valid_to' => null,
-    ])->assertStatus(422)->assertJsonPath('message', fn (string $m) => str_contains($m, 'hse.edit'));
+    ])->assertStatus(422)->assertJsonPath('message', fn (string $m) => str_contains($m, 'safety.inductions.edit'));
 
     $this->postJson("/api/v1/admin/users/{$target->public_id}/assignments", [
         'role' => $viewer->public_id, 'project' => null, 'valid_from' => null, 'valid_to' => null,
@@ -195,7 +195,7 @@ it('blocks privilege escalation: you cannot grant what you do not hold', functio
 });
 
 it('does not let admins change their own access', function () {
-    $role = makeRole(['employees.view'], 'Viewer');
+    $role = makeRole(EMPLOYEES_VIEW, 'Viewer');
     Sanctum::actingAs($this->admin);
     $assignment = $this->admin->roleAssignments()->firstOrFail();
 
@@ -241,7 +241,7 @@ it('only grants the system role company-wide', function () {
 it('resolves assignments only under their own user', function () {
     $alice = activeUser();
     $bob = activeUser();
-    $bobs = assignRole($bob, makeRole(['employees.view'], 'Viewer'));
+    $bobs = assignRole($bob, makeRole(EMPLOYEES_VIEW, 'Viewer'));
     Sanctum::actingAs($this->admin);
 
     $this->deleteJson("/api/v1/admin/users/{$alice->public_id}/assignments/{$bobs->public_id}")->assertNotFound();
@@ -250,7 +250,7 @@ it('resolves assignments only under their own user', function () {
 
 it('signs a deactivated user out on their next request', function () {
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view'], 'Viewer'));
+    assignRole($user, makeRole(EMPLOYEES_VIEW, 'Viewer'));
 
     Sanctum::actingAs($this->admin);
     $this->postJson("/api/v1/admin/users/{$user->public_id}/status", ['is_active' => false])->assertOk();

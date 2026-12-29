@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A chronic or occupational disease with its decrypted notes (medical.view only).
+ * A chronic or occupational disease with its decrypted notes (medical.diseases.view only).
  *
  * @property EmployeeDisease $resource
  */

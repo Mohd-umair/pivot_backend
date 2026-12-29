@@ -17,7 +17,7 @@ beforeEach(function () {
     $this->p2 = Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => 'P191']);
     $this->worker = Employee::factory()->onProject($this->p1)->create();
     $this->other = Employee::factory()->onProject($this->p2)->create();
-    $this->hse = userWith(['employees.view', 'hse.edit'], $this->p1);
+    $this->hse = userWith([...EMPLOYEES_VIEW, ...SAFETY_EDIT], $this->p1);
 });
 
 function inductionUrl(Employee $e, ?Induction $i = null): string
@@ -82,7 +82,7 @@ it('fires InductionRecorded', function () {
 it('refuses to record HSE data for a worker without a project', function () {
     $loose = Employee::factory()->create(['company_id' => pivotCompany()->id, 'current_project_id' => null]);
 
-    $this->actingAs(userWith(['employees.view', 'hse.edit']))
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...SAFETY_EDIT]))
         ->postJson(inductionUrl($loose), ['induction_type' => 'initial', 'conducted_on' => '2026-12-01'])
         ->assertUnprocessable()
         ->assertJsonPath('message', 'Assign the employee to a project before recording HSE data.');
@@ -94,7 +94,7 @@ it('lists a worker\'s inductions newest first for HSE viewers', function () {
     Induction::factory()->conductedOn('2026-01-05')->create(['employee_id' => $this->worker->id, 'project_id' => $this->p1->id]);
     Induction::factory()->conductedOn('2026-07-05')->create(['employee_id' => $this->worker->id, 'project_id' => $this->p1->id]);
 
-    $this->actingAs(userWith(['employees.view', 'hse.view'], $this->p1))
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...SAFETY_VIEW], $this->p1))
         ->getJson(inductionUrl($this->worker))
         ->assertOk()
         ->assertJsonCount(2, 'data')
@@ -111,19 +111,19 @@ it('soft-deletes an induction and stamps who deleted it', function () {
         ->and($trashed->deleted_by)->toBe($this->hse->id);
 });
 
-it('needs hse.edit to write', function () {
+it('needs safety.inductions.add to write', function () {
     $induction = Induction::factory()->create(['employee_id' => $this->worker->id, 'project_id' => $this->p1->id]);
-    $viewer = userWith(['employees.view'], $this->p1);
+    $viewer = userWith(EMPLOYEES_VIEW, $this->p1);
 
     $this->actingAs($viewer)->postJson(inductionUrl($this->worker), ['induction_type' => 'initial', 'conducted_on' => '2026-12-01'])->assertForbidden();
     $this->actingAs($viewer)->patchJson(inductionUrl($this->worker, $induction), ['conducted_by' => 'X'])->assertForbidden();
     $this->actingAs($viewer)->deleteJson(inductionUrl($this->worker, $induction))->assertForbidden();
 });
 
-it('checks hse.edit on the worker\'s own project', function () {
+it('checks safety.inductions.edit on the worker\'s own project', function () {
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view'], 'Viewer everywhere'));
-    assignRole($user, makeRole(['hse.edit'], 'HSE elsewhere'), $this->p2);
+    assignRole($user, makeRole(EMPLOYEES_VIEW, 'Viewer everywhere'));
+    assignRole($user, makeRole(SAFETY_EDIT, 'HSE elsewhere'), $this->p2);
 
     $this->actingAs($user)
         ->postJson(inductionUrl($this->worker), ['induction_type' => 'initial', 'conducted_on' => '2026-12-01'])
@@ -166,7 +166,7 @@ it('records one session for many workers', function () {
 });
 
 it('rejects a session that lists a worker from another project', function () {
-    $this->actingAs(userWith(['employees.view', 'hse.edit']))
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...SAFETY_EDIT]))
         ->postJson('/api/v1/inductions/sessions', [
             'project' => $this->p1->public_id,
             'induction_type' => 'initial',
@@ -179,8 +179,8 @@ it('rejects a session that lists a worker from another project', function () {
     expect(Induction::query()->count())->toBe(0);
 });
 
-it('needs hse.edit on the session project', function () {
-    $this->actingAs(userWith(['employees.view'], $this->p1))
+it('needs safety.inductions.add on the session project', function () {
+    $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))
         ->postJson('/api/v1/inductions/sessions', [
             'project' => $this->p1->public_id,
             'induction_type' => 'initial',
@@ -190,26 +190,26 @@ it('needs hse.edit on the session project', function () {
         ->assertForbidden();
 });
 
-it('hides the HSE part from users without hse.view (e.g. the medical team)', function () {
-    $nurse = userWith(['employees.view', 'medical.view', 'medical.edit'], $this->p1);
+it('hides the HSE part from users without safety.inductions.view (e.g. the medical team)', function () {
+    $nurse = userWith([...EMPLOYEES_VIEW, ...MEDICAL_VIEW, ...MEDICAL_EDIT], $this->p1);
 
     $this->actingAs($nurse)->getJson(inductionUrl($this->worker))->assertForbidden();
     $this->actingAs($nurse)->getJson('/api/v1/inductions/register')->assertForbidden();
     $this->actingAs($nurse)->getJson("/api/v1/employees/{$this->worker->public_id}")
         ->assertOk()
-        ->assertJsonPath('data.abilities.hse_view', false);
+        ->assertJsonPath('data.permissions', fn (array $held): bool => ! in_array('safety.inductions.view', $held, true));
 });
 
-it('lets hse.edit read the HSE part without a separate hse.view', function () {
+it('lets safety.inductions.edit read inductions without a separate view permission', function () {
     $this->actingAs($this->hse)->getJson(inductionUrl($this->worker))->assertOk();
     $this->actingAs($this->hse)->getJson("/api/v1/employees/{$this->worker->public_id}")
-        ->assertJsonPath('data.abilities.hse_view', true);
+        ->assertJsonPath('data.permissions', fn (array $held): bool => in_array('safety.inductions.view', $held, true));
 });
 
-it('limits the induction register to projects with hse.view', function () {
+it('limits the induction register to projects with safety.inductions.view', function () {
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view'], 'Viewer everywhere'));
-    assignRole($user, makeRole(['hse.view'], 'HSE reader'), $this->p1);
+    assignRole($user, makeRole(EMPLOYEES_VIEW, 'Viewer everywhere'));
+    assignRole($user, makeRole(SAFETY_VIEW, 'HSE reader'), $this->p1);
 
     $ids = collect($this->actingAs($user)->getJson('/api/v1/inductions/register')->assertOk()->json('data'))
         ->pluck('employee.id')->all();
@@ -249,13 +249,13 @@ it('offers only projects and positions the user can filter by', function () {
     Employee::factory()->onProject($this->p2)->create(['position_id' => $elsewhere->id]);
 
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view'], 'Viewer of all projects'));
-    assignRole($user, makeRole(['hse.view'], 'Reader of one project'), $this->p1);
+    assignRole($user, makeRole(EMPLOYEES_VIEW, 'Viewer of all projects'));
+    assignRole($user, makeRole(SAFETY_VIEW, 'Reader of one project'), $this->p1);
 
     $data = $this->actingAs($user)->getJson('/api/v1/inductions/register/filters')->assertOk()->json('data');
 
     expect(array_column($data['projects'], 'code'))->toBe(['P172C'])
         ->and(array_column($data['positions'], 'title'))->toContain('Position Here')->not->toContain('Position Elsewhere');
 
-    $this->actingAs(userWith(['employees.view'], $this->p1))->getJson('/api/v1/inductions/register/filters')->assertForbidden();
+    $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))->getJson('/api/v1/inductions/register/filters')->assertForbidden();
 });

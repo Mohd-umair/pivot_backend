@@ -11,7 +11,7 @@ use App\Queries\EmployeeListQuery;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Paging, sorting and filters of GET /employees (route already requires employees.view). */
+/** Paging, sorting and filters of GET /employees (route already requires employees.list.view). */
 final class IndexEmployeesRequest extends FormRequest
 {
     public function authorize(): bool

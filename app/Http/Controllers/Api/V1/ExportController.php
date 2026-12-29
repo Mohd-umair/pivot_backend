@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Services\Reports\ReportExporter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-/** Excel downloads with the employee list's filters (reports.export, logged). */
+/** Excel downloads with the employee list's filters (each has its own permission; logged). */
 final class ExportController extends Controller
 {
     public function __construct(private readonly ReportExporter $exporter) {}

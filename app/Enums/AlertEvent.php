@@ -44,6 +44,22 @@ enum AlertEvent: string
         return $this !== self::RefresherOverdue;
     }
 
+    /**
+     * A recipient gets this event only for workers on whose project they hold
+     * one of these: an alert never tells more than the app would show them.
+     *
+     * @return list<string>
+     */
+    public function permissions(): array
+    {
+        return match ($this) {
+            self::RefresherDue, self::RefresherOverdue => ['safety.inductions.view'],
+            self::CertificateExpiry => ['safety.certificates.view'],
+            self::IdExpiry => ['employees.documents.reveal', 'employees.documents.edit'],
+            self::PpeExpiry => ['ppe.view', 'safety.worker-ppe.view'],
+        };
+    }
+
     /** The section of the employee profile the digest links to (?section=), if any. */
     public function profileSection(): ?string
     {

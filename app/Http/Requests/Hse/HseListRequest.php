@@ -12,16 +12,19 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Query string of the HSE registers (inductions, certificates, incidents):
- * optional project (must be one where the user holds hse.view), status, type,
+ * Query string of the safety registers (inductions, certificates, incidents):
+ * optional project (must be one where the user may see the list), status, type,
  * text search and paging, plus the worker filters (employee no, name,
- * positions) used by the induction register. Rows are limited to projects with hse.view.
+ * positions) used by the induction register. Rows are limited to projects with the list's permission.
  */
-final class HseListRequest extends FormRequest
+abstract class HseListRequest extends FormRequest
 {
     use HasWorkerFilter;
 
     private ?Project $resolved = null;
+
+    /** The permission that opens this list and limits its rows. */
+    abstract protected function permission(): string;
 
     public function authorize(): bool
     {
@@ -35,7 +38,7 @@ final class HseListRequest extends FormRequest
             return false; // unknown or deleted project
         }
 
-        return $project === null ? $permissions->has('hse.view') : $permissions->has('hse.view', $project->id);
+        return $permissions->has($this->permission(), $project?->id);
     }
 
     /** @return array<string, mixed> */
@@ -61,17 +64,17 @@ final class HseListRequest extends FormRequest
     }
 
     /**
-     * Project ids whose HSE data the user may read (null = all). Rows are also
-     * limited by ProjectScope (employees.view), so both must hold.
+     * Project ids whose rows the user may read (null = all). Rows are also
+     * limited by ProjectScope (employees.list.view), so both must hold.
      *
      * @return list<int>|null
      */
-    public function hseProjectIds(): ?array
+    public function projectIds(): ?array
     {
         $user = $this->user();
 
         return $user instanceof User
-            ? app(PermissionResolver::class)->for($user)->projectIdsWith('hse.view')
+            ? app(PermissionResolver::class)->for($user)->projectIdsWith($this->permission())
             : [];
     }
 

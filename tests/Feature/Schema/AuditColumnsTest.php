@@ -59,7 +59,7 @@ it('records who deleted a row, keeps the row, and clears it on restore', functio
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
     $employee = Employee::factory()->onProject($project)->create();
     $hr = activeUser();
-    assignRole($hr, makeRole(['employees.view', 'hr.edit'], 'HR'), $project);
+    assignRole($hr, makeRole([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT], 'HR'), $project);
 
     $this->actingAs($hr)->deleteJson("/api/v1/employees/{$employee->public_id}")->assertNoContent();
 
@@ -75,7 +75,7 @@ it('records who deleted a row, keeps the row, and clears it on restore', functio
 it('soft-deletes a revoked role assignment, stops its access and allows granting it again', function () {
     $admin = superAdmin();
     $user = activeUser();
-    $role = makeRole(['employees.view'], 'Viewer');
+    $role = makeRole(EMPLOYEES_VIEW, 'Viewer');
     $assignment = assignRole($user, $role);
     Sanctum::actingAs($admin);
 
@@ -83,7 +83,7 @@ it('soft-deletes a revoked role assignment, stops its access and allows granting
 
     $revoked = UserRoleAssignment::withTrashed()->findOrFail($assignment->id);
     expect($revoked->deleted_by)->toBe($admin->id)
-        ->and(app(PermissionResolver::class)->for($user->fresh())->hasCompanyWide('employees.view'))->toBeFalse();
+        ->and(app(PermissionResolver::class)->for($user->fresh())->hasCompanyWide('employees.list.view'))->toBeFalse();
 
     $this->postJson("/api/v1/admin/users/{$user->public_id}/assignments", [
         'role' => $role->public_id, 'project' => null, 'valid_from' => null, 'valid_to' => null,
@@ -92,7 +92,7 @@ it('soft-deletes a revoked role assignment, stops its access and allows granting
 
 it('soft-deletes a role: it cannot be assigned, grants nothing, and its name stays taken', function () {
     $admin = superAdmin();
-    $role = makeRole(['employees.view'], 'Site Visitor');
+    $role = makeRole(EMPLOYEES_VIEW, 'Site Visitor');
     Sanctum::actingAs($admin);
 
     $this->deleteJson("/api/v1/admin/roles/{$role->public_id}")->assertNoContent();
@@ -112,7 +112,7 @@ it('keeps deleted lookups readable on old records but refuses them on new input'
     $position = Position::query()->create(['title' => 'Scaffolder']);
     $employee = Employee::factory()->onProject($project)->create(['position_id' => $position->id]);
     $hr = activeUser();
-    assignRole($hr, makeRole(['employees.view', 'hr.edit'], 'HR'), $project);
+    assignRole($hr, makeRole([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT], 'HR'), $project);
 
     $position->delete();
 

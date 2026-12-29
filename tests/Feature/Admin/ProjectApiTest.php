@@ -15,14 +15,14 @@ function projectForm(array $overrides = []): array
 }
 
 beforeEach(function () {
-    $this->admin = userWith(['settings.manage', 'employees.view']);
+    $this->admin = userWith(['settings.manage', ...EMPLOYEES_VIEW]);
 });
 
 it('needs settings.manage company-wide', function () {
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
 
     $this->actingAs(userWith(['settings.manage'], $project))->getJson('/api/v1/admin/projects')->assertForbidden();
-    $this->actingAs(userWith(['employees.view']))->postJson('/api/v1/admin/projects', projectForm())->assertForbidden();
+    $this->actingAs(userWith(EMPLOYEES_VIEW))->postJson('/api/v1/admin/projects', projectForm())->assertForbidden();
     $this->putJson("/api/v1/admin/projects/{$project->public_id}", projectForm())->assertForbidden();
 });
 

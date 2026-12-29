@@ -10,6 +10,11 @@ use Illuminate\Validation\Rule;
 /** One HSE violation of one worker. The warning level defaults to the violation type's. */
 final class ViolationRequest extends HseRecordRequest
 {
+    protected function permission(): string
+    {
+        return $this->isUpdate() ? 'safety.violations.edit' : 'safety.violations.add';
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

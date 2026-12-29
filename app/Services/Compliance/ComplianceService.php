@@ -89,16 +89,17 @@ final readonly class ComplianceService
      * where the user may see it: null = all projects, [] = none, so its lists
      * are null (DashboardAccess decides).
      *
-     * @param  list<int>|null  $hseProjects  refreshers and certificates
+     * @param  list<int>|null  $inductionProjects  refreshers
+     * @param  list<int>|null  $certificateProjects
      * @param  list<int>|null  $idProjects  ID documents
      * @return array<string, array{total: int, items: list<AlertItem>}|null>
      */
-    public function alerts(?array $hseProjects, ?array $idProjects, int $limit = 8): array
+    public function alerts(?array $inductionProjects, ?array $certificateProjects, ?array $idProjects, int $limit = 8): array
     {
         return [
-            'refresher_overdue' => $hseProjects === [] ? null : $this->refresherAlerts(ComplianceStatus::Overdue, $hseProjects, $limit),
-            'refresher_due_soon' => $hseProjects === [] ? null : $this->refresherAlerts(ComplianceStatus::DueSoon, $hseProjects, $limit),
-            'certificates' => $hseProjects === [] ? null : $this->certificateAlerts($hseProjects, $limit),
+            'refresher_overdue' => $inductionProjects === [] ? null : $this->refresherAlerts(ComplianceStatus::Overdue, $inductionProjects, $limit),
+            'refresher_due_soon' => $inductionProjects === [] ? null : $this->refresherAlerts(ComplianceStatus::DueSoon, $inductionProjects, $limit),
+            'certificates' => $certificateProjects === [] ? null : $this->certificateAlerts($certificateProjects, $limit),
             'ids' => $idProjects === [] ? null : $this->idAlerts($idProjects, $limit),
         ];
     }

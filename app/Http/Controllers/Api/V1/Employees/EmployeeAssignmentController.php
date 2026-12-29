@@ -24,7 +24,7 @@ final class EmployeeAssignmentController extends Controller
 
     public function index(Employee $employee): AnonymousResourceCollection
     {
-        Gate::authorize('view', $employee);
+        Gate::authorize('employees.transfers.view', $employee);
 
         return AssignmentResource::collection(
             $employee->assignments()->with('project:id,public_id,code,name')->orderByDesc('start_date')->orderByDesc('id')->get()
@@ -33,7 +33,7 @@ final class EmployeeAssignmentController extends Controller
 
     public function store(TransferRequest $request, Employee $employee): JsonResponse
     {
-        Gate::authorize('update', $employee);
+        Gate::authorize('employees.transfers.add', $employee);
         /** @var Project $target */
         $target = $request->target();
 
@@ -60,7 +60,7 @@ final class EmployeeAssignmentController extends Controller
             abort(404, 'One or more employees were not found.');
         }
         foreach ($employees as $employee) {
-            if (! $user->can('update', $employee)) {
+            if (! $user->can('employees.transfers.add', $employee)) {
                 abort(403, "You cannot transfer {$employee->employee_no} ({$employee->full_name}).");
             }
         }

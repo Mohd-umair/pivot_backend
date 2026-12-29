@@ -29,7 +29,7 @@ final class EmployeeDiseaseController extends Controller
 
     public function index(Request $request, Employee $employee): AnonymousResourceCollection
     {
-        Gate::authorize('viewMedical', $employee);
+        Gate::authorize('medical.diseases.view', $employee);
         /** @var User $user */
         $user = $request->user();
         $this->accessLog->record(SensitiveAction::ViewMedical, $user, $employee, $request, ['section' => 'diseases']);
@@ -54,7 +54,7 @@ final class EmployeeDiseaseController extends Controller
 
     public function destroy(Employee $employee, EmployeeDisease $disease): Response
     {
-        Gate::authorize('editMedical', $employee);
+        Gate::authorize('medical.diseases.delete', $employee);
         $this->medical->deleteDisease($disease);
 
         return response()->noContent();

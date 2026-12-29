@@ -5,14 +5,14 @@ declare(strict_types=1);
 use App\Support\Auth\EffectivePermissions;
 
 it('treats company-wide grants as valid on every project', function () {
-    $p = new EffectivePermissions(['employees.view'], [7 => ['hse.edit']]);
+    $p = new EffectivePermissions(['employees.list.view'], [7 => ['safety.inductions.edit']]);
 
-    expect($p->has('employees.view', 99))->toBeTrue()
-        ->and($p->projectIdsWith('employees.view'))->toBeNull()
-        ->and($p->projectIdsWith('hse.edit'))->toBe([7])
-        ->and($p->has('hse.edit', 7))->toBeTrue()
-        ->and($p->has('hse.edit', 8))->toBeFalse()
-        ->and($p->hasCompanyWide('hse.edit'))->toBeFalse();
+    expect($p->has('employees.list.view', 99))->toBeTrue()
+        ->and($p->projectIdsWith('employees.list.view'))->toBeNull()
+        ->and($p->projectIdsWith('safety.inductions.edit'))->toBe([7])
+        ->and($p->has('safety.inductions.edit', 7))->toBeTrue()
+        ->and($p->has('safety.inductions.edit', 8))->toBeFalse()
+        ->and($p->hasCompanyWide('safety.inductions.edit'))->toBeFalse();
 });
 
 it('round-trips through its cache array form', function () {
@@ -23,6 +23,6 @@ it('round-trips through its cache array form', function () {
 });
 
 it('grants nothing by default', function () {
-    expect(EffectivePermissions::none()->has('employees.view'))->toBeFalse()
-        ->and(EffectivePermissions::none()->projectIdsWith('employees.view'))->toBe([]);
+    expect(EffectivePermissions::none()->has('employees.list.view'))->toBeFalse()
+        ->and(EffectivePermissions::none()->projectIdsWith('employees.list.view'))->toBe([]);
 });

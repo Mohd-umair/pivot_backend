@@ -226,7 +226,7 @@ it('lists runs and their problems for erp.sync holders only, and starts a sync',
     fakeErp([erpRow('70001', ['contract_type' => 'Temporary'])]);
     $admin = userWith(['erp.sync']);
 
-    $this->actingAs(userWith(['employees.view']))->getJson('/api/v1/admin/erp-sync/runs')->assertForbidden();
+    $this->actingAs(userWith(EMPLOYEES_VIEW))->getJson('/api/v1/admin/erp-sync/runs')->assertForbidden();
 
     $id = $this->actingAs($admin)->postJson('/api/v1/admin/erp-sync/runs')->assertAccepted()->json('data.id');
 
@@ -261,7 +261,7 @@ it('exports every problem matching the search to Excel, for erp.sync holders onl
         ['employee_no' => '80003', 'field' => 'nationality', 'message' => 'Unknown nationality "Y".', 'row_skipped' => false],
     ]);
 
-    $this->actingAs(userWith(['employees.view']))->get("/api/v1/admin/erp-sync/runs/{$run->public_id}/errors.xlsx")->assertForbidden();
+    $this->actingAs(userWith(EMPLOYEES_VIEW))->get("/api/v1/admin/erp-sync/runs/{$run->public_id}/errors.xlsx")->assertForbidden();
 
     Excel::fake();
     $this->actingAs(userWith(['erp.sync']))->get("/api/v1/admin/erp-sync/runs/{$run->public_id}/errors.xlsx?search=nationality")->assertOk();

@@ -65,7 +65,7 @@ function sampleRows(): array
 function importer(): User
 {
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view', 'import.run'], 'Importer '.uniqid()));
+    assignRole($user, makeRole([...EMPLOYEES_VIEW, 'employees.list.import'], 'Importer '.uniqid()));
 
     return $user;
 }
@@ -454,9 +454,9 @@ it('rejects files that are not xlsx', function () {
         ->assertJsonValidationErrors('file');
 });
 
-it('requires import.run company-wide', function () {
+it('requires employees.list.import company-wide', function () {
     $scoped = activeUser();
-    assignRole($scoped, makeRole(['employees.view', 'import.run'], 'Site HR'), $this->p172);
+    assignRole($scoped, makeRole([...EMPLOYEES_VIEW, 'employees.list.import'], 'Site HR'), $this->p172);
 
     $this->actingAs($scoped)->post('/api/v1/imports', ['file' => hrWorkbook(sampleRows())], ['Accept' => 'application/json'])->assertForbidden();
     $this->actingAs($scoped)->getJson('/api/v1/imports')->assertForbidden();

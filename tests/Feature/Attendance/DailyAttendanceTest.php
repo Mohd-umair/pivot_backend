@@ -181,7 +181,7 @@ it('shows only the projects the user has the permission for', function () {
     expect(array_keys(dayRows('?date=2026-12-22', $site)))->toBe([2])
         ->and(dayRows("?date=2026-12-22&project={$this->p165->public_id}", $site))->toBe([])
         ->and($this->getJson('/api/v1/attendance/daily?date=2026-12-22')->json('totals.present'))->toBe(1);
-    $this->actingAs(userWith(['employees.view']))->getJson('/api/v1/attendance/daily')->assertForbidden();
+    $this->actingAs(userWith(EMPLOYEES_VIEW))->getJson('/api/v1/attendance/daily')->assertForbidden();
 });
 
 it('refuses a day in the future', function () {

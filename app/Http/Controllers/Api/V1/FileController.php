@@ -22,8 +22,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Employee attachments. Upload attaches in the same request; download checks
- * the right of the record the file hangs on (an ID copy needs sensitive.view,
- * a health register medical.view) and EVERY download is written to
+ * the right of the record the file hangs on (an ID copy needs employees.documents.reveal,
+ * a health register medical.register.view) and EVERY download is written to
  * sensitive_access_logs. Files never have a public URL.
  */
 final class FileController extends Controller
@@ -51,7 +51,7 @@ final class FileController extends Controller
         /** @var User $user */
         $user = $request->user();
         $owner = $this->owner($file, $user);
-        Gate::authorize($owner->viewAbility(), $owner->employee);
+        Gate::authorize($owner->viewPermission(), $owner->employee);
 
         $download = $request->boolean('download');
         $this->accessLog->record(SensitiveAction::DownloadFile, $user, $owner->employee, $request, [
@@ -68,7 +68,7 @@ final class FileController extends Controller
         /** @var User $user */
         $user = $request->user();
         $owner = $this->owner($file, $user);
-        Gate::authorize($owner->editAbility(), $owner->employee);
+        Gate::authorize($owner->editPermission(), $owner->employee);
         $this->files->detach($owner, $file);
 
         return response()->noContent();

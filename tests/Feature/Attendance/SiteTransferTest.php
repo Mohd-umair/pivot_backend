@@ -141,7 +141,7 @@ it('uses the number of days from Settings', function () {
 
     transferSync(['1', 'B', 22, 23]);
     expect(SiteTransferRequest::query()->count())->toBe(0);
-    $this->actingAs(userWith(['attendance.view', 'employees.view']))->getJson('/api/v1/attendance/other-site')->assertOk()
+    $this->actingAs(userWith(['attendance.view', ...EMPLOYEES_VIEW]))->getJson('/api/v1/attendance/other-site')->assertOk()
         ->assertJsonPath('totals', ['away' => 1, 'request' => 0])->assertJsonPath('request_days', 3);
     app('auth')->forgetGuards();
 
@@ -182,7 +182,7 @@ it('lets only an approver of the new site decide', function () {
 
     $this->actingAs(userWith(['transfers.approve'], $this->p165))->postJson("{$url}/approve")->assertNotFound();
     $this->postJson("{$url}/reject")->assertNotFound();
-    $this->actingAs(userWith(['employees.view', 'hr.edit', 'attendance.view']))->postJson("{$url}/approve")->assertForbidden();
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT, 'attendance.view']))->postJson("{$url}/approve")->assertForbidden();
     $this->getJson('/api/v1/attendance/transfer-requests')->assertForbidden();
 
     expect(SiteTransferRequest::query()->sole()->status)->toBe(SiteTransferStatus::Pending);

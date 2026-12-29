@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A screening with its decrypted observations. Only served to medical.view
+ * A screening with its decrypted observations. Only served to medical.screenings.view
  * holders, and every list read is logged.
  *
  * @property MedicalScreening $resource
@@ -35,7 +35,7 @@ final class ScreeningResource extends JsonResource
     }
 
     /**
-     * Summary-only view (medical.summary): result and date, never observations.
+     * Summary-only view (medical.summary.view): result and date, never observations.
      *
      * @return array{screening_type: string, screened_on: string, result: string}
      */

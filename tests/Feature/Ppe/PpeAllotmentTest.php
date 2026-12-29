@@ -18,8 +18,8 @@ beforeEach(function () {
     $this->shoe44 = $this->shoes->variants()->create(['size' => '44', 'category' => 'labour']);
     $this->vest = PpeItem::query()->create(['name' => 'Stock vest', 'unit' => 'NOS', 'validity_days' => 100, 'sort_order' => 2]);
 
-    $this->store = userWith(['employees.view', 'ppe.allot']); // company-wide
-    $this->officer = userWith(['employees.view', 'ppe.issue'], $this->p1);
+    $this->store = userWith([...EMPLOYEES_VIEW, 'ppe.allot']); // company-wide
+    $this->officer = userWith([...EMPLOYEES_VIEW, 'ppe.issue'], $this->p1);
 });
 
 function allot(array $extra = []): array
@@ -89,7 +89,7 @@ it('shows each project only to those who may read its PPE', function () {
         ->and($this->actingAs($this->store)->getJson('/api/v1/ppe/allotments')->json('data'))->toHaveCount(2);
 
     $this->actingAs($this->officer)->getJson('/api/v1/ppe/stock?project='.$this->p2->public_id)->assertForbidden();
-    $this->actingAs(userWith(['employees.view'], $this->p1))->getJson('/api/v1/ppe/allotments')->assertForbidden();
+    $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))->getJson('/api/v1/ppe/allotments')->assertForbidden();
     $this->actingAs($this->officer)->getJson('/api/v1/ppe/stock')->assertUnprocessable();
 });
 

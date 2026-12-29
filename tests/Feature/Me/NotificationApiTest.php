@@ -10,8 +10,8 @@ use Illuminate\Console\Scheduling\Schedule;
 
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-15 08:00', 'Asia/Dubai'));
-    $this->user = userWith(['employees.view']);
-    $this->other = userWith(['employees.view']);
+    $this->user = userWith(EMPLOYEES_VIEW);
+    $this->other = userWith(EMPLOYEES_VIEW);
 });
 
 function bellDigest(string $scope = 'P165 · Reem Hills'): AlertDigestNotification

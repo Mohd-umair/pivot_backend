@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Requests\Hse;
 
 use App\Enums\InductionType;
-use App\Models\Employee;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\BusinessDate;
@@ -14,7 +13,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * One induction session attended by many workers of one project
- * ("record induction" for the whole attendance sheet). Needs hse.edit on the
+ * ("record induction" for the whole attendance sheet). Needs safety.inductions.add on the
  * project; every worker must currently be on it.
  */
 final class InductionSessionRequest extends FormRequest
@@ -27,7 +26,7 @@ final class InductionSessionRequest extends FormRequest
         $project = $this->project();
 
         // Unknown project: let validation answer 422 instead of a bare 403.
-        return $user instanceof User && ($project === null || $user->can('recordHseOn', [Employee::class, $project]));
+        return $user instanceof User && ($project === null || $user->can('safety.inductions.add', $project));
     }
 
     /** @return array<string, mixed> */

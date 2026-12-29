@@ -6,11 +6,17 @@ namespace App\Http\Requests\Medical;
 
 use App\Enums\ScreeningResult;
 use App\Enums\ScreeningType;
+use App\Http\Requests\Hse\HseRecordRequest;
 use Illuminate\Validation\Rule;
 
 /** One medical screening: pre-employment, post-induction or site surveillance. */
-final class ScreeningRequest extends MedicalRecordRequest
+final class ScreeningRequest extends HseRecordRequest
 {
+    protected function permission(): string
+    {
+        return $this->isUpdate() ? 'medical.screenings.edit' : 'medical.screenings.add';
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

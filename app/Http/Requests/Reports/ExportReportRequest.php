@@ -10,14 +10,14 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Filters of an Excel export: the employee list's own filters, so an export
  * from the grid contains exactly what the grid shows (all pages of it).
- * The route already requires reports.export; rows are limited further to the
+ * The route already requires the export's permission; rows are limited further to the
  * projects where the user holds it (ReportExporter).
  */
 final class ExportReportRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('reports.export') ?? false;
+        return true; // each route names its own permission
     }
 
     /** @return array<string, mixed> */

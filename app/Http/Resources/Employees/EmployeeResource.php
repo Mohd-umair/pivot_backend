@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Employees;
 
+use App\Contracts\Auth\PermissionResolver;
 use App\Http\Resources\Hse\HelmetTagResource;
 use App\Models\Employee;
 use App\Models\User;
@@ -26,6 +27,8 @@ final class EmployeeResource extends JsonResource
         $e = $this->resource;
         /** @var User|null $user */
         $user = $request->user();
+        $permissions = $user === null ? [] : app(PermissionResolver::class)->for($user)->on($e->current_project_id);
+        $seesContacts = in_array('employees.contacts.view', $permissions, true);
 
         return [
             ...(new EmployeeListResource($e))->toArray($request),
@@ -37,28 +40,24 @@ final class EmployeeResource extends JsonResource
             // Inline data: URI (small re-encoded JPEG): the photo never has a URL of its own.
             'photo' => app(EmployeePhoto::class)->dataUri($e),
             'helmet_tag' => $e->activeHelmetTag === null ? null : HelmetTagResource::summary($e->activeHelmetTag),
-            'primary_contact' => $e->emergencyContacts->firstWhere('is_primary', true)?->only(['contact_name', 'relationship', 'phone']),
+            'primary_contact' => ! $seesContacts ? null : $e->emergencyContacts->firstWhere('is_primary', true)?->only(['contact_name', 'relationship', 'phone']),
             'counts' => [
-                'documents' => $e->identity_documents_count ?? null,
-                'contacts' => $e->emergency_contacts_count ?? null,
+                'documents' => in_array('employees.documents.view', $permissions, true) ? ($e->identity_documents_count ?? null) : null,
+                'contacts' => $seesContacts ? ($e->emergency_contacts_count ?? null) : null,
             ],
             'created_at' => $e->created_at?->toIso8601String(),
             'updated_at' => $e->updated_at?->toIso8601String(),
-            // What the signed-in user may do here, so the UI shows the right buttons.
+            // Every permission the user holds for this employee, so the UI shows the right parts and
+            // buttons without a new flag here each time a permission is added.
+            'permissions' => $permissions,
             'abilities' => [
-                'update' => $user?->can('update', $e) ?? false,
-                'delete' => $user?->can('delete', $e) ?? false,
-                'view_sensitive' => $user?->can('viewSensitive', $e) ?? false,
-                'hse_view' => $user?->can('viewHse', $e) ?? false,
-                'hse_edit' => $user?->can('editHse', $e) ?? false,
+                'update' => $user?->can('employees.list.edit', $e) ?? false,
+                'delete' => $user?->can('employees.list.delete', $e) ?? false,
                 'ppe_view' => $user?->can('viewPpe', $e) ?? false,
                 'ppe_issue' => $user?->can('issuePpe', $e) ?? false,
                 'qr_add' => $user?->can('issueQr', $e) ?? false,
                 'qr_delete' => $user?->can('revokeQr', $e) ?? false,
                 'qr_print' => $user?->can('printQr', $e) ?? false,
-                'medical_view' => $user?->can('viewMedical', $e) ?? false,
-                'medical_edit' => $user?->can('editMedical', $e) ?? false,
-                'medical_summary' => $user?->can('viewMedicalSummary', $e) ?? false,
             ],
         ];
     }

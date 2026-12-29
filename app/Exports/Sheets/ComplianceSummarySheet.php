@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Exports\Sheets;
 
+use App\Exports\Support\ComplianceColumns;
 use App\Exports\Support\SheetLayout;
 use App\Models\Project;
 use App\Services\Compliance\ComplianceWindow;
+use App\Support\Auth\ComplianceVisibility;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithEvents;
@@ -22,8 +24,16 @@ final readonly class ComplianceSummarySheet implements FromArray, WithColumnWidt
 {
     private const array COUNT_KEYS = ['total', 'valid', 'due_soon', 'overdue', 'missing', 'certificates_due_soon', 'certificates_overdue', 'ids_due_soon', 'ids_overdue'];
 
+    private ComplianceColumns $columns;
+
+    private ComplianceVisibility $visible;
+
     /** @param array<int, ProjectCounts> $counts keyed by project id (0 = no project) */
-    public function __construct(private array $counts, private ComplianceWindow $window) {}
+    public function __construct(private array $counts, private ComplianceWindow $window, ComplianceVisibility $visible)
+    {
+        $this->columns = new ComplianceColumns($visible, inductions: [3, 4, 5, 6], certificates: [7, 8], documents: [9, 10]);
+        $this->visible = $visible;
+    }
 
     /** @return list<list<int|string|null>> */
     public function array(): array
@@ -45,15 +55,31 @@ final readonly class ComplianceSummarySheet implements FromArray, WithColumnWidt
                 'ids_overdue' => $c['ids_overdue'],
             ];
             foreach (self::COUNT_KEYS as $key) {
-                $totals[$key] += $values[$key];
+                $totals[$key] += $this->isShown($key, $projectId) ? $values[$key] : 0;
             }
-            $rows[] = [$codes[$projectId] ?? '-', $names[$projectId] ?? 'No project', ...array_map(fn (string $k): int => $values[$k], self::COUNT_KEYS)];
+            $rows[] = $this->columns->row(
+                [$codes[$projectId] ?? '-', $names[$projectId] ?? 'No project', ...array_map(fn (string $k): int => $values[$k], self::COUNT_KEYS)],
+                $projectId === 0 ? null : $projectId,
+            );
         }
 
         usort($rows, static fn (array $a, array $b): int => strcmp((string) $a[0], (string) $b[0]));
-        $rows[] = ['Total', '', ...array_values($totals)];
+        $rows[] = $this->columns->only(['Total', '', ...array_values($totals)]);
 
         return $rows;
+    }
+
+    /** The total adds up only the numbers shown above it. */
+    private function isShown(string $key, int $projectId): bool
+    {
+        $projects = match (true) {
+            $key === 'total' => null,
+            str_starts_with($key, 'certificates_') => $this->visible->certificates,
+            str_starts_with($key, 'ids_') => $this->visible->documents,
+            default => $this->visible->inductions,
+        };
+
+        return ComplianceVisibility::covers($projects, $projectId === 0 ? null : $projectId);
     }
 
     /** @return list<string> */
@@ -61,17 +87,17 @@ final readonly class ComplianceSummarySheet implements FromArray, WithColumnWidt
     {
         $days = $this->window->dueSoonDays();
 
-        return [
+        return $this->columns->only([
             'Project code', 'Project name', 'Active employees',
             'Induction valid', "Induction due soon ({$days} days)", 'Induction overdue', 'Induction missing',
             'Certificates due soon', 'Certificates expired', 'IDs due soon', 'IDs expired',
-        ];
+        ]);
     }
 
     /** @return array<string, int> */
     public function columnWidths(): array
     {
-        return SheetLayout::widths([14, 32, 17, 15, 24, 17, 17, 20, 20, 14, 12]);
+        return SheetLayout::widths($this->columns->only([14, 32, 17, 15, 24, 17, 17, 20, 20, 14, 12]));
     }
 
     /** @return array<class-string, callable> */

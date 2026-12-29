@@ -10,7 +10,7 @@ it('hides the API docs from guests outside local', function () {
 
 it('hides the API docs from users without company-wide settings.manage', function () {
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view'], 'Viewer'));
+    assignRole($user, makeRole(EMPLOYEES_VIEW, 'Viewer'));
 
     $this->actingAs($user)->get('/docs/api.json')->assertForbidden();
 });

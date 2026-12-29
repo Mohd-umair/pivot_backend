@@ -42,8 +42,8 @@ final class IncidentResource extends JsonResource
                 'lost_days' => $line->lost_days,
             ])->all()),
             'abilities' => [
-                'update' => $user?->can('update', $i) ?? false,
-                'delete' => $user?->can('delete', $i) ?? false,
+                'update' => $user?->can('safety.incidents.edit', $i) ?? false,
+                'delete' => $user?->can('safety.incidents.delete', $i) ?? false,
             ],
         ];
     }

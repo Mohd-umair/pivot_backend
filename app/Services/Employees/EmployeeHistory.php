@@ -30,14 +30,21 @@ final readonly class EmployeeHistory
 
     public function __construct(private ActivityPresenter $presenter) {}
 
-    /** @return LengthAwarePaginator<int, array<string, mixed>> */
-    public function page(Employee $employee, int $perPage = 25): LengthAwarePaginator
+    /**
+     * Changes to documents, contacts and transfers only for a user who may see them.
+     *
+     * @param  list<string>  $permissions  what the user holds for this employee
+     * @return LengthAwarePaginator<int, array<string, mixed>>
+     */
+    public function page(Employee $employee, array $permissions, int $perPage = 25): LengthAwarePaginator
     {
         $children = [
-            [new EmployeeIdentityDocument, EmployeeIdentityDocument::query()->withTrashed()->where('employee_id', $employee->id)->select('id')],
-            [new EmployeeEmergencyContact, EmployeeEmergencyContact::query()->withTrashed()->where('employee_id', $employee->id)->select('id')],
-            [new EmployeeAssignment, EmployeeAssignment::query()->where('employee_id', $employee->id)->select('id')],
+            'employees.documents.view' => [new EmployeeIdentityDocument, EmployeeIdentityDocument::query()->withTrashed()->where('employee_id', $employee->id)->select('id')],
+            'employees.contacts.view' => [new EmployeeEmergencyContact, EmployeeEmergencyContact::query()->withTrashed()->where('employee_id', $employee->id)->select('id')],
+            'employees.transfers.view' => [new EmployeeAssignment, EmployeeAssignment::query()->where('employee_id', $employee->id)->select('id')],
         ];
+
+        $children = array_intersect_key($children, array_flip($permissions));
 
         $query = Activity::query()->with('causer')->where(function (Builder $q) use ($employee, $children): void {
             $q->where(fn (Builder $s) => $s->where('subject_type', $employee->getMorphClass())->where('subject_id', $employee->id));

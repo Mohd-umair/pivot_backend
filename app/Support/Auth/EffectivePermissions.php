@@ -122,6 +122,19 @@ final readonly class EffectivePermissions
         return [];
     }
 
+    /**
+     * Every permission that counts for a record of this project (null = a
+     * record on no project: company-wide grants only).
+     *
+     * @return list<string>
+     */
+    public function on(?int $projectId): array
+    {
+        $own = $projectId === null ? [] : ($this->byProject[$projectId] ?? []);
+
+        return array_values(array_unique([...$this->companyWide, ...$own]));
+    }
+
     /** @return list<string> every permission the user holds anywhere */
     public function all(): array
     {

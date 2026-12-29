@@ -10,6 +10,11 @@ use Illuminate\Validation\Rule;
 /** One induction of one worker. next_refresher_due is never accepted: the app computes it. */
 final class InductionRequest extends HseRecordRequest
 {
+    protected function permission(): string
+    {
+        return $this->isUpdate() ? 'safety.inductions.edit' : 'safety.inductions.add';
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

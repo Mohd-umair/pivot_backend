@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Choices for the Project and Position filters of a worker list: the projects
- * where the user holds employees.view and the list's own permission (or one of
+ * where the user holds employees.list.view and the list's own permission (or one of
  * them, when it has several), and the positions of the active workers on those
  * projects. So every choice can return rows and none is refused.
  */
@@ -31,12 +31,12 @@ final readonly class WorkerFilterOptions
         $projectIds = $granted->projectIdsWithAny(...$permissions);
 
         $projects = Project::query()
-            ->accessible($granted->projectIdsWith('employees.view'))
+            ->accessible($granted->projectIdsWith('employees.list.view'))
             ->accessible($projectIds)
             ->orderByDesc('is_head_office')->orderBy('code')
             ->get(['id', 'public_id', 'code', 'name']);
 
-        // ProjectScope on Employee adds the employees.view limit.
+        // ProjectScope on Employee adds the employees.list.view limit.
         $held = Employee::query()
             ->where('status', EmployeeStatus::Active)
             ->whereNotNull('position_id')

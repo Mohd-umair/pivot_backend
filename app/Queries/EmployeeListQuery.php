@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Queries;
 
+use App\Contracts\Auth\PermissionResolver;
 use App\Enums\ComplianceStatus;
 use App\Enums\HelmetTagStatus;
 use App\Models\Employee;
@@ -11,8 +12,11 @@ use App\Models\EmployeeCompliance;
 use App\Models\HelmetTag;
 use App\Models\Position;
 use App\Models\Project;
+use App\Models\User;
 use App\Services\Compliance\ComplianceWindow;
+use App\Support\Auth\ComplianceVisibility;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Builds the employee list query from validated filters. ProjectScope (on
@@ -26,7 +30,7 @@ final readonly class EmployeeListQuery
     /** API sort key => column or sub-select. */
     public const array SORTABLE = ['employee_no', 'full_name', 'contract_type', 'status', 'joining_date', 'position', 'project'];
 
-    public function __construct(private ComplianceWindow $window) {}
+    public function __construct(private ComplianceWindow $window, private PermissionResolver $permissions) {}
 
     /**
      * @param  Filters  $filters
@@ -54,6 +58,7 @@ final readonly class EmployeeListQuery
             $status = ComplianceStatus::from($filters['compliance']);
             $ids = EmployeeCompliance::query()->withoutGlobalScopes()->select('employee_id');
             $this->window->constrain($ids->getQuery(), 'next_refresher_due', $status);
+            $this->limitToVisibleInductions($ids);
             $query->whereIn('employees.id', $ids);
         }
 
@@ -72,6 +77,22 @@ final readonly class EmployeeListQuery
         $this->sort($query, $filters['sort'] ?? null, ($filters['direction'] ?? 'asc') === 'desc' ? 'desc' : 'asc');
 
         return $query;
+    }
+
+    /**
+     * Filtering by induction status tells who has which status, so it finds
+     * only workers whose inductions the signed-in user may see (as ProjectScope,
+     * a console command sees everyone).
+     *
+     * @param  Builder<EmployeeCompliance>  $rows
+     */
+    private function limitToVisibleInductions(Builder $rows): void
+    {
+        $user = Auth::user();
+        $projectIds = $user instanceof User ? ComplianceVisibility::for($this->permissions->for($user))->inductions : null;
+        if ($projectIds !== null) {
+            $rows->whereIn('current_project_id', $projectIds);
+        }
     }
 
     /**

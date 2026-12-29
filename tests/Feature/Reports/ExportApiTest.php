@@ -32,8 +32,8 @@ beforeEach(function () {
     Induction::factory()->create(['employee_id' => $this->other->id, 'project_id' => $this->p2->id, 'next_refresher_due' => '2026-12-01']);
 
     // Views both projects, may export only P172C.
-    $this->exporter = userWith(['employees.view', 'reports.export'], $this->p1);
-    assignRole($this->exporter, makeRole(['employees.view'], 'Viewer '.uniqid()), $this->p2);
+    $this->exporter = userWith([...EMPLOYEES_VIEW, ...SAFETY_VIEW, 'employees.list.export', 'safety.compliance.export'], $this->p1);
+    assignRole($this->exporter, makeRole(EMPLOYEES_VIEW, 'Viewer '.uniqid()), $this->p2);
 });
 
 /** Every row the export would write. */
@@ -42,8 +42,8 @@ function exportRows(object $export): array
     return iterator_to_array($export->generator(), false);
 }
 
-it('refuses exports without reports.export', function () {
-    $this->actingAs(userWith(['employees.view'], $this->p1))
+it('refuses exports without the export permissions', function () {
+    $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))
         ->get('/api/v1/exports/employees.xlsx')
         ->assertForbidden();
 
@@ -81,7 +81,7 @@ it('exports the employee list with the current filters, only from projects the u
 it('exports everything for a company-wide exporter', function () {
     Excel::fake();
 
-    $this->actingAs(userWith(['employees.view', 'reports.export']))->get('/api/v1/exports/employees.xlsx')->assertOk();
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, 'employees.list.export', 'safety.compliance.export']))->get('/api/v1/exports/employees.xlsx')->assertOk();
 
     Excel::assertDownloaded('employees-2026-12-15.xlsx', fn (EmployeesExport $export) => count(exportRows($export)) === 4);
 });

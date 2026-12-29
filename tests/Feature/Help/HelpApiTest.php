@@ -60,7 +60,7 @@ it('explains every action step by step', function () {
 });
 
 it('returns the steps and the result of each action', function () {
-    $data = $this->actingAs(userWith(['employees.view']))->getJson('/api/v1/me/help/employees')->assertOk()->json('data');
+    $data = $this->actingAs(userWith(EMPLOYEES_VIEW))->getJson('/api/v1/me/help/employees')->assertOk()->json('data');
     $find = $data['page']['actions'][0];
 
     expect($find['steps'])->toBe(config('help.pages.employees.actions.0.steps'))
@@ -81,11 +81,11 @@ it('needs a signed-in user', function () {
 });
 
 it('answers 404 for an unknown page', function () {
-    $this->actingAs(userWith(['employees.view']))->getJson('/api/v1/me/help/nope')->assertNotFound();
+    $this->actingAs(userWith(EMPLOYEES_VIEW))->getJson('/api/v1/me/help/nope')->assertNotFound();
 });
 
 it('shows only the actions the user can do on the page', function () {
-    $user = userWith(['employees.view']);
+    $user = userWith(EMPLOYEES_VIEW);
 
     $data = $this->actingAs($user)->getJson('/api/v1/me/help/employees')->assertOk()->json('data');
 
@@ -100,8 +100,8 @@ it('shows only the actions the user can do on the page', function () {
 
 it('merges two roles without duplicates and names every role that grants a line', function () {
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view', 'hr.edit'], 'Clerk'));
-    assignRole($user, makeRole(['employees.view', 'reports.export'], 'Reporter'));
+    assignRole($user, makeRole([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT], 'Clerk'));
+    assignRole($user, makeRole([...EMPLOYEES_VIEW, 'employees.list.export', 'safety.compliance.export'], 'Reporter'));
 
     $data = $this->actingAs($user)->getJson('/api/v1/me/help/employees')->assertOk()->json('data');
     $actions = collect($data['page']['actions'])->keyBy('text');
@@ -116,7 +116,7 @@ it('merges two roles without duplicates and names every role that grants a line'
 
 it('works for a role created at runtime with any name', function () {
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], 'Brand New Site Role'));
+    assignRole($user, makeRole([...EMPLOYEES_VIEW, 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], 'Brand New Site Role'));
 
     $data = $this->actingAs($user)->getJson('/api/v1/me/help/qr')->assertOk()->json('data');
 
@@ -129,10 +129,10 @@ it('narrows page help to the selected project', function () {
     $a = Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => 'AAA']);
     $b = Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => 'BBB']);
     $user = activeUser();
-    $viewer = makeRole(['employees.view'], 'Viewer');
+    $viewer = makeRole(EMPLOYEES_VIEW, 'Viewer');
     assignRole($user, $viewer, $a);
     assignRole($user, $viewer, $b);
-    assignRole($user, makeRole(['hr.edit'], 'Editor'), $a);
+    assignRole($user, makeRole(EMPLOYEES_EDIT, 'Editor'), $a);
 
     $onA = $this->actingAs($user)->getJson("/api/v1/me/help/employees?project={$a->public_id}")->json('data');
     $onB = $this->actingAs($user)->getJson("/api/v1/me/help/employees?project={$b->public_id}")->json('data');
@@ -148,14 +148,14 @@ it('narrows page help to the selected project', function () {
 });
 
 it('rejects an unknown project', function () {
-    $this->actingAs(userWith(['employees.view']))
+    $this->actingAs(userWith(EMPLOYEES_VIEW))
         ->getJson('/api/v1/me/help/employees?project=nope')
         ->assertUnprocessable();
 });
 
 it('counts admin and import rights only when granted on all projects', function () {
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
-    $user = userWith(['employees.view', 'users.manage', 'import.run'], $project);
+    $user = userWith([...EMPLOYEES_VIEW, 'users.manage', 'employees.list.import'], $project);
 
     $data = $this->actingAs($user)->getJson('/api/v1/me/help')->assertOk()->json('data');
     $keys = array_column($data['pages'], 'key');
@@ -167,7 +167,7 @@ it('counts admin and import rights only when granted on all projects', function 
 });
 
 it('lists in the global help only pages the user can do something on, in config order', function () {
-    $user = userWith(['employees.view', 'medical.view']);
+    $user = userWith([...EMPLOYEES_VIEW, ...MEDICAL_VIEW]);
 
     $data = $this->actingAs($user)->getJson('/api/v1/me/help')->assertOk()->json('data');
 

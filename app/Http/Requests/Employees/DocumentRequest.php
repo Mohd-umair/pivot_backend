@@ -8,14 +8,14 @@ use App\Models\Employee;
 use App\Models\EmployeeIdentityDocument;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Add (POST) or change (PATCH) one identity document. Needs hr.edit on the employee. */
+/** Add (POST) or change (PATCH) one identity document. Each needs its own permission on the employee. */
 final class DocumentRequest extends FormRequest
 {
     public function authorize(): bool
     {
         $employee = $this->route('employee');
 
-        return $employee instanceof Employee && ($this->user()?->can('update', $employee) ?? false);
+        return $employee instanceof Employee && ($this->user()?->can($this->route('identityDocument') === null ? 'employees.documents.add' : 'employees.documents.edit', $employee) ?? false);
     }
 
     /** @return array<string, mixed> */

@@ -17,13 +17,19 @@ final readonly class DashboardAccess
     public function __construct(private PermissionResolver $permissions) {}
 
     /**
-     * Inductions, refreshers and certificates.
+     * Inductions and refreshers.
      *
      * @return list<int>|null
      */
-    public function hse(User $user, ?int $projectId): ?array
+    public function inductions(User $user, ?int $projectId): ?array
     {
-        return $this->permissions->for($user)->projectIdsWithin($projectId, 'hse.view');
+        return $this->permissions->for($user)->projectIdsWithin($projectId, 'safety.inductions.view');
+    }
+
+    /** @return list<int>|null */
+    public function certificates(User $user, ?int $projectId): ?array
+    {
+        return $this->permissions->for($user)->projectIdsWithin($projectId, 'safety.certificates.view');
     }
 
     /**
@@ -33,7 +39,7 @@ final readonly class DashboardAccess
      */
     public function identityDocuments(User $user, ?int $projectId): ?array
     {
-        return $this->permissions->for($user)->projectIdsWithin($projectId, 'sensitive.view', 'hr.edit');
+        return $this->permissions->for($user)->projectIdsWithin($projectId, 'employees.documents.reveal', 'employees.documents.edit');
     }
 
     /**
@@ -43,7 +49,7 @@ final readonly class DashboardAccess
      */
     public function medical(User $user, ?int $projectId): ?array
     {
-        return $this->permissions->for($user)->projectIdsWithin($projectId, 'medical.view');
+        return $this->permissions->for($user)->projectIdsWithin($projectId, 'medical.screenings.view');
     }
 
     /**

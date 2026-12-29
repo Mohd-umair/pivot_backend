@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Exports;
 
+use App\Exports\Support\ComplianceColumns;
 use App\Exports\Support\SheetLayout;
 use App\Models\Employee;
 use App\Models\EmployeeCompliance;
 use App\Services\Compliance\ComplianceWindow;
+use App\Support\Auth\ComplianceVisibility;
 use Generator;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromGenerator;
@@ -19,7 +21,7 @@ use Maatwebsite\Excel\Concerns\WithTitle;
 
 /**
  * The employee list as the grid shows it (same filters and sort), with the
- * compliance columns. No sensitive data: ID numbers and medical details are
+ * compliance columns the user may see (ComplianceColumns). No sensitive data: ID numbers and medical details are
  * never exported.
  */
 final readonly class EmployeesExport implements FromGenerator, WithColumnFormatting, WithColumnWidths, WithEvents, WithHeadings, WithTitle
@@ -31,8 +33,13 @@ final readonly class EmployeesExport implements FromGenerator, WithColumnFormatt
         'Certificate status', 'Nearest certificate expiry', 'ID status', 'Nearest ID expiry',
     ];
 
+    private ComplianceColumns $columns;
+
     /** @param Builder<Employee> $query */
-    public function __construct(private Builder $query, private ComplianceWindow $window) {}
+    public function __construct(private Builder $query, private ComplianceWindow $window, ComplianceVisibility $visible)
+    {
+        $this->columns = new ComplianceColumns($visible, inductions: [11, 12, 13], certificates: [14, 15], documents: [16, 17]);
+    }
 
     public function generator(): Generator
     {
@@ -49,7 +56,7 @@ final readonly class EmployeesExport implements FromGenerator, WithColumnFormatt
             /** @var EmployeeCompliance|null $c */
             $c = $employee->compliance;
 
-            yield [
+            yield $this->columns->row([
                 $employee->employee_no,
                 $employee->full_name,
                 SheetLayout::label($employee->contract_type),
@@ -68,26 +75,26 @@ final readonly class EmployeesExport implements FromGenerator, WithColumnFormatt
                 SheetLayout::date($c?->nearest_certificate_expiry),
                 SheetLayout::label($c?->idStatus($today, $days)),
                 SheetLayout::date($c?->nearest_id_expiry),
-            ];
+            ], $employee->current_project_id);
         }
     }
 
     /** @return list<string> */
     public function headings(): array
     {
-        return self::HEADINGS;
+        return $this->columns->only(self::HEADINGS);
     }
 
     /** @return array<string, string> */
     public function columnFormats(): array
     {
-        return SheetLayout::dateColumns([10, 13, 14, 16, 18]);
+        return SheetLayout::dateColumns($this->columns->positions([9, 12, 13, 15, 17], count(self::HEADINGS)));
     }
 
     /** @return array<string, int> */
     public function columnWidths(): array
     {
-        return SheetLayout::widths([14, 32, 14, 12, 26, 20, 16, 12, 28, 14, 10, 16, 15, 18, 17, 22, 12, 16]);
+        return SheetLayout::widths($this->columns->only([14, 32, 14, 12, 26, 20, 16, 12, 28, 14, 10, 16, 15, 18, 17, 22, 12, 16]));
     }
 
     /** @return array<class-string, callable> */

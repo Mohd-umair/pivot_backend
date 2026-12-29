@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Contracts\Auth\OwnedByProject;
 use App\Models\Concerns\AuditsChanges;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\TracksAuthor;
@@ -30,9 +31,14 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, IncidentEmployee> $involvements
  */
 #[Fillable(['project_id', 'report_no', 'occurred_at', 'incident_type_id', 'description'])]
-class Incident extends Model
+class Incident extends Model implements OwnedByProject
 {
     use AuditsChanges, HasPublicId, SoftDeletes, TracksAuthor;
+
+    public function permissionProjectId(): int
+    {
+        return $this->project_id;
+    }
 
     protected function casts(): array
     {

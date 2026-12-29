@@ -31,10 +31,12 @@ final readonly class PermissionReplacer
      * @param  string  $batch  names this change in the backup table, e.g. the module
      * @param  array<string, list<string>>  $map  old key => the new keys that replace it
      * @param  array<string, string>  $menu  old key => the new key a menu link needs
+     * @param  list<array{0: string, 1: string|null, 2: string}>  $links  [route, old key, new key] for links that
+     *                                                                    need another key than $menu gives them
      */
-    public function replace(string $batch, array $map, array $menu): void
+    public function replace(string $batch, array $map, array $menu, array $links = []): void
     {
-        DB::transaction(function () use ($batch, $map, $menu): void {
+        DB::transaction(function () use ($batch, $map, $menu, $links): void {
             foreach ($map as $old => $new) {
                 $permission = DB::table('permissions')->where('name', $old)->first(['id', 'guard_name']);
                 if ($permission === null) {
@@ -52,6 +54,9 @@ final readonly class PermissionReplacer
                 DB::table('permissions')->where('id', $permission->id)->delete(); // its grants go with it
             }
 
+            foreach ($links as [$route, $old, $new]) {
+                DB::table('menu_items')->where('route', $route)->where('permission_key', $old)->update(['permission_key' => $new]);
+            }
             foreach ($menu as $old => $new) {
                 DB::table('menu_items')->where('permission_key', $old)->update(['permission_key' => $new]);
             }
@@ -65,10 +70,11 @@ final readonly class PermissionReplacer
      *
      * @param  array<string, list<string>>  $map
      * @param  array<string, string>  $menu
+     * @param  list<array{0: string, 1: string|null, 2: string}>  $links
      */
-    public function restore(string $batch, array $map, array $menu, string $guard = 'web'): void
+    public function restore(string $batch, array $map, array $menu, array $links = [], string $guard = 'web'): void
     {
-        DB::transaction(function () use ($batch, $map, $menu, $guard): void {
+        DB::transaction(function () use ($batch, $map, $menu, $links, $guard): void {
             DB::table('permissions')->whereIn('name', array_merge(...array_values($map)))->delete();
 
             foreach (array_keys($map) as $old) {
@@ -78,6 +84,9 @@ final readonly class PermissionReplacer
                 if ($roleIds !== []) {
                     $this->grant($old, $guard, $roleIds);
                 }
+            }
+            foreach ($links as [$route, $old, $new]) {
+                DB::table('menu_items')->where('route', $route)->where('permission_key', $new)->update(['permission_key' => $old]);
             }
             foreach ($menu as $old => $new) {
                 DB::table('menu_items')->where('permission_key', $new)->update(['permission_key' => $old]);

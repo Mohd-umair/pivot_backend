@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * "Summary only" (medical.summary, e.g. HSE Manager): the latest screening of
+ * "Summary only" (medical.summary.view, e.g. HSE Manager): the latest screening of
  * each type with its date and fit / unfit result. No observations, diseases
  * or files. Logged like any medical read.
  */
@@ -27,7 +27,7 @@ final class MedicalSummaryController extends Controller
 
     public function __invoke(Request $request, Employee $employee): JsonResponse
     {
-        Gate::authorize('viewMedicalSummary', $employee);
+        Gate::authorize('medical.summary.view', $employee);
         /** @var User $user */
         $user = $request->user();
         $this->accessLog->record(SensitiveAction::ViewMedical, $user, $employee, $request, ['section' => 'summary']);

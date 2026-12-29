@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Contracts\Auth\OwnedByProject;
 use App\Enums\BloodGroup;
 use App\Enums\ContractType;
 use App\Enums\EmployeeStatus;
@@ -56,10 +57,15 @@ use Spatie\Activitylog\Support\LogOptions;
     'nationality_id', 'department_id', 'position_id', 'current_project_id', 'blood_group', 'status',
     'previous_engagement_note', 'other_info',
 ])]
-class Employee extends Model
+class Employee extends Model implements OwnedByProject
 {
     /** @use HasFactory<EmployeeFactory> */
     use HasFactory, HasPublicId, LogsActivity, SoftDeletes, TracksAuthor;
+
+    public function permissionProjectId(): ?int
+    {
+        return $this->current_project_id;
+    }
 
     /** @var array<string, mixed> */
     protected $attributes = [
@@ -175,7 +181,7 @@ class Employee extends Model
             ->withTimestamps();
     }
 
-    /* ---- Medical part (restricted: only load behind medical.view) ---- */
+    /* ---- Medical part (restricted: only load behind the medical permissions) ---- */
 
     /** @return HasMany<MedicalScreening, $this> */
     public function medicalScreenings(): HasMany

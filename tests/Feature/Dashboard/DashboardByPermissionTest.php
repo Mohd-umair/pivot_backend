@@ -61,8 +61,8 @@ function filledKeys(array $values): array
     return array_keys(array_filter($values, static fn (mixed $v): bool => $v !== null));
 }
 
-it('gives the medical worklist, and no IDs or inductions, to someone with medical.view', function () {
-    [$figures, $alerts] = dashboardOf(userWith(['employees.view', 'medical.view', 'medical.edit', 'qr.tags.scan'], $this->p1));
+it('gives the medical worklist, and no IDs or inductions, to someone with medical.screenings.view', function () {
+    [$figures, $alerts] = dashboardOf(userWith([...EMPLOYEES_VIEW, ...MEDICAL_VIEW, ...MEDICAL_EDIT, 'qr.tags.scan'], $this->p1));
 
     expect(filledKeys($figures))->toBe([])
         ->and(filledKeys($alerts))->toBe(['screening_pre_employment', 'screening_post_induction'])
@@ -79,7 +79,7 @@ it('gives the medical worklist, and no IDs or inductions, to someone with medica
 });
 
 it('gives expiring PPE only to someone with a PPE permission', function (string $permission) {
-    [$figures, $alerts] = dashboardOf(userWith(['employees.view', $permission], $this->p1));
+    [$figures, $alerts] = dashboardOf(userWith([...EMPLOYEES_VIEW, $permission], $this->p1));
 
     expect(filledKeys($figures))->toBe([])
         ->and(filledKeys($alerts))->toBe(['ppe_expired', 'ppe_due_soon'])
@@ -91,22 +91,22 @@ it('gives expiring PPE only to someone with a PPE permission', function (string 
 })->with(['ppe.view', 'ppe.issue']);
 
 it('gives ID expiries to whoever sees ID numbers or edits the documents', function (string $permission) {
-    [$figures, $alerts] = dashboardOf(userWith(['employees.view', $permission], $this->p1));
+    [$figures, $alerts] = dashboardOf(userWith([...EMPLOYEES_VIEW, $permission], $this->p1));
 
     expect(filledKeys($figures))->toBe(['ids_expiring', 'ids_expired'])
         ->and($figures['ids_expiring'])->toBe(1)
         ->and(filledKeys($alerts))->toBe(['ids']);
-})->with(['sensitive.view', 'hr.edit']);
+})->with(['employees.documents.reveal', 'employees.documents.edit']);
 
-it('gives nothing but headcounts to someone with employees.view only', function () {
-    [$figures, $alerts] = dashboardOf(userWith(['employees.view'], $this->p1));
+it('gives nothing but headcounts to someone with employees.list.view only', function () {
+    [$figures, $alerts] = dashboardOf(userWith(EMPLOYEES_VIEW, $this->p1));
 
     expect(filledKeys($figures))->toBe([])->and(filledKeys($alerts))->toBe([]);
 });
 
 it('counts each part only on the projects where the user holds its permission', function () {
-    $user = userWith(['employees.view', 'hse.view', 'sensitive.view'], $this->p1);
-    assignRole($user, makeRole(['employees.view', 'medical.view', 'ppe.view'], 'Other site'), $this->p2);
+    $user = userWith([...EMPLOYEES_VIEW, ...SAFETY_VIEW, 'employees.documents.reveal'], $this->p1);
+    assignRole($user, makeRole([...EMPLOYEES_VIEW, ...MEDICAL_VIEW, 'ppe.view'], 'Other site'), $this->p2);
 
     [$figures, $alerts] = dashboardOf($user);
     expect($figures['induction'])->toBe(['valid' => 0, 'due_soon' => 0, 'overdue' => 1, 'missing' => 1])

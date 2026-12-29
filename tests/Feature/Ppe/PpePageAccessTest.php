@@ -12,7 +12,7 @@ use App\Models\Project;
 
 beforeEach(function () {
     $this->project = Project::factory()->create(['code' => 'P165']);
-    $this->hse = userWith(['employees.view', 'hse.edit'], $this->project);
+    $this->hse = userWith([...EMPLOYEES_VIEW, ...SAFETY_EDIT], $this->project);
 });
 
 it('refuses every PPE page to a user with only HSE permissions', function (string $method, string $path) {
@@ -57,7 +57,7 @@ it('tells an HSE user they can see PPE on a profile, not give it', function () {
         ->getJson('/api/v1/me/help')->assertOk()->json('data.pages'))
         ->flatMap(fn (array $page) => array_column($page['actions'], 'text'));
 
-    expect($actions(['employees.view', 'hse.edit']))
+    expect($actions(['employees.list.view', ...SAFETY_EDIT]))
         ->toContain('See the PPE given to the worker.')->not->toContain('Give PPE to the worker.')
-        ->and($actions(['employees.view', 'ppe.issue']))->toContain('Give PPE to the worker.');
+        ->and($actions(['employees.list.view', 'ppe.issue']))->toContain('Give PPE to the worker.');
 });

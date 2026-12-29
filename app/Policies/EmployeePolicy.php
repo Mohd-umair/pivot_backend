@@ -6,7 +6,6 @@ namespace App\Policies;
 
 use App\Contracts\Auth\PermissionResolver;
 use App\Models\Employee;
-use App\Models\Project;
 use App\Models\User;
 
 /**
@@ -16,66 +15,27 @@ use App\Models\User;
  *
  * Reading is already limited by ProjectScope (out-of-scope records answer 404);
  * these checks add the per-action permission on top.
+ *
+ * New checks need no method here: a catalog permission can be asked on the
+ * employee directly, Gate::authorize('employees.contacts.add', $employee)
+ * (OwnedByProject). Methods are only for a rule of more than one permission,
+ * and for the modules that still have the old permission names.
  */
 final readonly class EmployeePolicy
 {
     public function __construct(private PermissionResolver $permissions) {}
 
-    public function view(User $user, Employee $employee): bool
-    {
-        return $this->holds($user, 'employees.view', $employee->current_project_id);
-    }
-
-    public function update(User $user, Employee $employee): bool
-    {
-        return $this->holds($user, 'hr.edit', $employee->current_project_id);
-    }
-
-    public function delete(User $user, Employee $employee): bool
-    {
-        return $this->update($user, $employee);
-    }
-
-    /** May create an employee on, or transfer one to, this project. */
-    public function createOn(User $user, Project $project): bool
-    {
-        return $this->holds($user, 'hr.edit', $project->id);
-    }
-
-    /** Read the HSE part: inductions, certificates, violations, incidents (hse.edit includes it). */
-    public function viewHse(User $user, Employee $employee): bool
-    {
-        return $this->holds($user, 'hse.view', $employee->current_project_id);
-    }
-
-    /** HSE part: inductions, certificates, violations (on the employee's current project). */
-    public function editHse(User $user, Employee $employee): bool
-    {
-        return $this->holds($user, 'hse.edit', $employee->current_project_id);
-    }
-
-    /** PPE given to the worker: the PPE role (ppe.view) or anyone who sees the HSE part. */
+    /** PPE given to the worker: the PPE role (ppe.view), or safety staff on the profile only. */
     public function viewPpe(User $user, Employee $employee): bool
     {
         return $this->holds($user, 'ppe.view', $employee->current_project_id)
-            || $this->viewHse($user, $employee);
+            || $this->holds($user, 'safety.worker-ppe.view', $employee->current_project_id);
     }
 
     /** Give PPE to the worker, or change it: only ppe.issue, same as the PPE pages and their menu links. */
     public function issuePpe(User $user, Employee $employee): bool
     {
         return $this->holds($user, 'ppe.issue', $employee->current_project_id);
-    }
-
-    /** May record HSE data (an induction session, an incident) on this project. */
-    public function recordHseOn(User $user, Project $project): bool
-    {
-        return $this->holds($user, 'hse.edit', $project->id);
-    }
-
-    public function viewSensitive(User $user, Employee $employee): bool
-    {
-        return $this->holds($user, 'sensitive.view', $employee->current_project_id);
     }
 
     /** Helmet QR: issue a tag, or a new code for a lost helmet. */
@@ -98,25 +58,6 @@ final readonly class EmployeePolicy
     public function scanCard(User $user, Employee $employee): bool
     {
         return $this->holds($user, 'qr.tags.scan', $employee->current_project_id);
-    }
-
-    /** Medical data, and the "medical alert" flag on the scan card. */
-    public function viewMedical(User $user, Employee $employee): bool
-    {
-        return $this->holds($user, 'medical.view', $employee->current_project_id);
-    }
-
-    /** Record screenings, diseases and the health register. */
-    public function editMedical(User $user, Employee $employee): bool
-    {
-        return $this->holds($user, 'medical.edit', $employee->current_project_id);
-    }
-
-    /** Fitness results and dates only (full medical access includes it). */
-    public function viewMedicalSummary(User $user, Employee $employee): bool
-    {
-        return $this->viewMedical($user, $employee)
-            || $this->holds($user, 'medical.summary', $employee->current_project_id);
     }
 
     private function holds(User $user, string $permission, ?int $projectId): bool

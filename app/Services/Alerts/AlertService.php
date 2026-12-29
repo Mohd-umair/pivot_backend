@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Alerts;
 
+use App\Contracts\Auth\PermissionResolver;
 use App\Enums\AlertChannel;
 use App\Enums\AlertEvent;
 use App\Models\AlertRule;
@@ -11,6 +12,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Models\UserRoleAssignment;
 use App\Support\Alerts\AlertDigest;
+use App\Support\Auth\ComplianceVisibility;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -26,7 +28,8 @@ use Illuminate\Database\Eloquent\Builder;
  * role assigned company-wide gets one digest covering every project, with
  * no role name anywhere in code. Each recipient gets at most one digest per
  * project (or one all-projects digest) per channel, combining all events
- * that apply to them; empty digests are not sent.
+ * that apply to them; empty digests are not sent. A recipient also needs the
+ * permission of the event (AlertEvent::permissions), else it is left out.
  *
  * @phpstan-import-type FoundItem from AlertItemFinder
  * @phpstan-import-type DigestSection from AlertDigest
@@ -41,6 +44,7 @@ final class AlertService
     public function __construct(
         private readonly AlertItemFinder $finder,
         private readonly DigestChannels $channels,
+        private readonly PermissionResolver $permissions,
     ) {}
 
     /**
@@ -188,6 +192,8 @@ final class AlertService
             if ($projectId !== null) {
                 $items = array_values(array_filter($items, fn (array $i): bool => $i['project_id'] === $projectId));
             }
+            $allowed = $this->permissions->for($user)->projectIdsWithAny(...$event->permissions());
+            $items = array_values(array_filter($items, static fn (array $i): bool => ComplianceVisibility::covers($allowed, $i['project_id'])));
             if ($items === []) {
                 continue;
             }
