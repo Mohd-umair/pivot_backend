@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * User accounts. Route group is protected by can:users.manage; UserPolicy
+ * User accounts. Route group is protected by admin.users.* permissions; UserPolicy
  * keeps every lookup inside the admin's own company.
  */
 final class UserController extends Controller

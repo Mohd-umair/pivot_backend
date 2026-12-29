@@ -41,7 +41,7 @@ return [
             'medical.screenings.add', 'medical.screenings.edit', 'medical.screenings.delete',
             'medical.summary.view',
             'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan',
-            'audit.view',
+            'admin.audit.view',
         ],
     ],
     [

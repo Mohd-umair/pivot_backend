@@ -13,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Spatie\Activitylog\Models\Activity;
 
-/** Admin > Audit log (route group: can:audit.view, company-wide only). */
+/** Admin > Audit log (route group: can:admin.audit.view, company-wide only). */
 final class AuditLogController extends Controller
 {
     public function __construct(private readonly AuditTrail $trail) {}

@@ -12,7 +12,7 @@ use App\Models\User;
  * Anti-escalation rule: nobody can hand out a permission they do not hold
  * company-wide themselves, whether by putting it into a role or by
  * assigning a role that contains it. Without this, anyone with
- * users.manage could make themselves (or a friend) Super Admin.
+ * admin.users.assign could make themselves (or a friend) Super Admin.
  */
 final readonly class GrantGuard
 {

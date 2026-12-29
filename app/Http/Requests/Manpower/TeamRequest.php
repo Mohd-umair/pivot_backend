@@ -29,9 +29,18 @@ final class TeamRequest extends FormRequest
     {
         /** @var User $user */
         $user = $this->user();
-        $this->project = $access->project($user, $this->string('project')->toString(), ManpowerAccess::TEAM);
+        $this->project = $access->project($user, $this->string('project')->toString(), $this->permission());
 
         return true; // an unknown project is a validation error
+    }
+
+    private function permission(): string
+    {
+        return match (true) {
+            $this->isMethod('GET') => 'manpower.team.view',
+            $this->routeIs('*.send') => 'manpower.team.send',
+            default => 'manpower.team.edit',
+        };
     }
 
     /** @return array<string, mixed> */

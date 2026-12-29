@@ -11,6 +11,7 @@ use App\Http\Requests\Attendance\SiteTransferListRequest;
 use App\Http\Resources\Attendance\SiteTransferRequestResource;
 use App\Models\SiteTransferRequest;
 use App\Models\User;
+use App\Services\Attendance\SiteTransferNotifier;
 use App\Services\Attendance\SiteTransferService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ final class SiteTransferRequestController extends Controller
     public function index(SiteTransferListRequest $request): AnonymousResourceCollection
     {
         $user = $this->user($request);
-        $filtered = fn (string $list): Builder => $this->filter($this->requests->visibleTo($user), $list, $request->projectId(), $request->search());
+        $filtered = fn (string $list): Builder => $this->filter($this->requests->on($user, 'attendance.transfer-requests.view'), $list, $request->projectId(), $request->search());
 
         $page = $filtered($request->list())->with(self::WITH)
             ->when($request->list() === 'waiting',
@@ -78,7 +79,7 @@ final class SiteTransferRequestController extends Controller
 
     private function find(User $user, string $id): SiteTransferRequest
     {
-        return $this->requests->visibleTo($user)->where('public_id', $id)->firstOrFail();
+        return $this->requests->on($user, SiteTransferNotifier::PERMISSION)->where('public_id', $id)->firstOrFail();
     }
 
     private function show(SiteTransferRequest $request): SiteTransferRequestResource

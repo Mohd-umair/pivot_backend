@@ -9,7 +9,7 @@ use Illuminate\Auth\Access\Response;
 
 /**
  * Tenant boundary for the user admin screens: the route already requires
- * users.manage; this makes sure the target belongs to the admin's company.
+ * an admin.users.* permission; this makes sure the target belongs to the admin's company.
  * Users of other companies answer 404 so their existence is not revealed.
  */
 final class UserPolicy

@@ -24,8 +24,8 @@ beforeEach(function () {
     $this->company = pivotCompany()->id;
     $this->site = Project::factory()->create(['company_id' => $this->company, 'code' => 'P164']);
     $this->other = Project::factory()->create(['company_id' => $this->company, 'code' => 'P165']);
-    $this->timekeeper = userWith(['manpower.correct'], $this->site);
-    $this->head = userWith(['manpower.month'], $this->site);
+    $this->timekeeper = userWith([...MANPOWER_CORRECT], $this->site);
+    $this->head = userWith([...MANPOWER_MONTH], $this->site);
     $this->supplier = LabourSupplier::query()->create(['company_id' => $this->company, 'name' => 'Demo Supplier']);
     $this->own = Employee::factory()->create([
         'company_id' => $this->company, 'employee_no' => '101', 'full_name' => 'Own One', 'contract_type' => ContractType::Labour, 'current_project_id' => $this->site->id,
@@ -197,12 +197,12 @@ it('gives an empty file with the workers of the supplier and the days of the mon
 });
 
 it('keeps timesheets and months to the right people and projects', function () {
-    $viewer = userWith(['manpower.view'], $this->site);
-    month('GET', 'timesheets', userWith(['manpower.team'], $this->site))->assertForbidden();
+    $viewer = userWith([...MANPOWER_VIEW], $this->site);
+    month('GET', 'timesheets', userWith([...MANPOWER_TEAM], $this->site))->assertForbidden();
     month('GET', 'timesheets', $viewer, ['project' => $this->other->public_id])->assertJsonValidationErrors('project');
     month('POST', 'timesheets/settle', $viewer)->assertForbidden();
     month('POST', 'month/confirm', $this->timekeeper)->assertForbidden();
     month('POST', 'month/reopen', $this->head, ['project' => $this->other->public_id, 'reason' => 'x'])->assertJsonValidationErrors('project');
-    month('GET', 'timesheets/options', $viewer)->assertJsonPath('data.change', [])->assertJsonPath('data.suppliers.0.name', 'Demo Supplier');
-    month('GET', 'month/options', $this->head)->assertJsonPath('data.confirm', [$this->site->public_id]);
+    month('GET', 'timesheets/options', $viewer)->assertJsonPath('data.suppliers.0.name', 'Demo Supplier');
+    month('GET', 'month/options', $this->head)->assertJsonPath('data.projects.0.id', $this->site->public_id);
 });

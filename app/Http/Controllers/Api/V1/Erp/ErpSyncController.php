@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-/** Admin > ERP sync (route group: can:erp.sync, company-wide only). */
+/** Admin > ERP sync (route group: can:admin.erp.view, company-wide only). */
 final class ErpSyncController extends Controller
 {
     public function __construct(private readonly ErpSyncRunner $runner) {}

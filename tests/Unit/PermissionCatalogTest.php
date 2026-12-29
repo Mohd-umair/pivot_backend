@@ -16,15 +16,15 @@ function realCatalog(): ConfigPermissionCatalog
 }
 
 it('expands a permission with what it includes, transitively and without loops', function () {
-    $catalog = catalogOf(['permissions' => [
-        'a.view' => ['label' => 'A', 'description' => ''],
-        'a.edit' => ['label' => 'A', 'description' => '', 'includes' => ['a.view']],
-        'a.admin' => ['label' => 'A', 'description' => '', 'includes' => ['a.edit', 'a.admin']],
-    ]]);
+    $catalog = catalogOf(['features' => ['a' => ['label' => 'A', 'actions' => [
+        'view' => ['description' => ''],
+        'edit' => ['description' => ''],
+        'admin' => ['description' => '', 'includes' => ['m.a.edit', 'm.a.admin']],
+    ]]]]);
 
-    expect($catalog->expand('a.view'))->toBe(['a.view'])
-        ->and($catalog->expand('a.edit'))->toBe(['a.edit', 'a.view'])
-        ->and($catalog->expand('a.admin'))->toEqualCanonicalizing(['a.admin', 'a.edit', 'a.view'])
+    expect($catalog->expand('m.a.view'))->toBe(['m.a.view'])
+        ->and($catalog->expand('m.a.edit'))->toBe(['m.a.edit', 'm.a.view'])
+        ->and($catalog->expand('m.a.admin'))->toEqualCanonicalizing(['m.a.admin', 'm.a.edit', 'm.a.view'])
         ->and($catalog->expand('unknown'))->toBe(['unknown']);
 });
 
@@ -91,9 +91,7 @@ it('names only known permissions in includes and needs, and keeps keys short eno
 it('writes every feature key as lower case words', function () {
     foreach (realCatalog()->grouped() as $module) {
         foreach ($module['permissions'] as $permission) {
-            if ($permission['feature'] !== null) {
-                expect($permission['key'])->toMatch('/^[a-z-]+\.[a-z-]+\.[a-z-]+$/');
-            }
+            expect($permission['key'])->toMatch('/^[a-z-]+\.[a-z-]+\.[a-z-]+$/');
         }
     }
 });

@@ -56,7 +56,7 @@ return [
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).
          */
-        'description' => 'Pivot Employee Induction Records API. Auth: Sanctum SPA cookies (GET /sanctum/csrf-cookie, then POST /api/v1/auth/login with the X-XSRF-TOKEN header). Every employee query is limited to the projects the caller is assigned to. Docs are served only in the local environment, or to signed-in users who hold settings.manage on all projects.',
+        'description' => 'Pivot Employee Induction Records API. Auth: Sanctum SPA cookies (GET /sanctum/csrf-cookie, then POST /api/v1/auth/login with the X-XSRF-TOKEN header). Every employee query is limited to the projects the caller is assigned to. Docs are served only in the local environment, or to signed-in users who hold admin.settings.edit on all projects.',
     ],
 
     'ui' => [

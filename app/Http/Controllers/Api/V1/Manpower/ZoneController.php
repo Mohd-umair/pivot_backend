@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
-/** Zones of the projects the user may set up (manpower.manage on the project). */
+/** Zones of the projects where the user holds manpower.zones. */
 final class ZoneController extends Controller
 {
     public function __construct(private readonly ManpowerAccess $access) {}
@@ -28,7 +28,7 @@ final class ZoneController extends Controller
 
         return ZoneResource::collection(
             ProjectZone::query()
-                ->whereIn('project_id', $this->access->projects($user)->select('id'))
+                ->whereIn('project_id', $this->access->projects($user, 'manpower.zones.view')->select('id'))
                 ->with('project')->orderByDesc('id')->get()
         );
     }
@@ -51,7 +51,7 @@ final class ZoneController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($this->access->canManage($user, $zone->project_id), 403);
+        abort_unless($this->access->can($user, 'manpower.zones.delete', $zone->project_id), 403);
         $zone->delete();
 
         return response()->noContent();

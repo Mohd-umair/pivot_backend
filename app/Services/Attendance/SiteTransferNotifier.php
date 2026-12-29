@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Collection;
  */
 final readonly class SiteTransferNotifier
 {
-    public const string PERMISSION = 'transfers.approve';
+    public const string PERMISSION = 'attendance.transfer-requests.approve';
 
     public function __construct(private PermissionResolver $permissions) {}
 

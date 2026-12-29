@@ -57,7 +57,7 @@ function dayPunches(array $punches): void
 /** @return array<string, array<string, mixed>> rows by punch number */
 function dayRows(string $query = '', ?User $user = null): array
 {
-    return collect(test()->actingAs($user ?? userWith(['manpower.view']))->getJson("/api/v1/attendance/daily{$query}")->assertOk()->json('data'))
+    return collect(test()->actingAs($user ?? userWith([...MANPOWER_VIEW]))->getJson("/api/v1/attendance/daily{$query}")->assertOk()->json('data'))
         ->keyBy('punch_no')->all();
 }
 
@@ -161,7 +161,7 @@ it('includes numbers that are not in the employee list', function () {
     ($this->worker)('2', contract: 'STAFF');
     dayPunches([['1', 'A', '2026-12-22 06:00'], ['2', 'A', '2026-12-22 06:00'], ['285056', 'A', '2026-12-22 06:00']]);
 
-    $user = userWith(['manpower.view']);
+    $user = userWith([...MANPOWER_VIEW]);
     expect(dayRows('?date=2026-12-22', $user)['285056']['employee'])->toBeNull()
         ->and(array_keys(dayRows('?date=2026-12-22&who=unknown', $user)))->toBe([285056])
         ->and(array_keys(dayRows('?date=2026-12-22&who=staff', $user)))->toBe([2])
@@ -176,7 +176,7 @@ it('shows only the projects the user has the permission for', function () {
     ($this->worker)('2', $this->p172);
     dayPunches([['1', 'A', '2026-12-22 06:00'], ['2', 'B', '2026-12-22 06:00']]);
 
-    $site = userWith(['manpower.view'], $this->p172);
+    $site = userWith([...MANPOWER_VIEW], $this->p172);
 
     expect(array_keys(dayRows('?date=2026-12-22', $site)))->toBe([2])
         ->and(dayRows("?date=2026-12-22&project={$this->p165->public_id}", $site))->toBe([])
@@ -185,7 +185,7 @@ it('shows only the projects the user has the permission for', function () {
 });
 
 it('refuses a day in the future', function () {
-    $this->actingAs(userWith(['manpower.view']))->getJson('/api/v1/attendance/daily?date=2026-12-24')
+    $this->actingAs(userWith([...MANPOWER_VIEW]))->getJson('/api/v1/attendance/daily?date=2026-12-24')
         ->assertUnprocessable()->assertJsonValidationErrors('date');
 });
 
@@ -235,7 +235,7 @@ it('takes only the missing time from the ERP and keeps the punch', function () {
         ['4', 'A', '2026-12-22 05:50'], ['4', 'A', '2026-12-22 14:00'], ['5', 'A', '2026-12-22 05:50'],
     ]);
 
-    $user = userWith(['manpower.view']);
+    $user = userWith([...MANPOWER_VIEW]);
     $rows = dayRows('?date=2026-12-22', $user);
     expect($rows['1'])->toMatchArray(['in_at' => '2026-12-22T01:50:00+00:00', 'out_at' => '2026-12-22T13:30:00+00:00', 'minutes' => 700, 'from_erp' => 'out', 'incomplete' => false, 'waiting_for_erp' => false])
         ->and($rows['2'])->toMatchArray(['in_at' => '2026-12-22T02:00:00+00:00', 'out_at' => '2026-12-22T13:20:00+00:00', 'minutes' => 680, 'from_erp' => 'in', 'incomplete' => false])
@@ -276,7 +276,7 @@ it('keeps the punches when the ERP cannot be read', function () {
     erpTimes([], down: true);
     dayPunches([['1', 'A', '2026-12-22 06:00']]);
 
-    $answer = $this->actingAs(userWith(['manpower.view']))->getJson('/api/v1/attendance/daily?date=2026-12-22')->assertOk();
+    $answer = $this->actingAs(userWith([...MANPOWER_VIEW]))->getJson('/api/v1/attendance/daily?date=2026-12-22')->assertOk();
     expect($answer->json('sync.erp_failed'))->toBeTrue()
         ->and($answer->json('sync.failed_message'))->toBeNull()
         ->and($answer->json('data.0.waiting_for_erp'))->toBeTrue()
@@ -303,7 +303,7 @@ it('counts the ERP out when it is far from the last punch, and shows the punch n
     ];
     dayPunches($punches);
 
-    $user = userWith(['manpower.view']);
+    $user = userWith([...MANPOWER_VIEW]);
     $rows = dayRows('?date=2026-12-22', $user);
     expect($rows['1'])->toMatchArray(['out_at' => '2026-12-22T13:30:00+00:00', 'minutes' => 690, 'from_erp' => 'out', 'other_out' => ['from' => 'punch', 'out_at' => '2026-12-22T10:00:00+00:00', 'minutes' => 480]])
         ->and($rows['2'])->toMatchArray(['minutes' => 630, 'from_erp' => null, 'other_out' => null])

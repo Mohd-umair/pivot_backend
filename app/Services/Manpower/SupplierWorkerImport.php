@@ -67,7 +67,7 @@ final readonly class SupplierWorkerImport
                 mb_strlen($row['name']) > 150 || mb_strlen($row['supplier']) > 150 || mb_strlen($row['trade']) > 100 => 'A value in this row is too long.',
                 isset($seen[$key]) => "The punch number {$row['punch_no']} is already in row {$seen[$key]}.",
                 isset($employees[$key]) => "The number {$row['punch_no']} is in the employee list, so this is not a supplier worker.",
-                $worker !== null && ! $this->access->canManage($user, $worker->project_id) => "The number {$row['punch_no']} is used by a supplier worker of another project.",
+                $worker !== null && ! $this->access->can($user, 'manpower.supplier-workers.import', $worker->project_id) => "The number {$row['punch_no']} is used by a supplier worker of another project.",
                 default => null,
             };
             $seen[$key] ??= $no;

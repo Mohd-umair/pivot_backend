@@ -11,7 +11,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Business settings (Admin > Settings), route group can:settings.manage.
+ * Business settings (Admin > Settings), permissions admin.settings.*.
  * Every change is written to the activity log (log "settings").
  */
 final class SettingController extends Controller

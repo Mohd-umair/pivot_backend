@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-/** The Daily Manpower Report of a project, on screen and as Excel, and its absent list (manpower.view on the project). */
+/** The Daily Manpower Report of a project, on screen and as Excel, and its absent list (manpower.report and manpower.absent on the project). */
 final class ManpowerReportController extends Controller
 {
     public function __construct(private readonly ManpowerReport $report, private readonly AbsentList $absentList) {}
@@ -31,9 +31,7 @@ final class ManpowerReportController extends Controller
         $user = $request->user();
 
         return response()->json(['data' => [
-            'projects' => ProjectResource::collection($access->projects($user, ManpowerAccess::VIEW)->orderByDesc('is_head_office')->orderBy('code')->get()),
-            // Projects whose absent list the user may confirm.
-            'confirm' => $access->projects($user, ManpowerAccess::ABSENT)->pluck('public_id'),
+            'projects' => ProjectResource::collection($access->projects($user, 'manpower.report.view')->orderByDesc('is_head_office')->orderBy('code')->get()),
         ]]);
     }
 
@@ -45,14 +43,17 @@ final class ManpowerReportController extends Controller
         ]]);
     }
 
-    public function export(ReportRequest $request): BinaryFileResponse
+    public function export(ReportRequest $request, ManpowerAccess $access): BinaryFileResponse
     {
+        /** @var User $user */
+        $user = $request->user();
         $project = $request->project();
         $date = $request->day();
 
         return Excel::download(new ManpowerReportExport(
             $project, $date, $this->report->day($project, $date), $this->report->month($project, $date),
-            $this->absentList->people($project, $date), $this->absentList->confirmation($project, $date),
+            $access->can($user, 'manpower.absent.view', $project->id) ? $this->absentList->people($project, $date) : null,
+            $this->absentList->confirmation($project, $date),
         ), 'daily-manpower-'.Str::slug($project->code)."-{$date}.xlsx");
     }
 

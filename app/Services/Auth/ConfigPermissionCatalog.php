@@ -9,18 +9,15 @@ use App\Contracts\Auth\PermissionCatalog;
 /**
  * Reads the permission catalog from config/permissions.php.
  *
- * A module lists its permissions as features with actions (the key becomes
- * module.feature.action), or, until it is converted, as a flat `permissions`
- * list with full keys. Both end up as the same flat entries here, so nothing
- * outside this class knows which way a module is written.
+ * A module lists its permissions as features with actions; the key becomes
+ * module.feature.action.
  *
  * @phpstan-import-type PermissionEntry from PermissionCatalog
  * @phpstan-import-type FeatureEntry from PermissionCatalog
  *
  * @phpstan-type ActionConfig array{description: string, label?: string, standalone?: bool, includes?: list<string>, needs?: list<string>, company_wide_only?: bool}
  * @phpstan-type FeatureConfig array{label: string, needs?: list<string>, company_wide_only?: bool, actions: array<string, ActionConfig>}
- * @phpstan-type PermissionConfig array{label: string, description: string, includes?: list<string>}
- * @phpstan-type ModuleConfig array{label: string, company_wide_only?: bool, permissions?: array<string, PermissionConfig>, features?: array<string, FeatureConfig>}
+ * @phpstan-type ModuleConfig array{label: string, company_wide_only?: bool, features: array<string, FeatureConfig>}
  * @phpstan-type ModuleEntry array{module: string, label: string, company_wide_only: bool, features: list<FeatureEntry>, permissions: list<PermissionEntry>}
  */
 final class ConfigPermissionCatalog implements PermissionCatalog
@@ -108,21 +105,7 @@ final class ConfigPermissionCatalog implements PermissionCatalog
         $features = [];
         $permissions = [];
 
-        foreach ($module['permissions'] ?? [] as $permission => $meta) {
-            $permissions[] = [
-                'key' => $permission,
-                'label' => $meta['label'],
-                'description' => $meta['description'],
-                'feature' => null,
-                'action' => null,
-                'action_label' => null,
-                'includes' => $meta['includes'] ?? [],
-                'needs' => [],
-                'company_wide_only' => $companyWide,
-            ];
-        }
-
-        foreach ($module['features'] ?? [] as $featureKey => $feature) {
+        foreach ($module['features'] as $featureKey => $feature) {
             $features[] = ['key' => $featureKey, 'label' => $feature['label']];
             foreach ($feature['actions'] as $action => $meta) {
                 $permissions[] = self::action($key, $featureKey, $feature, $action, $meta, $companyWide);

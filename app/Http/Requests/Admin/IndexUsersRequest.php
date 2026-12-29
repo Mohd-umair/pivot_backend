@@ -11,7 +11,7 @@ final class IndexUsersRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('users.manage') ?? false;
+        return $this->user()?->can('admin.users.view') ?? false;
     }
 
     /** @return array<string, mixed> */

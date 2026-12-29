@@ -18,7 +18,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
  * Admin > Projects: every work location of the company (sites and departments).
- * Route group can:settings.manage. There is no delete: a project is closed.
+ * Needs admin.projects.*. There is no delete: a project is closed.
  */
 final class ProjectController extends Controller
 {

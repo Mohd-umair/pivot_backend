@@ -43,9 +43,6 @@ declare(strict_types=1);
 |      hide the button with *appHasPermission or the record's `abilities`
 | Tests fail when a permission is used nowhere, or when code names one that is
 | not here.
-|
-| Modules that still have a flat `permissions` list are the old way. They move
-| to features one by one; do not add new ones like that.
 */
 
 return [
@@ -306,50 +303,198 @@ return [
                 ],
             ],
         ],
+        'attendance' => [
+            'label' => 'Attendance',
+            // Can be granted per project, except where a feature says otherwise.
+            'features' => [
+                'daily' => [
+                    'label' => 'Daily attendance',
+                    'actions' => [
+                        'view' => ['description' => 'Open Daily attendance: who worked on a day, with in, out and hours from the punch machines.'],
+                    ],
+                ],
+                'other-site' => [
+                    'label' => 'At another site',
+                    'needs' => ['employees.list.view'],
+                    // The list compares every project, so only a company-wide grant counts.
+                    'company_wide_only' => true,
+                    'actions' => [
+                        'view' => ['description' => 'Open At another site: workers who punch at another site than their current project.'],
+                        'export' => ['description' => 'Download this list as Excel.'],
+                    ],
+                ],
+                'transfer-requests' => [
+                    'label' => 'Transfer requests',
+                    'actions' => [
+                        'view' => ['description' => 'Open Transfer requests: workers of another project who punch at this site.'],
+                        'approve' => ['description' => 'Press OK or Reject on a request. Gets an alert for each new one.'],
+                    ],
+                ],
+                'devices' => [
+                    'label' => 'Punch devices',
+                    // A device can stand on several projects.
+                    'company_wide_only' => true,
+                    'actions' => [
+                        'view' => ['description' => 'Open Punch devices: every machine, its project and the last update.'],
+                        'edit' => ['description' => 'Choose the project of a punch device, one by one or with the suggestions.'],
+                        'sync' => ['description' => 'Press Update now to read the punches at once.'],
+                    ],
+                ],
+            ],
+        ],
+        'manpower' => [
+            'label' => 'Manpower',
+            // Can be granted per project: a foreman, engineer or timekeeper works on their own site only.
+            'features' => [
+                'team' => [
+                    'label' => 'My team',
+                    'actions' => [
+                        'view' => ['description' => 'For a foreman: open My team and see the workers on site.'],
+                        'edit' => ['description' => 'Choose the workers of your own team, with the zone and the category, change them or remove them.'],
+                        'send' => ['description' => 'Send the team of a day to the engineer. The day is closed for changes after that.'],
+                    ],
+                ],
+                'approvals' => [
+                    'label' => 'Team approvals',
+                    'actions' => [
+                        'view' => ['description' => 'For an engineer: open Team approvals and see the teams the foremen sent.'],
+                        'approve' => ['description' => 'Approve a team, or send it back with a reason. Nobody can approve their own team.'],
+                    ],
+                ],
+                'issues' => [
+                    'label' => 'Attendance issues',
+                    'actions' => [
+                        'view' => ['description' => 'For a timekeeper: open Attendance issues and see missing punches and people without a foreman.'],
+                        'add' => ['description' => 'Settle an issue: enter the times, or say that no foreman is needed.'],
+                        'delete' => ['description' => 'Take back how an issue was settled.'],
+                    ],
+                ],
+                'zones' => [
+                    'label' => 'Project zones',
+                    'actions' => [
+                        'view' => ['description' => 'Open the list of zones of a project.'],
+                        'add' => ['description' => 'Add a zone.'],
+                        'edit' => ['description' => 'Change a zone, or set it to Not in use.'],
+                        'delete' => ['description' => 'Delete a zone.'],
+                    ],
+                ],
+                'supplier-workers' => [
+                    'label' => 'Supplier workers',
+                    'actions' => [
+                        'view' => ['description' => 'Open the list of workers of labour suppliers.'],
+                        'add' => ['description' => 'Add a supplier worker.'],
+                        'edit' => ['description' => 'Change a supplier worker, or set them to Left.'],
+                        'delete' => ['description' => 'Delete a supplier worker.'],
+                        'import' => ['description' => 'Upload the workers of a supplier from Excel. It can add and change workers.'],
+                    ],
+                ],
+                'report' => [
+                    'label' => 'Manpower report',
+                    'actions' => [
+                        'view' => ['description' => 'Open the Daily manpower report: who worked, by foreman, zone, category and trade.'],
+                        'export' => ['description' => 'Download the report as Excel. The absent list is in it only with Absent list: View.'],
+                    ],
+                ],
+                'absent' => [
+                    'label' => 'Absent list',
+                    'actions' => [
+                        'view' => ['description' => 'Open Absent on the Daily manpower report. Brings Manpower report: View with it.', 'includes' => ['manpower.report.view']],
+                        'confirm' => ['description' => 'For the head of a project: confirm who was absent on a day.'],
+                    ],
+                ],
+                'timesheets' => [
+                    'label' => 'Supplier timesheets',
+                    'actions' => [
+                        'view' => ['description' => 'Open Timesheets: the hours of the suppliers next to our punches.'],
+                        'import' => ['description' => 'Upload the timesheet of a supplier.'],
+                        'settle' => ['description' => 'Settle a difference between a timesheet and our punches, with a reason.'],
+                    ],
+                ],
+                'month' => [
+                    'label' => 'Monthly record',
+                    'actions' => [
+                        'view' => ['description' => 'Open Monthly record: man-days and hours of a month.'],
+                        'export' => ['description' => 'Download the final report of a confirmed month as Excel.'],
+                        'confirm' => ['description' => 'For the head of a project: confirm a month. That closes it for changes.'],
+                        'reopen' => ['description' => 'Open a confirmed month again, with a reason.'],
+                    ],
+                ],
+            ],
+        ],
         'admin' => [
             'label' => 'Administration',
             // Admin rights act on the whole system, so a project-level grant
             // of these permissions is ignored: only company-wide counts.
             'company_wide_only' => true,
-            'permissions' => [
-                'users.manage' => ['label' => 'Manage users', 'description' => 'Invite users and assign roles per project.'],
-                'roles.manage' => ['label' => 'Manage roles', 'description' => 'Create roles and edit their permissions.'],
-                'settings.manage' => ['label' => 'Manage settings', 'description' => 'Projects and departments, lookups, alert rules and system settings.'],
-                'menu.manage' => ['label' => 'Manage sidebar menu', 'description' => 'Add, edit, reorder and delete sidebar menu items (Admin > Settings > Menu).'],
-                'audit.view' => ['label' => 'View audit log', 'description' => 'See who changed or viewed what.'],
-                'erp.sync' => ['label' => 'ERP sync', 'description' => 'See the ERP employee sync runs and their problems, and start a sync now (Admin > ERP sync).'],
-            ],
-        ],
-
-        'transfers' => [
-            'label' => 'Transfers',
-            // Can be granted per project: a site manager decides who joins their own site.
-            'permissions' => [
-                'transfers.approve' => ['label' => 'Approve transfer requests', 'description' => 'Press OK or Reject when a worker of another project punches at this site. Gets an alert for each new request.'],
-            ],
-        ],
-
-        'attendance' => [
-            'label' => 'Site attendance',
-            // The list compares every project, so only a company-wide grant counts.
-            'company_wide_only' => true,
-            'permissions' => [
-                'attendance.view' => ['label' => 'View workers at another site', 'description' => 'See workers who punch at another site than their current project. Also needs Employee list: View.'],
-                'attendance.devices' => ['label' => 'Set up punch devices', 'description' => 'Choose the project of each punch device and update the punches. Includes View workers at another site.', 'includes' => ['attendance.view']],
-            ],
-        ],
-
-        'manpower' => [
-            'label' => 'Manpower',
-            // Can be granted per project: a timekeeper or engineer sees their own site only.
-            'permissions' => [
-                'manpower.view' => ['label' => 'View daily attendance', 'description' => 'See who worked on a day, with in, out and hours from the punch machines, the daily manpower report, the supplier timesheets and the monthly record.'],
-                'manpower.manage' => ['label' => 'Set up zones and supplier workers', 'description' => 'Add and change the zones of a project and the workers of labour suppliers. Includes View daily attendance.', 'includes' => ['manpower.view']],
-                'manpower.approve' => ['label' => 'Approve teams', 'description' => 'For an engineer: check the team a foreman sends for a day, then approve it or send it back with a reason.'],
-                'manpower.correct' => ['label' => 'Correct attendance', 'description' => 'For a timekeeper: settle missing punches and people without a foreman, and upload the suppliers\' timesheets and settle what differs, each with a reason. Includes View daily attendance.', 'includes' => ['manpower.view']],
-                'manpower.absent' => ['label' => 'Confirm absent list', 'description' => 'For the head of a project: confirm who was absent on a day. Includes View daily attendance.', 'includes' => ['manpower.view']],
-                'manpower.month' => ['label' => 'Confirm month', 'description' => 'For the head of a project: confirm the manpower record of a month, which closes it, or open it again. Includes View daily attendance.', 'includes' => ['manpower.view']],
-                'manpower.team' => ['label' => 'Choose own team', 'description' => 'For a foreman: choose the workers who work with them on a day, with the zone and the category.'],
+            'features' => [
+                'users' => [
+                    'label' => 'Users',
+                    'actions' => [
+                        'view' => ['description' => 'Open Users: every account with its roles.'],
+                        'add' => ['description' => 'Add a user. Shows the first password once.'],
+                        'edit' => ['description' => 'Change the name, email or designation of a user.'],
+                        'status' => ['description' => 'Deactivate or reactivate a user.'],
+                        'reset-password' => ['description' => 'Give a user a new one-time password. It is shown once.'],
+                        'unlock' => ['description' => 'Unlock a user who typed a wrong password too often.'],
+                        'assign' => ['description' => 'Grant, change or remove the roles of a user. Only roles whose permissions you hold yourself.', 'label' => 'Assign roles'],
+                    ],
+                ],
+                'roles' => [
+                    'label' => 'Roles',
+                    'actions' => [
+                        'view' => ['description' => 'Open Roles, see what each role may do, and use View as role.'],
+                        'add' => ['description' => 'Create a role, clone one, or restore a deleted one.'],
+                        'edit' => ['description' => 'Change a role and its permissions, deactivate or reactivate it.'],
+                        'delete' => ['description' => 'Delete a role that nobody holds.'],
+                    ],
+                ],
+                'projects' => [
+                    'label' => 'Projects',
+                    'actions' => [
+                        'view' => ['description' => 'Open Projects: every project and department.'],
+                        'add' => ['description' => 'Add a project or department.'],
+                        'edit' => ['description' => 'Change a project or department, or close it.'],
+                    ],
+                ],
+                'settings' => [
+                    'label' => 'Settings',
+                    'actions' => [
+                        'view' => ['description' => 'Open Settings and see the values.'],
+                        'edit' => ['description' => 'Change the settings. Also opens the API documentation.'],
+                    ],
+                ],
+                'alert-rules' => [
+                    'label' => 'Alert rules',
+                    'actions' => [
+                        'view' => ['description' => 'See the alert rules on Settings, and who would get an alert today.'],
+                        'add' => ['description' => 'Add an alert rule.'],
+                        'edit' => ['description' => 'Change an alert rule, or switch it on or off.'],
+                        'delete' => ['description' => 'Delete an alert rule.'],
+                    ],
+                ],
+                'menu' => [
+                    'label' => 'Sidebar menu',
+                    'actions' => [
+                        'view' => ['description' => 'Open Menu: the links of the left menu.'],
+                        'add' => ['description' => 'Add a link or section, or restore a deleted one.'],
+                        'edit' => ['description' => 'Change, hide or move a link or section.'],
+                        'delete' => ['description' => 'Delete a link or section.'],
+                    ],
+                ],
+                'audit' => [
+                    'label' => 'Audit log',
+                    'actions' => [
+                        'view' => ['description' => 'See who changed or viewed what.'],
+                    ],
+                ],
+                'erp' => [
+                    'label' => 'ERP sync',
+                    'actions' => [
+                        'view' => ['description' => 'Open ERP sync: the runs and their problems.'],
+                        'export' => ['description' => 'Download the problems of a run as Excel.'],
+                        'sync' => ['description' => 'Start a sync now.'],
+                    ],
+                ],
             ],
         ],
     ],

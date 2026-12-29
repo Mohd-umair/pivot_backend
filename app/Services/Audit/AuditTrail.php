@@ -17,12 +17,12 @@ use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * The admin Audit log (audit.view, company-wide): every change from
+ * The admin Audit log (admin.audit.view, company-wide): every change from
  * activity_log and every sensitive view / scan / export / download from
  * sensitive_access_logs, newest first, filtered and paged.
  *
  * Changes to medical records list the changed FIELDS only, never values:
- * audit.view lets an administrator see who touched a medical record, not
+ * admin.audit.view lets an administrator see who touched a medical record, not
  * what it says (that stays behind the medical permissions).
  *
  * @phpstan-type ActivityFilters array{log?: string|null, event?: string|null, user?: string|null, from?: string|null, to?: string|null}

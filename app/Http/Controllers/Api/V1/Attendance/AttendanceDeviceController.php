@@ -17,7 +17,7 @@ use App\Services\Attendance\DeviceProjectSuggester;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Admin > Punch devices (route group: can:attendance.devices, company-wide only). */
+/** Admin > Punch devices (route group: can:attendance.devices.view, company-wide only). */
 final class AttendanceDeviceController extends Controller
 {
     public function __construct(

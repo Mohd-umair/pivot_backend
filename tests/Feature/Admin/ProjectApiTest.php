@@ -15,13 +15,13 @@ function projectForm(array $overrides = []): array
 }
 
 beforeEach(function () {
-    $this->admin = userWith(['settings.manage', ...EMPLOYEES_VIEW]);
+    $this->admin = userWith([...ADMIN_SETTINGS, ...EMPLOYEES_VIEW]);
 });
 
-it('needs settings.manage company-wide', function () {
+it('needs admin.settings.view company-wide', function () {
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
 
-    $this->actingAs(userWith(['settings.manage'], $project))->getJson('/api/v1/admin/projects')->assertForbidden();
+    $this->actingAs(userWith([...ADMIN_SETTINGS], $project))->getJson('/api/v1/admin/projects')->assertForbidden();
     $this->actingAs(userWith(EMPLOYEES_VIEW))->postJson('/api/v1/admin/projects', projectForm())->assertForbidden();
     $this->putJson("/api/v1/admin/projects/{$project->public_id}", projectForm())->assertForbidden();
 });
@@ -84,7 +84,7 @@ it('changes a project, counts its current employees and logs the change', functi
     Employee::factory()->create(['company_id' => pivotCompany()->id, 'current_project_id' => $project->id, 'status' => 'left']);
 
     // The count does not depend on which employees the admin may see.
-    $this->actingAs(userWith(['settings.manage']))
+    $this->actingAs(userWith([...ADMIN_SETTINGS]))
         ->putJson("/api/v1/admin/projects/{$project->public_id}", projectForm(['status' => 'closed']))
         ->assertOk()
         ->assertJsonPath('data.code', 'P165')

@@ -8,12 +8,12 @@ use App\Enums\SensitiveAction;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Filters and paging of both audit lists (route group: can:audit.view). */
+/** Filters and paging of both audit lists (route group: can:admin.audit.view). */
 final class AuditLogRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('audit.view') ?? false;
+        return $this->user()?->can('admin.audit.view') ?? false;
     }
 
     /** @return array<string, mixed> */

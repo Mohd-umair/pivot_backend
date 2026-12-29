@@ -10,7 +10,7 @@ final class UpdateUserStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('users.manage') ?? false;
+        return $this->user()?->can('admin.users.status') ?? false;
     }
 
     /** @return array<string, mixed> */

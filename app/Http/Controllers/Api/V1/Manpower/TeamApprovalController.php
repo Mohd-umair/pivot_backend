@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/** The engineer's check of the days foremen sent (manpower.approve on the project). */
+/** The engineer's check of the days foremen sent (manpower.approvals on the project). */
 final class TeamApprovalController extends Controller
 {
     public function __construct(private readonly ManpowerAccess $access, private readonly TeamApprovals $approvals, private readonly TeamDays $days) {}
@@ -26,7 +26,7 @@ final class TeamApprovalController extends Controller
     public function options(Request $request): JsonResponse
     {
         return response()->json(['data' => ['projects' => ProjectResource::collection(
-            $this->access->projects($this->me($request), ManpowerAccess::APPROVE)->orderByDesc('is_head_office')->orderBy('code')->get()
+            $this->access->projects($this->me($request), 'manpower.approvals.view')->orderByDesc('is_head_office')->orderBy('code')->get()
         )]]);
     }
 
@@ -36,7 +36,7 @@ final class TeamApprovalController extends Controller
             'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.BusinessDate::today()],
             'project' => ['nullable', 'string'],
         ]);
-        $projects = $this->access->projects($this->me($request), ManpowerAccess::APPROVE)
+        $projects = $this->access->projects($this->me($request), 'manpower.approvals.view')
             ->when($request->filled('project'), static fn ($q) => $q->where('public_id', $request->string('project')->toString()))->pluck('id')->all();
         $ids = array_values(array_map(intval(...), $projects));
 
@@ -48,7 +48,7 @@ final class TeamApprovalController extends Controller
 
     public function show(Request $request, TeamDay $teamDay): JsonResponse
     {
-        $this->mayCheck($request, $teamDay);
+        $this->mayCheck($request, $teamDay, 'manpower.approvals.view');
         $teamDay->load(['project', 'foreman', 'reviewer', 'steps.user']);
 
         return response()->json(['data' => [
@@ -67,7 +67,7 @@ final class TeamApprovalController extends Controller
 
     public function decide(Request $request, TeamDay $teamDay): JsonResponse
     {
-        $this->mayCheck($request, $teamDay);
+        $this->mayCheck($request, $teamDay, 'manpower.approvals.approve');
         $user = $this->me($request);
         abort_if($teamDay->foreman_id === $user->id, 403, 'You cannot approve your own team.');
         $data = $request->validate([
@@ -82,9 +82,9 @@ final class TeamApprovalController extends Controller
         return $this->show($request, $teamDay->refresh());
     }
 
-    private function mayCheck(Request $request, TeamDay $day): void
+    private function mayCheck(Request $request, TeamDay $day, string $permission): void
     {
-        abort_unless($this->access->projects($this->me($request), ManpowerAccess::APPROVE)->whereKey($day->project_id)->exists(), 403);
+        abort_unless($this->access->projects($this->me($request), $permission)->whereKey($day->project_id)->exists(), 403);
     }
 
     private function me(Request $request): User

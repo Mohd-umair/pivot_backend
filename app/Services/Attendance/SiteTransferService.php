@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The requests a user may decide, and OK / Reject. A user decides for the
- * projects where they hold transfers.approve: the worker's NEW site. They do
+ * projects where they hold attendance.transfer-requests.approve: the worker's NEW site. They do
  * not need any right on the project the worker leaves.
  */
 final readonly class SiteTransferService
@@ -28,16 +28,16 @@ final readonly class SiteTransferService
         private PermissionResolver $permissions,
     ) {}
 
-    /** @return Builder<SiteTransferRequest> */
-    public function visibleTo(User $user): Builder
+    /** @return Builder<SiteTransferRequest> the requests for the projects where the user holds the permission */
+    public function on(User $user, string $permission): Builder
     {
-        $ids = $this->projectIds($user);
+        $ids = $this->permissions->for($user)->projectIdsWith($permission);
 
         return SiteTransferRequest::query()->where('company_id', $user->company_id)
             ->when($ids !== null, static fn (Builder $q) => $q->whereHas('projects', static fn (Builder $p) => $p->whereIn('projects.id', $ids ?? [])));
     }
 
-    /** @return list<int>|null null = every project */
+    /** @return list<int>|null the projects a user may approve for; null = every project */
     public function projectIds(User $user): ?array
     {
         return $this->permissions->for($user)->projectIdsWith(SiteTransferNotifier::PERMISSION);

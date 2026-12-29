@@ -16,7 +16,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-15 10:00', 'Asia/Dubai'));
     $this->seed(LookupSeeder::class);
     $this->project = Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => 'P172C']);
-    $this->auditor = userWith(['audit.view']);
+    $this->auditor = userWith(['admin.audit.view']);
     $this->hr = activeUser(['name' => 'Hana HR']);
 
     // A change made by HR: created, then renamed.
@@ -26,9 +26,9 @@ beforeEach(function () {
     Auth::logout();
 });
 
-it('requires audit.view company-wide', function () {
-    $this->actingAs(userWith(['audit.view'], $this->project))->getJson('/api/v1/admin/audit-logs/activity')->assertForbidden();
-    $this->actingAs(userWith(['settings.manage']))->getJson('/api/v1/admin/audit-logs/access')->assertForbidden();
+it('requires admin.audit.view company-wide', function () {
+    $this->actingAs(userWith(['admin.audit.view'], $this->project))->getJson('/api/v1/admin/audit-logs/activity')->assertForbidden();
+    $this->actingAs(userWith([...ADMIN_SETTINGS]))->getJson('/api/v1/admin/audit-logs/access')->assertForbidden();
     $this->getJson('/api/v1/admin/audit-logs/options')->assertForbidden();
 });
 

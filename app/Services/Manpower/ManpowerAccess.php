@@ -9,50 +9,25 @@ use App\Models\Project;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
-/** On which projects a user may set up zones and supplier workers, or has a team. */
+/** On which projects a user holds one of the manpower permissions. */
 final readonly class ManpowerAccess
 {
-    public const string PERMISSION = 'manpower.manage';
-
-    /** A foreman choosing their own team. */
-    public const string TEAM = 'manpower.team';
-
-    /** An engineer checking the foremen's days. */
-    public const string APPROVE = 'manpower.approve';
-
-    /** A timekeeper settling attendance problems. */
-    public const string CORRECT = 'manpower.correct';
-
-    /** Confirming the absent list. */
-    public const string ABSENT = 'manpower.absent';
-
-    /** Confirming a month, and opening it again. */
-    public const string MONTH = 'manpower.month';
-
-    /** Seeing daily attendance and the manpower report. */
-    public const string VIEW = 'manpower.view';
-
     public function __construct(private PermissionResolver $permissions) {}
 
-    /** @return list<int>|null null = every project */
-    public function projectIds(User $user, string $permission = self::PERMISSION): ?array
+    public function can(User $user, string $permission, int $projectId): bool
     {
-        return $this->permissions->for($user)->projectIdsWith($permission);
+        return $this->permissions->for($user)->has($permission, $projectId);
     }
 
-    public function canManage(User $user, int $projectId): bool
+    /** @return Builder<Project> the projects where the user holds at least one of these */
+    public function projects(User $user, string ...$permissions): Builder
     {
-        return $this->permissions->for($user)->has(self::PERMISSION, $projectId);
+        return Project::query()->where('company_id', $user->company_id)
+            ->accessible($this->permissions->for($user)->projectIdsWithAny(...$permissions));
     }
 
-    /** @return Builder<Project> */
-    public function projects(User $user, string $permission = self::PERMISSION): Builder
-    {
-        return Project::query()->where('company_id', $user->company_id)->accessible($this->projectIds($user, $permission));
-    }
-
-    /** The project with this public id, or null when the user may not manage it. */
-    public function project(User $user, ?string $publicId, string $permission = self::PERMISSION): ?Project
+    /** The project with this public id, or null when the user does not hold the permission there. */
+    public function project(User $user, ?string $publicId, string $permission): ?Project
     {
         return $publicId === null ? null : $this->projects($user, $permission)->where('public_id', $publicId)->first();
     }

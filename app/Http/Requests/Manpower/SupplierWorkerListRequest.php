@@ -7,7 +7,7 @@ namespace App\Http\Requests\Manpower;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Filters of the Supplier workers page (route: can:manpower.manage). */
+/** Filters of the Supplier workers page (route: can:manpower.supplier-workers.view). */
 final class SupplierWorkerListRequest extends FormRequest
 {
     /** @return array<string, list<mixed>> */

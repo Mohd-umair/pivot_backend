@@ -15,7 +15,7 @@ final class ReorderMenuItemsRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('menu.manage') ?? false;
+        return $this->user()?->can('admin.menu.edit') ?? false;
     }
 
     /** @return array<string, mixed> */

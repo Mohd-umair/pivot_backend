@@ -20,7 +20,7 @@ beforeEach(function () {
         fn (string $code): Project => Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => $code]),
         ['P164', 'P165'],
     );
-    $this->site = userWith(['manpower.manage'], $this->p164);
+    $this->site = userWith([...MANPOWER_SETUP], $this->p164);
     $this->body = fn (array $over = []): array => [
         'project' => $this->p164->public_id, 'punch_no' => '285056', 'name' => 'Ravi Kumar', 'supplier' => 'Al Noor', 'trade' => 'Carpenter', ...$over,
     ];
@@ -74,7 +74,7 @@ it('keeps zones per project, for those who may set up that project', function ()
     // The name of a deleted zone is free again.
     $this->postJson('/api/v1/manpower/zones', ['project' => $this->p164->public_id, 'name' => 'Zone A'])->assertCreated();
 
-    $this->actingAs(userWith(['manpower.view']))->getJson('/api/v1/manpower/zones')->assertForbidden();
+    $this->actingAs(userWith([...MANPOWER_VIEW]))->getJson('/api/v1/manpower/zones')->assertForbidden();
 });
 
 it('gives the days of a punch number their supplier worker', function () {
@@ -113,7 +113,7 @@ it('refuses a number that is taken, an employee number and another project', fun
     $this->postJson('/api/v1/manpower/supplier-workers', ($this->body)(['punch_no' => '28 50']))->assertJsonValidationErrors('punch_no');
     $this->postJson('/api/v1/manpower/supplier-workers', ($this->body)(['punch_no' => '9', 'project' => $this->p165->public_id]))->assertJsonValidationErrors('project');
 
-    $admin = userWith(['manpower.manage']);
+    $admin = userWith([...MANPOWER_SETUP]);
     $other = $this->actingAs($admin)->postJson('/api/v1/manpower/supplier-workers', ($this->body)(['punch_no' => '9', 'project' => $this->p165->public_id]))->assertCreated()->json('data.id');
     $this->actingAs($this->site)->putJson("/api/v1/manpower/supplier-workers/{$other}", ($this->body)(['punch_no' => '9']))->assertForbidden();
     $this->deleteJson("/api/v1/manpower/supplier-workers/{$other}")->assertForbidden();
@@ -125,7 +125,7 @@ it('refuses a number that is taken, an employee number and another project', fun
 
 it('checks an Excel list first and saves only the good rows', function () {
     Employee::factory()->create(['company_id' => pivotCompany()->id, 'employee_no' => '10001', 'current_project_id' => $this->p165->id]);
-    $this->actingAs(userWith(['manpower.manage']))->postJson('/api/v1/manpower/supplier-workers', ($this->body)(['punch_no' => '700', 'project' => $this->p165->public_id]));
+    $this->actingAs(userWith([...MANPOWER_SETUP]))->postJson('/api/v1/manpower/supplier-workers', ($this->body)(['punch_no' => '700', 'project' => $this->p165->public_id]));
     $this->actingAs($this->site)->postJson('/api/v1/manpower/supplier-workers', ($this->body)());
     strangerDay('285060');
     $rows = [

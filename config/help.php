@@ -780,7 +780,7 @@ return [
                         'Still in means the day is not over and there is no out punch yet.',
                     ],
                     'result' => 'The number cards at the top show how many people were present, and how many of them are labour, staff, on night shift or not in the employee list.',
-                    'permission' => 'manpower.view',
+                    'permission' => 'attendance.daily.view',
                 ],
                 [
                     'text' => 'Find people whose out punch is missing.',
@@ -790,7 +790,7 @@ return [
                         'Waiting for ERP means the timekeeper\'s time has not arrived yet. It can take a few days, and the row fills itself when it does.',
                         'Missing means no time is expected any more. Ask the person or the foreman what happened that day.',
                     ],
-                    'permission' => 'manpower.view',
+                    'permission' => 'attendance.daily.view',
                 ],
                 [
                     'text' => 'See the times that were entered by hand.',
@@ -798,7 +798,7 @@ return [
                         'Under Show, choose Entered by hand.',
                         'These times come from the timekeeper. The reason and the name are written under the hours.',
                     ],
-                    'permission' => 'manpower.view',
+                    'permission' => 'attendance.daily.view',
                 ],
                 [
                     'text' => 'See which times came from the ERP.',
@@ -807,7 +807,7 @@ return [
                         'From ERP is written under the time that the timekeeper entered. The other time is the person\'s own punch.',
                         'This list has only the people with a missing punch. For people with both punches, choose Different out in ERP.',
                     ],
-                    'permission' => 'manpower.view',
+                    'permission' => 'attendance.daily.view',
                 ],
                 [
                     'text' => 'Compare the last punch with the out in the ERP.',
@@ -819,7 +819,7 @@ return [
                         'The app counts the ERP out. If it looks wrong, ask the timekeeper to correct it in the ERP. The row follows on the next update.',
                     ],
                     'result' => 'The Different out in ERP card shows how many people this is on the chosen day.',
-                    'permission' => 'manpower.view',
+                    'permission' => 'attendance.daily.view',
                 ],
                 [
                     'text' => 'See the night shift.',
@@ -828,7 +828,7 @@ return [
                         'A night counts on the day it started. Example: in at 18:00 on Monday and out at 05:00 on Tuesday is shown on Monday.',
                         'The app decides day or night from the person\'s punches of the last two weeks, so someone who changed shift a few days ago can still show the old one.',
                     ],
-                    'permission' => 'manpower.view',
+                    'permission' => 'attendance.daily.view',
                 ],
                 [
                     'text' => 'See punch numbers that are not in the employee list.',
@@ -836,7 +836,7 @@ return [
                         'Under People, choose Not in the employee list.',
                         'These are often supplier workers. The Machine column shows where they punched.',
                     ],
-                    'permission' => 'manpower.view',
+                    'permission' => 'attendance.daily.view',
                 ],
                 [
                     'text' => 'Give a punch number its supplier worker.',
@@ -846,21 +846,21 @@ return [
                         'Type the name and the supplier, then click Add worker.',
                     ],
                     'result' => 'The name and the supplier show on every day this number punched.',
-                    'permission' => 'manpower.manage',
+                    'permission' => 'manpower.supplier-workers.add',
                 ],
                 [
                     'text' => 'See only the supplier workers of a day.',
                     'steps' => [
                         'Under People, choose Supplier workers. The supplier is written under each name.',
                     ],
-                    'permission' => 'manpower.view',
+                    'permission' => 'attendance.daily.view',
                 ],
                 [
                     'text' => 'Find one person.',
                     'steps' => [
                         'Type a name or employee number in the search box.',
                     ],
-                    'permission' => 'manpower.view',
+                    'permission' => 'attendance.daily.view',
                 ],
             ],
         ],
@@ -871,6 +871,14 @@ return [
             'intro' => 'The workers of labour suppliers, with the number they punch with. The app uses this list to show their names in Daily attendance. Open it with Attendance, then Supplier workers, in the left menu.',
             'actions' => [
                 [
+                    'text' => 'Find a supplier worker.',
+                    'steps' => [
+                        'Type a name, punch number or trade in the search box, or choose the supplier or the status.',
+                        'Choose the project in the project list at the top of the app to see one project only.',
+                    ],
+                    'permission' => 'manpower.supplier-workers.view',
+                ],
+                [
                     'text' => 'Add one supplier worker.',
                     'steps' => [
                         'Click Add worker at the top.',
@@ -880,7 +888,7 @@ return [
                         'Click Add worker.',
                     ],
                     'result' => 'The worker is in the list. Days this number already punched get the name too.',
-                    'permission' => 'manpower.manage',
+                    'permission' => 'manpower.supplier-workers.add',
                 ],
                 [
                     'text' => 'Add many workers from Excel.',
@@ -892,7 +900,7 @@ return [
                         'Click Save workers.',
                     ],
                     'result' => 'New workers are added. A worker whose punch number is already in the list is updated, not added twice.',
-                    'permission' => 'manpower.manage',
+                    'permission' => 'manpower.supplier-workers.import',
                 ],
                 [
                     'text' => 'Change a worker, or mark that a worker left.',
@@ -903,7 +911,7 @@ return [
                         'Click Save.',
                     ],
                     'result' => 'Old attendance keeps the name of the worker.',
-                    'permission' => 'manpower.manage',
+                    'permission' => 'manpower.supplier-workers.edit',
                 ],
                 [
                     'text' => 'Delete a worker added by mistake.',
@@ -912,7 +920,7 @@ return [
                         'Do this only for a mistake. For someone who left, change the status to Left.',
                     ],
                     'result' => 'The punch number shows as Not in the employee list again.',
-                    'permission' => 'manpower.manage',
+                    'permission' => 'manpower.supplier-workers.delete',
                 ],
             ],
         ],
@@ -923,6 +931,15 @@ return [
             'intro' => 'For an engineer: the teams that foremen sent to you for a day. Check them, then approve them or send them back. Open it with Attendance, then Team approvals, in the left menu.',
             'actions' => [
                 [
+                    'text' => 'See the team a foreman sent.',
+                    'steps' => [
+                        'Choose the day and the project at the top.',
+                        'Click Open on the row of the foreman.',
+                        'You see each worker with the zone, the category, the time in, the time out and the hours. Below is who sent or checked it, and when.',
+                    ],
+                    'permission' => 'manpower.approvals.view',
+                ],
+                [
                     'text' => 'Approve a foreman\'s team.',
                     'steps' => [
                         'Choose the project at the top, if you have more than one.',
@@ -931,7 +948,7 @@ return [
                         'If everything is right, click Approve.',
                     ],
                     'result' => 'The row shows Approved with your name. The foreman cannot change that day any more.',
-                    'permission' => 'manpower.approve',
+                    'permission' => 'manpower.approvals.approve',
                 ],
                 [
                     'text' => 'Send a team back to the foreman.',
@@ -941,7 +958,7 @@ return [
                         'You can do the same with a day that is approved already.',
                     ],
                     'result' => 'The foreman gets an alert with your words, can change the day, and sends it to you again.',
-                    'permission' => 'manpower.approve',
+                    'permission' => 'manpower.approvals.approve',
                 ],
                 [
                     'text' => 'See which foremen have not sent their day.',
@@ -950,7 +967,7 @@ return [
                         'A row with Not sent has a team, but the foreman has not sent it yet. Ask them to open My team and tap Send to engineer.',
                         'No punch counts the workers who are in the team but did not punch at the project.',
                     ],
-                    'permission' => 'manpower.approve',
+                    'permission' => 'manpower.approvals.view',
                 ],
                 [
                     'text' => 'Understand why an approved day came back to you.',
@@ -959,7 +976,7 @@ return [
                         'Click Open. Under History you see who did what, when and why.',
                         'A time the timekeeper entered shows Entered by hand, with the reason.',
                     ],
-                    'permission' => 'manpower.approve',
+                    'permission' => 'manpower.approvals.view',
                 ],
             ],
         ],
@@ -969,6 +986,15 @@ return [
             'intro' => 'For a timekeeper: only the people whose day needs a look. Everyone else is left out. Open it with Attendance, then Attendance issues, in the left menu.',
             'actions' => [
                 [
+                    'text' => 'See whose day needs a look.',
+                    'steps' => [
+                        'Choose the project and the day at the top. The page opens on yesterday, because today is not over yet.',
+                        'The lists show who has no out punch, who is in a team but has no punch, and who worked but is in no team.',
+                        'Under Settled you see what was corrected already, with the reason and the name.',
+                    ],
+                    'permission' => 'manpower.issues.view',
+                ],
+                [
                     'text' => 'Enter the times of someone whose out punch is missing.',
                     'steps' => [
                         'Choose the project and the day at the top. The page opens on yesterday, because today is not over yet.',
@@ -977,7 +1003,7 @@ return [
                         'Write the reason, then click Save.',
                     ],
                     'result' => 'The hours are counted, and Daily attendance shows Entered by hand. If the team was approved already, the engineer checks it again.',
-                    'permission' => 'manpower.correct',
+                    'permission' => 'manpower.issues.add',
                 ],
                 [
                     'text' => 'Settle someone who was chosen by a foreman but has no punch.',
@@ -987,7 +1013,7 @@ return [
                         'If they were not on site, click Was not here, write the reason, then click Save.',
                         'Punched at means that they punched at another project on that day, so their times cannot be entered here.',
                     ],
-                    'permission' => 'manpower.correct',
+                    'permission' => 'manpower.issues.add',
                 ],
                 [
                     'text' => 'Settle someone who worked without a foreman.',
@@ -996,7 +1022,7 @@ return [
                         'If they belong to a foreman, ask that foreman to add them in My team. They leave this list by themselves.',
                         'If they need no foreman, click No foreman needed, write the reason, then click Save.',
                     ],
-                    'permission' => 'manpower.correct',
+                    'permission' => 'manpower.issues.add',
                 ],
                 [
                     'text' => 'Take back a correction.',
@@ -1005,7 +1031,7 @@ return [
                         'Click Take back on its row, then Take back again.',
                     ],
                     'result' => 'The problem is in the list again. The old correction stays on record.',
-                    'permission' => 'manpower.correct',
+                    'permission' => 'manpower.issues.delete',
                 ],
             ],
         ],
@@ -1025,7 +1051,7 @@ return [
                         'Under By category you see each kind of work on its own.',
                     ],
                     'result' => 'Teams tells you how many foremen\'s teams the engineer has approved. Until all are approved, the numbers can still change.',
-                    'permission' => 'manpower.view',
+                    'permission' => 'manpower.report.view',
                 ],
                 [
                     'text' => 'See the total of the month so far.',
@@ -1033,7 +1059,7 @@ return [
                         'Scroll down to Month so far.',
                         'Each row is one day. The last row adds up all days from the first of the month to the day you chose. It counts man-days: someone who worked ten days counts ten times.',
                     ],
-                    'permission' => 'manpower.view',
+                    'permission' => 'manpower.report.view',
                 ],
                 [
                     'text' => 'Get the report as Excel.',
@@ -1042,7 +1068,7 @@ return [
                         'The file has five sheets: Daily manpower, By category, Month so far, People and Absent.',
                     ],
                     'result' => 'The file is saved in the downloads of your computer.',
-                    'permission' => 'manpower.view',
+                    'permission' => 'manpower.report.export',
                 ],
                 [
                     'text' => 'See who was absent.',
@@ -1051,7 +1077,7 @@ return [
                         'The list has the labour of this project who have no punch anywhere on that day. People who worked at another project or are on leave are only counted.',
                         'If the timekeeper wrote a reason, it is in the last column.',
                     ],
-                    'permission' => 'manpower.view',
+                    'permission' => 'manpower.absent.view',
                 ],
                 [
                     'text' => 'Confirm the absent list.',
@@ -1060,7 +1086,7 @@ return [
                         'Click Confirm list, then Confirm.',
                     ],
                     'result' => 'Your name, the time and the list are saved. If the list changes later, the page shows who was added or removed, and Confirm list comes back.',
-                    'permission' => 'manpower.absent',
+                    'permission' => 'manpower.absent.confirm',
                 ],
             ],
         ],
@@ -1076,7 +1102,7 @@ return [
                         'Each row is one supplier who had workers here or sent a timesheet. Timesheet is what the supplier wrote, Punches is what the machines and the timekeeper say.',
                         'The last column shows how many workers differ.',
                     ],
-                    'permission' => 'manpower.view',
+                    'permission' => 'manpower.timesheets.view',
                 ],
                 [
                     'text' => 'Look at the differences of one supplier.',
@@ -1085,7 +1111,7 @@ return [
                         'Every worker with a difference is listed with the days. No punch: hours in the timesheet, but no punch here. Not in the timesheet: punched, but the supplier wrote no hours. Out punch missing: our hours are not known. More hours than the punches: over 30 minutes more than the time between in and out.',
                         'Click All workers to see also those who agree.',
                     ],
-                    'permission' => 'manpower.view',
+                    'permission' => 'manpower.timesheets.view',
                 ],
                 [
                     'text' => 'Upload the timesheet of a supplier.',
@@ -1097,7 +1123,7 @@ return [
                         'Click Save timesheet.',
                     ],
                     'result' => 'The supplier is in the list with the differences. A new timesheet for the same month takes the place of the old one.',
-                    'permission' => 'manpower.correct',
+                    'permission' => 'manpower.timesheets.import',
                 ],
                 [
                     'text' => 'Settle a difference with a supplier.',
@@ -1107,7 +1133,7 @@ return [
                         'If the punches are right and nothing has to change, click Settle, write the reason, then click Save.',
                     ],
                     'result' => 'The worker is marked Settled with your name. The punches count, not the timesheet. If the hours change later, the difference is open again.',
-                    'permission' => 'manpower.correct',
+                    'permission' => 'manpower.timesheets.settle',
                 ],
             ],
         ],
@@ -1125,7 +1151,7 @@ return [
                         'Still open lists what someone has to look at before the month is confirmed, for example teams that are not approved.',
                         'Under Suppliers and Day by day you see the same numbers in detail.',
                     ],
-                    'permission' => 'manpower.view',
+                    'permission' => 'manpower.month.view',
                 ],
                 [
                     'text' => 'Get the final report as Excel.',
@@ -1135,7 +1161,7 @@ return [
                         'The file has five sheets: Month, Suppliers, Pivot labour, Supplier labour and Differences.',
                     ],
                     'result' => 'The file is saved in the downloads of your computer. It always shows the numbers that were confirmed.',
-                    'permission' => 'manpower.view',
+                    'permission' => 'manpower.month.export',
                 ],
                 [
                     'text' => 'Confirm a month.',
@@ -1146,7 +1172,7 @@ return [
                         'Click Confirm.',
                     ],
                     'result' => 'Your name and the time are saved, and the month is closed: nobody can change its teams, corrections or timesheets.',
-                    'permission' => 'manpower.month',
+                    'permission' => 'manpower.month.confirm',
                 ],
                 [
                     'text' => 'Open a confirmed month again.',
@@ -1155,7 +1181,7 @@ return [
                         'Write the reason, then click Open again.',
                     ],
                     'result' => 'The month can be changed, and must be confirmed again. The old confirmation stays on record.',
-                    'permission' => 'manpower.month',
+                    'permission' => 'manpower.month.reopen',
                 ],
             ],
         ],
@@ -1166,6 +1192,15 @@ return [
             'intro' => 'For a foreman: the workers who work with you on a day, with their zone and category. The list shows the workers who punched at your project. Open it with Attendance, then My team, in the menu.',
             'actions' => [
                 [
+                    'text' => 'See who is in your team and who is on site.',
+                    'steps' => [
+                        'Choose the project and the day at the top.',
+                        'My team shows the workers you chose, with the time they came in, their zone and category.',
+                        'Click Workers on site to see everyone else who punched there.',
+                    ],
+                    'permission' => 'manpower.team.view',
+                ],
+                [
                     'text' => 'Choose your workers for today.',
                     'steps' => [
                         'Choose your project at the top, if you have more than one.',
@@ -1175,7 +1210,7 @@ return [
                         'Choose the zone and the category, then tap Save.',
                     ],
                     'result' => 'The workers are now under My team.',
-                    'permission' => 'manpower.team',
+                    'permission' => 'manpower.team.edit',
                 ],
                 [
                     'text' => 'Choose your workers for more than one day.',
@@ -1185,7 +1220,7 @@ return [
                         'Tap Save.',
                     ],
                     'result' => 'Each day opens with the same team. A worker who did not punch shows No punch here.',
-                    'permission' => 'manpower.team',
+                    'permission' => 'manpower.team.edit',
                 ],
                 [
                     'text' => 'Send your team to the engineer.',
@@ -1195,7 +1230,7 @@ return [
                         'The line above the list shows With the engineer, Approved, or Sent back.',
                     ],
                     'result' => 'The engineer sees your team and approves it or sends it back.',
-                    'permission' => 'manpower.team',
+                    'permission' => 'manpower.team.send',
                 ],
                 [
                     'text' => 'Correct a day that was sent back.',
@@ -1203,7 +1238,7 @@ return [
                         'An alert tells you when the engineer sends a day back. You also see Sent back at the top of My team; tap the day to open it.',
                         'Read what the engineer wrote, change your team, then tap Send to engineer again.',
                     ],
-                    'permission' => 'manpower.team',
+                    'permission' => 'manpower.team.edit',
                 ],
                 [
                     'text' => 'Choose the right category.',
@@ -1214,7 +1249,7 @@ return [
                         'Missed Items: work that was left out of the budget.',
                         'Work on Behalf of Others: work done for another company.',
                     ],
-                    'permission' => 'manpower.team',
+                    'permission' => 'manpower.team.edit',
                 ],
                 [
                     'text' => 'Change the zone or category of someone in your team.',
@@ -1222,7 +1257,7 @@ return [
                         'Under My team, tap the workers.',
                         'Tap Change at the bottom, choose the new zone or category, then tap Save.',
                     ],
-                    'permission' => 'manpower.team',
+                    'permission' => 'manpower.team.edit',
                 ],
                 [
                     'text' => 'Take someone out of your team.',
@@ -1231,7 +1266,7 @@ return [
                         'Choose This day only, or This day and later days, then tap Remove.',
                     ],
                     'result' => 'Another foreman can choose them now.',
-                    'permission' => 'manpower.team',
+                    'permission' => 'manpower.team.edit',
                 ],
                 [
                     'text' => 'Understand why you cannot choose someone.',
@@ -1240,7 +1275,7 @@ return [
                         'A worker who is not in the list has not punched at this project on this day, or the app has not read the punch yet.',
                         'Only today and yesterday can be changed, and only until you send the day to the engineer. A day that was sent back can always be changed.',
                     ],
-                    'permission' => 'manpower.team',
+                    'permission' => 'manpower.team.view',
                 ],
             ],
         ],
@@ -1257,7 +1292,7 @@ return [
                         'Choose the project and type the name of the zone, as the site calls it.',
                         'Click Add zone.',
                     ],
-                    'permission' => 'manpower.manage',
+                    'permission' => 'manpower.zones.add',
                 ],
                 [
                     'text' => 'Rename a zone, or stop using it.',
@@ -1266,21 +1301,21 @@ return [
                         'Change the name, or choose Not in use under Status when the work there is finished.',
                         'Click Save.',
                     ],
-                    'permission' => 'manpower.manage',
+                    'permission' => 'manpower.zones.edit',
                 ],
                 [
                     'text' => 'Delete a zone added by mistake.',
                     'steps' => [
                         'Click the bin at the end of the row, then click Delete.',
                     ],
-                    'permission' => 'manpower.manage',
+                    'permission' => 'manpower.zones.delete',
                 ],
                 [
                     'text' => 'See the zones of one project.',
                     'steps' => [
                         'Choose the project in the project list at the top of the app.',
                     ],
-                    'permission' => 'manpower.manage',
+                    'permission' => 'manpower.zones.view',
                 ],
             ],
         ],
@@ -1297,7 +1332,7 @@ return [
                         'The second number is the part of them who did this for several days in a row. Only these get a transfer request.',
                         'The last line says when the app last read the punch machines. Later punches are not counted yet.',
                     ],
-                    'permission' => 'attendance.view',
+                    'permission' => 'attendance.other-site.view',
                 ],
                 [
                     'text' => 'See who is working at another site.',
@@ -1307,7 +1342,7 @@ return [
                         'Under Away for, choose 1 day or more to also see one-day visits, or more days to see only long stays.',
                         'Type a name or employee number in the search box to find one person.',
                     ],
-                    'permission' => 'attendance.view',
+                    'permission' => 'attendance.other-site.view',
                 ],
                 [
                     'text' => 'See one project only.',
@@ -1315,7 +1350,7 @@ return [
                         'Choose the project in the project list at the top of the app.',
                         'You now see its own workers who are away, and workers of other projects who punch there.',
                     ],
-                    'permission' => 'attendance.view',
+                    'permission' => 'attendance.other-site.view',
                 ],
                 [
                     'text' => 'Download the list as an Excel file.',
@@ -1324,7 +1359,7 @@ return [
                         'Click Download Excel at the top right.',
                     ],
                     'result' => 'An Excel file downloads with every worker that matches, not only the page on screen.',
-                    'permission' => 'attendance.view',
+                    'permission' => 'attendance.other-site.export',
                 ],
             ],
         ],
@@ -1335,6 +1370,13 @@ return [
             'intro' => 'Workers of other projects who have been punching at your site. Nobody is moved until you press OK. Open it with Attendance, then Transfer requests, in the left menu, or from the bell at the top.',
             'actions' => [
                 [
+                    'text' => 'See who is waiting to be moved to your site.',
+                    'steps' => [
+                        'Stay on the Waiting for OK tab. Each row shows the worker, their current project, and where they punch.',
+                    ],
+                    'permission' => 'attendance.transfer-requests.view',
+                ],
+                [
                     'text' => 'Move a worker to your project.',
                     'steps' => [
                         'Stay on the Waiting for OK tab. Each row shows the worker, their current project, and where they punch.',
@@ -1343,7 +1385,7 @@ return [
                         'Click Transfer.',
                     ],
                     'result' => 'The worker is on the new project from today, and the transfer shows in their Project assignments.',
-                    'permission' => 'transfers.approve',
+                    'permission' => 'attendance.transfer-requests.approve',
                 ],
                 [
                     'text' => 'Say no when the worker should stay on their current project.',
@@ -1353,7 +1395,7 @@ return [
                         'Click Reject request.',
                     ],
                     'result' => 'Nothing changes for the worker. You are not asked again while they stay at that site.',
-                    'permission' => 'transfers.approve',
+                    'permission' => 'attendance.transfer-requests.approve',
                 ],
                 [
                     'text' => 'See what was decided before, and by whom.',
@@ -1361,7 +1403,7 @@ return [
                         'Click the Decided tab.',
                         'Type a name or employee number in the search box to find one person.',
                     ],
-                    'permission' => 'transfers.approve',
+                    'permission' => 'attendance.transfer-requests.view',
                 ],
                 [
                     'text' => 'See who still has the old project in the ERP.',
@@ -1370,7 +1412,7 @@ return [
                         'Ask the ERP team to change the project of each worker to the one under New project.',
                     ],
                     'result' => 'A worker leaves this list by itself after the ERP is changed and synced. Until then they stay on the new project here.',
-                    'permission' => 'transfers.approve',
+                    'permission' => 'attendance.transfer-requests.view',
                 ],
             ],
         ],
@@ -1674,6 +1716,14 @@ return [
             'intro' => 'Who can sign in, and what they can do on which projects. Open it with Admin, then Users, in the left menu.',
             'actions' => [
                 [
+                    'text' => 'See who has an account, and with which roles.',
+                    'steps' => [
+                        'Search a name or email, or choose a status, role or project.',
+                        'Click a user to see each role with its project and dates, and the last sign-in.',
+                    ],
+                    'permission' => 'admin.users.view',
+                ],
+                [
                     'text' => 'Add a user.',
                     'steps' => [
                         'Click Add user at the top right.',
@@ -1683,7 +1733,7 @@ return [
                         'Copy the one-time password that appears and send it to them privately.',
                     ],
                     'result' => 'They must choose a new password the first time they sign in.',
-                    'permission' => 'users.manage',
+                    'permission' => 'admin.users.add',
                 ],
                 [
                     'text' => 'Correct a user\'s name, email or designation.',
@@ -1692,7 +1742,7 @@ return [
                         'Under Profile, change the Full name, Work email or Designation.',
                         'Click Save.',
                     ],
-                    'permission' => 'users.manage',
+                    'permission' => 'admin.users.edit',
                 ],
                 [
                     'text' => 'Give a user a role, or take it away.',
@@ -1702,17 +1752,34 @@ return [
                         'Set the Starts and Ends dates if it is only for a while. The end date must be today or later, and not before the start date. Click Grant role.',
                         'To change the dates or remove a role, use the icons on its row.',
                     ],
-                    'permission' => 'users.manage',
+                    'permission' => 'admin.users.assign',
                 ],
                 [
-                    'text' => 'Block, reset or unlock a user.',
+                    'text' => 'Block a user, or let them in again.',
                     'steps' => [
                         'Click the user in the list and find Sign-in & security.',
-                        'Deactivate stops them signing in at once (their roles are kept). Reactivate lets them in again.',
-                        'Reset gives them a new one-time password.',
-                        'Unlock appears when they typed a wrong password too many times.',
+                        'Click Deactivate, then confirm. Reactivate lets them in again.',
                     ],
-                    'permission' => 'users.manage',
+                    'result' => 'A blocked user is signed out at once. Their roles are kept.',
+                    'permission' => 'admin.users.status',
+                ],
+                [
+                    'text' => 'Give a user a new password.',
+                    'steps' => [
+                        'Click the user in the list and find Sign-in & security.',
+                        'Click Reset, then Reset password.',
+                        'Copy the one-time password that appears and send it to them privately.',
+                    ],
+                    'result' => 'They are signed out everywhere and must choose a new password at the next sign-in.',
+                    'permission' => 'admin.users.reset-password',
+                ],
+                [
+                    'text' => 'Unlock a user.',
+                    'steps' => [
+                        'Click the user in the list and find Sign-in & security.',
+                        'Click Unlock. It is there only when they typed a wrong password too many times.',
+                    ],
+                    'permission' => 'admin.users.unlock',
                 ],
             ],
         ],
@@ -1723,16 +1790,35 @@ return [
             'intro' => 'A role is a named set of permissions that you give to users. Open it with Admin, then Roles, in the left menu.',
             'actions' => [
                 [
-                    'text' => 'Create or change a role.',
+                    'text' => 'Check what a role may do.',
                     'steps' => [
-                        'Click New role, or click the three dots on a role and choose Edit (or Clone to start from a copy).',
+                        'Click the role in the list. The ticked boxes are its permissions.',
+                        'Click "View as role" to see the menu and actions a user with it would get.',
+                    ],
+                    'permission' => 'admin.roles.view',
+                ],
+                [
+                    'text' => 'Create a role.',
+                    'steps' => [
+                        'Click New role. To start from a copy, click the three dots on a role and choose Clone.',
                         'Type the role name and a short description.',
                         'Tick the permissions the role should have. Use the search box to find one.',
-                        'Some modules show a table: each row is one part of the app and each column is what the user may do there, such as View, Add or Delete. Tick a box, or tick the name of a row to choose the whole row. View is ticked for you when another box needs it.',
+                        'Each row of a table is one part of the app and each column is what the user may do there, such as View, Add or Delete. Tick a box, or tick the name of a row to choose the whole row. View is ticked for you when another box needs it.',
                         'If a yellow note says a page also needs another permission, tick that one too.',
-                        'Click Create role (or Save changes).',
+                        'Click Create role.',
                     ],
-                    'permission' => 'roles.manage',
+                    'permission' => 'admin.roles.add',
+                ],
+                [
+                    'text' => 'Change a role, or pause it.',
+                    'steps' => [
+                        'Click the role in the list, or click the three dots on it and choose Edit.',
+                        'Tick or untick permissions, or change the name and description.',
+                        'Click Save changes.',
+                        'To pause a role, click the three dots on the Roles list and choose Deactivate. Nobody gets anything from it until you choose Activate.',
+                    ],
+                    'result' => 'Users with this role get the change at once.',
+                    'permission' => 'admin.roles.edit',
                 ],
                 [
                     'text' => 'Bring back a deleted role.',
@@ -1740,18 +1826,17 @@ return [
                         'On the Roles list, click New role.',
                         'Type the exact name of the deleted role and click Create role.',
                         'A blue box says that a role with this name was deleted. Click Restore deleted role.',
-                        'Then give the role to users again, on the Users page.',
                     ],
-                    'result' => 'The role is back on the Roles list with the permissions it had. Nobody has it until you grant it again.',
-                    'permission' => 'roles.manage',
+                    'result' => 'The role is back on the Roles list with the permissions it had. Nobody has it until it is granted again on the Users page.',
+                    'permission' => 'admin.roles.add',
                 ],
                 [
-                    'text' => 'Check, pause or delete a role.',
+                    'text' => 'Delete a role.',
                     'steps' => [
-                        'Open the role and click "View as role" to see the menu and actions a user with it would get.',
-                        'On the Roles list, click the three dots and choose Deactivate to pause it, or Delete to remove it.',
+                        'On the Roles list, click the three dots on the role and choose Delete, then confirm.',
+                        'A role that users still have cannot be deleted.',
                     ],
-                    'permission' => 'roles.manage',
+                    'permission' => 'admin.roles.delete',
                 ],
             ],
         ],
@@ -2265,6 +2350,13 @@ return [
             'intro' => 'Every site and department employees can belong to. Most come from the ERP or the employee Excel file; here you can add one yourself. Open it with Admin, then Projects, in the left menu.',
             'actions' => [
                 [
+                    'text' => 'See every project and department.',
+                    'steps' => [
+                        'Find one with Search code or name, or with the Type and Status boxes.',
+                    ],
+                    'permission' => 'admin.projects.view',
+                ],
+                [
                     'text' => 'Add a project or a department.',
                     'steps' => [
                         'Click Add project at the top right.',
@@ -2275,7 +2367,7 @@ return [
                         'Click Add project.',
                     ],
                     'result' => 'It appears in the list, in the project box in the top bar, and wherever you choose a project.',
-                    'permission' => 'settings.manage',
+                    'permission' => 'admin.projects.add',
                 ],
                 [
                     'text' => 'Change a project, or mark it on hold or closed.',
@@ -2286,7 +2378,7 @@ return [
                         'Click Save.',
                     ],
                     'result' => 'Employees and records stay on the project. A closed project can still be chosen in the app; the status only shows on this page.',
-                    'permission' => 'settings.manage',
+                    'permission' => 'admin.projects.edit',
                 ],
             ],
         ],
@@ -2297,25 +2389,53 @@ return [
             'intro' => 'Limits and the daily alerts (email or in the app). Open it with Admin, then Settings, in the left menu.',
             'actions' => [
                 [
+                    'text' => 'See the limits the app uses.',
+                    'steps' => [
+                        'Look under Limits. The line next to each number says where it is used.',
+                    ],
+                    'permission' => 'admin.settings.view',
+                ],
+                [
                     'text' => 'Change the limits, such as the due-soon window or the days before a transfer request.',
                     'steps' => [
                         'Change the numbers under Limits (each shows its default).',
                         'Click Save settings.',
                     ],
                     'result' => 'The app uses the new numbers from now on. The line next to each number says where.',
-                    'permission' => 'settings.manage',
+                    'permission' => 'admin.settings.edit',
                 ],
                 [
-                    'text' => 'Set up alerts (email or in the app).',
+                    'text' => 'See the alert rules, and who would get an alert today.',
+                    'steps' => [
+                        'Look under Alert rules: each row shows the alert, the roles that receive it and the channel.',
+                        'Click Preview today to see who would get an alert today.',
+                    ],
+                    'permission' => 'admin.alert-rules.view',
+                ],
+                [
+                    'text' => 'Set up an alert (email or in the app).',
                     'steps' => [
                         'Under Alert rules, click New rule.',
                         'Choose the alert (for example PPE expiring or expired), how many days ahead to look, and which roles receive it.',
                         'Under Channel, choose Email or In the app. For both, add one rule of each. Click Add rule.',
-                        'Click Preview today to see who would get an alert today.',
-                        'Use the three dots on a rule to edit or delete it.',
                     ],
                     'result' => 'Alerts go out every morning at 07:00.',
-                    'permission' => 'settings.manage',
+                    'permission' => 'admin.alert-rules.add',
+                ],
+                [
+                    'text' => 'Change or pause an alert.',
+                    'steps' => [
+                        'Click the three dots on the rule and choose Edit, change what you need, then save.',
+                        'Choose Pause to stop it for now, and Activate to start it again.',
+                    ],
+                    'permission' => 'admin.alert-rules.edit',
+                ],
+                [
+                    'text' => 'Delete an alert.',
+                    'steps' => [
+                        'Click the three dots on the rule and choose Delete, then Delete rule.',
+                    ],
+                    'permission' => 'admin.alert-rules.delete',
                 ],
             ],
         ],
@@ -2326,14 +2446,37 @@ return [
             'intro' => 'The items in the left menu. Open it with Admin, then Settings, then Menu.',
             'actions' => [
                 [
-                    'text' => 'Add, change, move or delete a menu item.',
+                    'text' => 'See how the left menu is built.',
+                    'steps' => [
+                        'The tree shows every section and item, in the order of the menu.',
+                        'The lock shows which permission a user needs to see the item.',
+                    ],
+                    'permission' => 'admin.menu.view',
+                ],
+                [
+                    'text' => 'Add a menu item or a section.',
                     'steps' => [
                         'Click Add section or Add item at the top.',
-                        'Click an item in the tree to edit it on the right: label, icon, page and who can see it. Click Save.',
-                        'Drag the handle on the left of an item to move it, or use the up and down arrows.',
-                        'To remove an item, open it and click Delete.',
+                        'Choose the label, the icon, the page it opens and who can see it.',
+                        'Click Add.',
                     ],
-                    'permission' => 'menu.manage',
+                    'permission' => 'admin.menu.add',
+                ],
+                [
+                    'text' => 'Change or move a menu item.',
+                    'steps' => [
+                        'Click the item in the tree and change it on the right. Click Save.',
+                        'Drag the handle on the left of an item to move it, or use the up and down arrows.',
+                    ],
+                    'permission' => 'admin.menu.edit',
+                ],
+                [
+                    'text' => 'Delete a menu item.',
+                    'steps' => [
+                        'Click the item in the tree, then click Delete and confirm.',
+                    ],
+                    'result' => 'It is listed under Deleted items.',
+                    'permission' => 'admin.menu.delete',
                 ],
                 [
                     'text' => 'Bring back a deleted item.',
@@ -2341,7 +2484,7 @@ return [
                         'Scroll down to Deleted items.',
                         'Click Restore on the item.',
                     ],
-                    'permission' => 'menu.manage',
+                    'permission' => 'admin.menu.add',
                 ],
             ],
         ],
@@ -2359,7 +2502,7 @@ return [
                         'Wait until it says Completed. The page updates by itself.',
                     ],
                     'result' => 'New workers are added, changed ones are updated, and project changes show as transfers.',
-                    'permission' => 'erp.sync',
+                    'permission' => 'admin.erp.sync',
                 ],
                 [
                     'text' => 'See what a sync would change, without saving.',
@@ -2369,7 +2512,7 @@ return [
                         'Read the numbers in the row: added, updated, transferred, left.',
                     ],
                     'result' => 'Nothing in the app changes. The row is marked Trial.',
-                    'permission' => 'erp.sync',
+                    'permission' => 'admin.erp.sync',
                 ],
                 [
                     'text' => 'See which employees could not be saved, and why.',
@@ -2379,7 +2522,7 @@ return [
                         'Type an employee number in Search to find one person.',
                         'Fix the value in the ERP. The next sync tries that employee again.',
                     ],
-                    'permission' => 'erp.sync',
+                    'permission' => 'admin.erp.view',
                 ],
                 [
                     'text' => 'Download the problems as an Excel file.',
@@ -2389,7 +2532,7 @@ return [
                         'Click Export to Excel above the problems.',
                     ],
                     'result' => 'An Excel file downloads with every problem that matches the search, not only the page on screen.',
-                    'permission' => 'erp.sync',
+                    'permission' => 'admin.erp.export',
                 ],
             ],
         ],
@@ -2400,6 +2543,14 @@ return [
             'intro' => 'The face and finger devices where workers punch, and the project each one stands on. The app needs this to know at which site a worker is. Open it with Admin, then Punch devices, in the left menu.',
             'actions' => [
                 [
+                    'text' => 'See the devices and their projects.',
+                    'steps' => [
+                        'Type a device name or serial number in Search to find one.',
+                        'The line under the title shows when the punches were last updated.',
+                    ],
+                    'permission' => 'attendance.devices.view',
+                ],
+                [
                     'text' => 'Set the project of many devices at once.',
                     'steps' => [
                         'Click Use suggestions at the top right. The app reads the project number in each device name.',
@@ -2407,7 +2558,7 @@ return [
                         'Look through the list and correct a device if its project is wrong.',
                     ],
                     'result' => 'Counted devices that had no project now show the suggested one. Devices you already set stay as they are.',
-                    'permission' => 'attendance.devices',
+                    'permission' => 'attendance.devices.edit',
                 ],
                 [
                     'text' => 'Set or change the project of one device.',
@@ -2418,7 +2569,7 @@ return [
                         'Click Save.',
                     ],
                     'result' => 'The list of workers at another site uses the new project at once.',
-                    'permission' => 'attendance.devices',
+                    'permission' => 'attendance.devices.edit',
                 ],
                 [
                     'text' => 'Leave out a device, such as one in an office.',
@@ -2428,7 +2579,7 @@ return [
                         'Click Save.',
                     ],
                     'result' => 'The device shows Not counted and its punches are no longer used.',
-                    'permission' => 'attendance.devices',
+                    'permission' => 'attendance.devices.edit',
                 ],
                 [
                     'text' => 'Bring in the latest punches now.',
@@ -2436,7 +2587,7 @@ return [
                         'Click Update now at the top right.',
                         'Wait until the line under the title shows the new time. The page updates by itself.',
                     ],
-                    'permission' => 'attendance.devices',
+                    'permission' => 'attendance.devices.sync',
                 ],
             ],
         ],
@@ -2453,7 +2604,7 @@ return [
                         'Narrow it with Area, Action, User and the From and To dates, or search an employee name or number.',
                         'Each row shows who, when, and the old and new values.',
                     ],
-                    'permission' => 'audit.view',
+                    'permission' => 'admin.audit.view',
                 ],
                 [
                     'text' => 'See who looked at sensitive data.',
@@ -2461,7 +2612,7 @@ return [
                         'Click Sensitive access at the top.',
                         'It lists who showed ID numbers, opened medical records, scanned helmets or downloaded reports.',
                     ],
-                    'permission' => 'audit.view',
+                    'permission' => 'admin.audit.view',
                 ],
             ],
         ],

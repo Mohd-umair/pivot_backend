@@ -16,7 +16,7 @@ final class StoreUserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('users.manage') ?? false;
+        return $this->user()?->can('admin.users.add') ?? false;
     }
 
     protected function prepareForValidation(): void

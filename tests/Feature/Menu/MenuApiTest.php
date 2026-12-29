@@ -49,7 +49,7 @@ it('shows the full tree, nested groups included, to a holder of every permission
 it('shows the hidden attendance links again when an admin switches them on', function () {
     MenuItem::query()->where('route', '/attendance/transfers')->sole()->update(['is_active' => true]);
 
-    $labels = menuLabels($this->actingAs(userWith(['transfers.approve']))->getJson('/api/v1/me/menu')->json('data'));
+    $labels = menuLabels($this->actingAs(userWith([...TRANSFER_REQUESTS]))->getJson('/api/v1/me/menu')->json('data'));
 
     expect($labels)->toBe([['Attendance' => ['Transfer requests']]]);
 });
@@ -75,7 +75,7 @@ it('shows the medical team no HSE links', function () {
 });
 
 it('keeps only the parents a deep item needs', function () {
-    $response = $this->actingAs(userWith(['audit.view']))->getJson('/api/v1/me/menu')->assertOk();
+    $response = $this->actingAs(userWith(['admin.audit.view']))->getJson('/api/v1/me/menu')->assertOk();
 
     expect(menuLabels($response->json('data')))->toBe([
         ['Admin' => ['Audit log']],
@@ -84,7 +84,7 @@ it('keeps only the parents a deep item needs', function () {
 
 it('counts a permission granted on one project, but admin items only company-wide', function () {
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
-    $user = userWith([...EMPLOYEES_VIEW, 'users.manage'], $project);
+    $user = userWith([...EMPLOYEES_VIEW, ...ADMIN_USERS], $project);
 
     $labels = menuLabels($this->actingAs($user)->getJson('/api/v1/me/menu')->json('data'));
 

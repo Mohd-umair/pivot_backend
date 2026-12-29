@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class DailyAttendance
 {
-    public const string PERMISSION = 'manpower.view';
+    public const string PERMISSION = 'attendance.daily.view';
 
     public const array WHO = ['labour', 'staff', 'supplier', 'unknown'];
 

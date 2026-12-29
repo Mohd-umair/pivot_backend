@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 
-/** The timekeeper's list: only the problems of a day, and how they were settled (manpower.correct on the project). */
+/** The timekeeper's list: only the problems of a day, and how they were settled (manpower.issues on the project). */
 final class AttendanceProblemController extends Controller
 {
     public function __construct(private readonly AttendanceProblems $problems, private readonly ManpowerAccess $access) {}
@@ -30,7 +30,7 @@ final class AttendanceProblemController extends Controller
         $user = $request->user();
 
         return response()->json(['data' => ['projects' => ProjectResource::collection(
-            $this->access->projects($user, ManpowerAccess::CORRECT)->orderByDesc('is_head_office')->orderBy('code')->get()
+            $this->access->projects($user, 'manpower.issues.view')->orderByDesc('is_head_office')->orderBy('code')->get()
         )]]);
     }
 
@@ -71,7 +71,7 @@ final class AttendanceProblemController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($this->access->projects($user, ManpowerAccess::CORRECT)->whereKey($correction->project_id)->exists(), 403);
+        abort_unless($this->access->projects($user, 'manpower.issues.delete')->whereKey($correction->project_id)->exists(), 403);
         $this->problems->undo($user, $correction);
 
         return response()->noContent();

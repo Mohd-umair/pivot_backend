@@ -11,12 +11,12 @@ use App\Support\BusinessDate;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** A project and a month: reading needs manpower.view, changing the permission of the request. */
+/** A project and a month: each request names the permission it needs there. */
 abstract class MonthlyRequest extends FormRequest
 {
     private ?Project $project = null;
 
-    abstract protected function permissionToChange(): string;
+    abstract protected function permission(): string;
 
     /** @return array<string, mixed> */
     abstract protected function changeRules(): array;
@@ -25,7 +25,7 @@ abstract class MonthlyRequest extends FormRequest
     {
         /** @var User $user */
         $user = $this->user();
-        $this->project = $access->project($user, $this->string('project')->toString(), $this->isMethod('GET') ? ManpowerAccess::VIEW : $this->permissionToChange());
+        $this->project = $access->project($user, $this->string('project')->toString(), $this->permission());
 
         return true; // an unknown project is a validation error
     }

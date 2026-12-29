@@ -20,9 +20,19 @@ final class ReportRequest extends FormRequest
     {
         /** @var User $user */
         $user = $this->user();
-        $this->project = $access->project($user, $this->string('project')->toString(), $this->isMethod('GET') ? ManpowerAccess::VIEW : ManpowerAccess::ABSENT);
+        $this->project = $access->project($user, $this->string('project')->toString(), $this->permission());
 
         return true; // an unknown project is a validation error
+    }
+
+    private function permission(): string
+    {
+        return match (true) {
+            $this->routeIs('*.export') => 'manpower.report.export',
+            $this->routeIs('*.absent') => 'manpower.absent.view',
+            $this->routeIs('*.confirm') => 'manpower.absent.confirm',
+            default => 'manpower.report.view',
+        };
     }
 
     /** @return array<string, mixed> */

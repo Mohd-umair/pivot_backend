@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Menu Manager (Admin > Settings > Menu), route group can:menu.manage.
+ * Menu Manager (Admin > Settings > Menu), permissions admin.menu.*.
  * Edits the menu_items rows only. Who sees what is still decided per user by
  * GET me/menu from each row's permission_key.
  */

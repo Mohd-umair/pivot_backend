@@ -24,7 +24,7 @@ final class ProblemRequest extends FormRequest
     {
         /** @var User $user */
         $user = $this->user();
-        $this->project = $access->project($user, $this->string('project')->toString(), ManpowerAccess::CORRECT);
+        $this->project = $access->project($user, $this->string('project')->toString(), $this->isMethod('GET') ? 'manpower.issues.view' : 'manpower.issues.add');
 
         return true; // an unknown project is a validation error
     }
