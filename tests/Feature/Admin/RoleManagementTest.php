@@ -192,3 +192,55 @@ it('restores only deleted roles, and only for role admins', function () {
     Sanctum::actingAs(userWith(['employees.list.view']));
     $this->postJson("/api/v1/admin/roles/{$deleted->public_id}/restore")->assertForbidden();
 });
+
+it('keeps the reason of a change and shows it in the history of the role', function () {
+    $role = makeRole(['employees.list.view'], 'Site Viewer');
+    Sanctum::actingAs($this->admin);
+
+    $this->patchJson("/api/v1/admin/roles/{$role->public_id}", [
+        'name' => 'Site Viewer 2',
+        'permissions' => ['qr.tags.scan'],
+        'reason' => 'Gate staff only scan helmets',
+    ])->assertOk()->assertJsonPath('data.users_count', 0);
+
+    $history = $this->getJson("/api/v1/admin/roles/{$role->public_id}/history")->assertOk()->json('data');
+    $permissions = collect($history)->firstWhere('event', 'permissions_changed');
+    $details = collect($history)->firstWhere('event', 'updated');
+
+    expect($permissions['granted'])->toBe(['Helmet QR: Helmet tags: Scan'])
+        ->and($permissions['revoked'])->toBe(['Employees: Employee list: View'])
+        ->and($permissions['reason'])->toBe('Gate staff only scan helmets')
+        ->and($permissions['by'])->toBe($this->admin->name)
+        ->and($details['reason'])->toBe('Gate staff only scan helmets')
+        ->and($details['changes'])->toContain(['field' => 'name', 'old' => 'Site Viewer', 'new' => 'Site Viewer 2']);
+    expect(collect(Role::query()->find($role->id)->getAttributes())->has('changeReason'))->toBeFalse();
+});
+
+it('counts the people of a role once, however many projects they hold it on', function () {
+    $role = makeRole(['employees.list.view'], 'Two Sites');
+    $user = activeUser();
+    assignRole($user, $role, Project::factory()->create());
+    assignRole($user, $role, Project::factory()->create());
+    Sanctum::actingAs($this->admin);
+
+    $this->getJson("/api/v1/admin/roles/{$role->public_id}")->assertOk()
+        ->assertJsonPath('data.assignments_count', 2)->assertJsonPath('data.users_count', 1);
+});
+
+it('tells the role editor what each feature is and what is sensitive', function () {
+    Sanctum::actingAs($this->admin);
+
+    $catalog = collect($this->getJson('/api/v1/admin/permissions')->assertOk()->json('data'));
+    $employees = $catalog->firstWhere('module', 'employees');
+    $reveal = collect($employees['permissions'])->firstWhere('key', 'employees.documents.reveal');
+
+    expect($catalog->firstWhere('module', 'medical')['sensitive'])->toBe('sensitive health data')
+        ->and($employees['sensitive'])->toBeNull()
+        ->and($reveal['sensitive'])->toBeTrue()
+        ->and($reveal['when_off'])->toBe('Document numbers stay masked.');
+    foreach ($catalog as $module) {
+        foreach ($module['features'] as $feature) {
+            expect($feature['description'])->not->toBe('', "{$module['module']}.{$feature['key']} has no description");
+        }
+    }
+});

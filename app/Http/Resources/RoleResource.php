@@ -25,6 +25,8 @@ final class RoleResource extends JsonResource
             'is_active' => $role->is_active,
             'permissions' => $this->whenLoaded('permissions', fn () => $role->permissions->pluck('name')->values()),
             'assignments_count' => $this->whenCounted('assignments'),
+            // People, not grants: one user can hold the role on several projects.
+            'users_count' => $this->whenCounted('assignments', fn (): int => $role->assignments()->distinct()->count('user_id')),
         ];
     }
 }

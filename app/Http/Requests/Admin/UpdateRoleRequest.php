@@ -30,6 +30,8 @@ final class UpdateRoleRequest extends FormRequest
             'colour' => ['sometimes', 'nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'is_active' => ['sometimes', 'boolean'],
             'permissions' => ['sometimes', 'array'],
+            // Why the role changes; kept with the change in the audit log.
+            'reason' => ['sometimes', 'nullable', 'string', 'max:500'],
             'permissions.*' => ['string', 'distinct', Rule::in(app(PermissionCatalog::class)->keys())],
         ];
     }

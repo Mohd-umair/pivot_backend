@@ -453,6 +453,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::match(['put', 'patch'], 'roles/{role}', [RoleController::class, 'update'])->middleware('can:admin.roles.edit')->name('roles.update');
                 Route::delete('roles/{role}', [RoleController::class, 'destroy'])->middleware('can:admin.roles.delete')->name('roles.destroy');
                 Route::get('roles/{role}', [RoleController::class, 'show'])->name('roles.show');
+                Route::get('roles/{role}/history', [RoleController::class, 'history'])->name('roles.history');
             });
 
             Route::middleware('can:admin.users.view')->group(function (): void {

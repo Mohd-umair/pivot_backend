@@ -42,7 +42,7 @@ it('builds module.feature.action keys and names', function () {
     $module = $catalog->grouped()[0];
 
     expect($catalog->keys())->toBe(['m.tags.view', 'm.tags.reset-code', 'm.tags.sync'])
-        ->and($module['features'])->toBe([['key' => 'tags', 'label' => 'Tags']])
+        ->and($module['features'])->toBe([['key' => 'tags', 'label' => 'Tags', 'description' => '']])
         ->and(array_column($module['permissions'], 'label'))->toBe(['Tags: View', 'Tags: Reset code', 'Tags: Sync now'])
         ->and(array_column($module['permissions'], 'action_label'))->toBe(['View', 'Reset code', 'Sync now']);
 });
