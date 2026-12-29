@@ -34,6 +34,10 @@ declare(strict_types=1);
 | - 'company_wide_only' => true on a module, a feature or an action: a grant on
 |   one project is ignored, only a grant on all projects counts.
 | - 'label' on an action only when its name is not plain English.
+| - 'description' on a feature: the grey line under its name in the role editor.
+| - 'sensitive' => true on an action, or 'sensitive' => '<a few words>' on a
+|   module: the role editor marks it "Sensitive". It changes no access.
+|   'when_off' on a sensitive action: what the role editor says while it is not ticked.
 |
 | A NEW PERMISSION ON ANY PAGE, all in one change:
 |   1. one action line here, then `php artisan permissions:sync`
@@ -54,6 +58,7 @@ return [
             'features' => [
                 'overview' => [
                     'label' => 'Overview',
+                    'description' => 'Numbers and alerts on the first page',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'Open the dashboard. Each card shows only what the other permissions allow.'],
@@ -66,6 +71,7 @@ return [
             'features' => [
                 'list' => [
                     'label' => 'Employee list',
+                    'description' => 'Browse and open employee profiles',
                     'actions' => [
                         // Also decides which workers a user can find anywhere in the app (ProjectScope).
                         'view' => ['description' => 'See the employee list and the basic profile: name, number, position, project, photo.'],
@@ -79,17 +85,19 @@ return [
                 ],
                 'documents' => [
                     'label' => 'ID documents',
+                    'description' => 'Identity documents on the profile',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'See which ID documents an employee has and when they expire. The numbers stay hidden.'],
                         'add' => ['description' => 'Add an ID document with its scanned copy.'],
                         'edit' => ['description' => 'Change an ID document or replace its copy.'],
                         'delete' => ['description' => 'Delete an ID document.'],
-                        'reveal' => ['label' => 'Show number and copy', 'description' => 'See the full passport, Emirates ID and visa number and open the scanned copy. Every view is logged.'],
+                        'reveal' => ['label' => 'Show number and copy', 'description' => 'See the full passport, Emirates ID and visa number and open the scanned copy. Every view is logged.', 'sensitive' => true, 'when_off' => 'Document numbers stay masked.'],
                     ],
                 ],
                 'contacts' => [
                     'label' => 'Emergency contacts',
+                    'description' => 'Next-of-kin details on the profile',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'See the emergency contacts.'],
@@ -100,6 +108,7 @@ return [
                 ],
                 'transfers' => [
                     'label' => 'Project transfers',
+                    'description' => 'Move employees between projects',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'See the projects an employee worked on.'],
@@ -113,6 +122,7 @@ return [
             'features' => [
                 'inductions' => [
                     'label' => 'Inductions',
+                    'description' => 'Site induction records',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'See inductions and the induction status, on the Inductions page, the employee list, the profile and in Excel.'],
@@ -123,6 +133,7 @@ return [
                 ],
                 'certificates' => [
                     'label' => 'Certificates',
+                    'description' => 'Training and competency certificates',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'See certificates, when they expire, and their scanned copies.'],
@@ -133,6 +144,7 @@ return [
                 ],
                 'violations' => [
                     'label' => 'Violations',
+                    'description' => 'Safety violations logged against workers',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'See the safety violations of a worker.'],
@@ -143,6 +155,7 @@ return [
                 ],
                 'incidents' => [
                     'label' => 'Incidents',
+                    'description' => 'Reported site incidents',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'See incidents and the workers involved.'],
@@ -153,6 +166,7 @@ return [
                 ],
                 'compliance' => [
                     'label' => 'Compliance report',
+                    'description' => 'Project-wide safety compliance report',
                     // Without these two the report leaves out the induction and certificate columns.
                     'needs' => ['employees.list.view', 'safety.inductions.view', 'safety.certificates.view'],
                     'actions' => [
@@ -161,6 +175,7 @@ return [
                 ],
                 'worker-ppe' => [
                     'label' => 'PPE on the profile',
+                    'description' => 'PPE issued, shown on the employee profile',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         // Never opens the PPE pages: those need the PPE permissions.
@@ -174,6 +189,7 @@ return [
             'features' => [
                 'tags' => [
                     'label' => 'Helmet tags',
+                    'description' => 'QR stickers on helmets and the emergency card behind them',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'Open QR & Stickers: the workers with their helmet tag, and who still needs one.'],
@@ -188,9 +204,11 @@ return [
         ],
         'medical' => [
             'label' => 'Medical',
+            'sensitive' => 'sensitive health data',
             'features' => [
                 'screenings' => [
                     'label' => 'Screenings',
+                    'description' => 'Medical screenings with their notes',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'Open the Medical page and see screenings with their notes. Every view is logged.'],
@@ -201,6 +219,7 @@ return [
                 ],
                 'diseases' => [
                     'label' => 'Diseases',
+                    'description' => 'Diseases recorded for a worker',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'See the diseases of a worker, and the medical alert after a helmet scan. Every view is logged.'],
@@ -211,6 +230,7 @@ return [
                 ],
                 'register' => [
                     'label' => 'Health register',
+                    'description' => 'Health register of a worker and its copy',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'See the health register of a worker and its copy. Every view is logged.'],
@@ -219,6 +239,7 @@ return [
                 ],
                 'summary' => [
                     'label' => 'Fitness result',
+                    'description' => 'Latest fitness result only, without notes',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'See the result and date of the latest screenings only: no notes, diseases or files.'],
@@ -233,6 +254,7 @@ return [
             'features' => [
                 'given' => [
                     'label' => 'PPE given to workers',
+                    'description' => 'PPE register and giving PPE to workers',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'Open the PPE register, with subcontractor workers in it, and see the PPE of a worker on their profile.'],
@@ -245,6 +267,7 @@ return [
                 ],
                 'reports' => [
                     'label' => 'PPE reports',
+                    'description' => 'Expiring PPE and the monthly PPE report',
                     'needs' => ['employees.list.view'],
                     'actions' => [
                         'view' => ['description' => 'Open Expiring PPE and the Monthly PPE report, and see the PPE card on the dashboard.'],
@@ -253,6 +276,7 @@ return [
                 ],
                 'subcontractors' => [
                     'label' => 'Subcontractor PPE',
+                    'description' => 'PPE given to workers of subcontractors',
                     'actions' => [
                         'view' => ['description' => 'Open Subcontractor PPE: the PPE given to workers of subcontractors.'],
                         'add' => ['description' => 'Give PPE to a subcontractor worker.'],
@@ -262,6 +286,7 @@ return [
                 ],
                 'stock' => [
                     'label' => 'Project stock',
+                    'description' => 'PPE sent to a project and what is left',
                     'actions' => [
                         'view' => ['description' => 'Open Project stock: what was sent to a project, what was given, and what is left.'],
                         // The central store works for every project, so these count company-wide only.
@@ -272,6 +297,7 @@ return [
                 ],
                 'items' => [
                     'label' => 'PPE items',
+                    'description' => 'The list of PPE items, colours and sizes',
                     'company_wide_only' => true,
                     'actions' => [
                         'view' => ['description' => 'Open the PPE item list.'],
@@ -283,6 +309,7 @@ return [
                 ],
                 'reasons' => [
                     'label' => 'PPE reasons',
+                    'description' => 'Reasons for giving PPE and their deduction',
                     'company_wide_only' => true,
                     'actions' => [
                         'view' => ['description' => 'Open the list of reasons for giving PPE.'],
@@ -293,6 +320,7 @@ return [
                 ],
                 'kits' => [
                     'label' => 'Standard kits',
+                    'description' => 'Sets of items given together',
                     'company_wide_only' => true,
                     'actions' => [
                         'view' => ['description' => 'Open the list of standard kits.'],
@@ -309,12 +337,14 @@ return [
             'features' => [
                 'daily' => [
                     'label' => 'Daily attendance',
+                    'description' => 'Who worked on a day, with in, out and hours',
                     'actions' => [
                         'view' => ['description' => 'Open Daily attendance: who worked on a day, with in, out and hours from the punch machines.'],
                     ],
                 ],
                 'other-site' => [
                     'label' => 'At another site',
+                    'description' => 'Workers punching at another site than their project',
                     'needs' => ['employees.list.view'],
                     // The list compares every project, so only a company-wide grant counts.
                     'company_wide_only' => true,
@@ -325,6 +355,7 @@ return [
                 ],
                 'transfer-requests' => [
                     'label' => 'Transfer requests',
+                    'description' => 'Requests to move workers who punch at this site',
                     'actions' => [
                         'view' => ['description' => 'Open Transfer requests: workers of another project who punch at this site.'],
                         'approve' => ['description' => 'Press OK or Reject on a request. Gets an alert for each new one.'],
@@ -332,6 +363,7 @@ return [
                 ],
                 'devices' => [
                     'label' => 'Punch devices',
+                    'description' => 'Punch machines and the project of each',
                     // A device can stand on several projects.
                     'company_wide_only' => true,
                     'actions' => [
@@ -348,6 +380,7 @@ return [
             'features' => [
                 'team' => [
                     'label' => 'My team',
+                    'description' => 'A foreman chooses and sends the team of a day',
                     'actions' => [
                         'view' => ['description' => 'For a foreman: open My team and see the workers on site.'],
                         'edit' => ['description' => 'Choose the workers of your own team, with the zone and the category, change them or remove them.'],
@@ -356,6 +389,7 @@ return [
                 ],
                 'approvals' => [
                     'label' => 'Team approvals',
+                    'description' => 'An engineer approves the teams of the foremen',
                     'actions' => [
                         'view' => ['description' => 'For an engineer: open Team approvals and see the teams the foremen sent.'],
                         'approve' => ['description' => 'Approve a team, or send it back with a reason. Nobody can approve their own team.'],
@@ -363,6 +397,7 @@ return [
                 ],
                 'issues' => [
                     'label' => 'Attendance issues',
+                    'description' => 'Missing punches and other attendance problems',
                     'actions' => [
                         'view' => ['description' => 'For a timekeeper: open Attendance issues and see missing punches and people without a foreman.'],
                         'add' => ['description' => 'Settle an issue: enter the times, or say that no foreman is needed.'],
@@ -371,6 +406,7 @@ return [
                 ],
                 'zones' => [
                     'label' => 'Project zones',
+                    'description' => 'Zones of a project',
                     'actions' => [
                         'view' => ['description' => 'Open the list of zones of a project.'],
                         'add' => ['description' => 'Add a zone.'],
@@ -380,6 +416,7 @@ return [
                 ],
                 'supplier-workers' => [
                     'label' => 'Supplier workers',
+                    'description' => 'Workers of labour suppliers',
                     'actions' => [
                         'view' => ['description' => 'Open the list of workers of labour suppliers.'],
                         'add' => ['description' => 'Add a supplier worker.'],
@@ -390,6 +427,7 @@ return [
                 ],
                 'report' => [
                     'label' => 'Manpower report',
+                    'description' => 'Daily manpower report',
                     'actions' => [
                         'view' => ['description' => 'Open the Daily manpower report: who worked, by foreman, zone, category and trade.'],
                         'export' => ['description' => 'Download the report as Excel. The absent list is in it only with Absent list: View.'],
@@ -397,6 +435,7 @@ return [
                 ],
                 'absent' => [
                     'label' => 'Absent list',
+                    'description' => 'Who was absent on a day',
                     'actions' => [
                         'view' => ['description' => 'Open Absent on the Daily manpower report. Brings Manpower report: View with it.', 'includes' => ['manpower.report.view']],
                         'confirm' => ['description' => 'For the head of a project: confirm who was absent on a day.'],
@@ -404,6 +443,7 @@ return [
                 ],
                 'timesheets' => [
                     'label' => 'Supplier timesheets',
+                    'description' => 'Supplier timesheets next to our punches',
                     'actions' => [
                         'view' => ['description' => 'Open Timesheets: the hours of the suppliers next to our punches.'],
                         'import' => ['description' => 'Upload the timesheet of a supplier.'],
@@ -412,6 +452,7 @@ return [
                 ],
                 'month' => [
                     'label' => 'Monthly record',
+                    'description' => 'Man-days and hours of a month',
                     'actions' => [
                         'view' => ['description' => 'Open Monthly record: man-days and hours of a month.'],
                         'export' => ['description' => 'Download the final report of a confirmed month as Excel.'],
@@ -429,6 +470,7 @@ return [
             'features' => [
                 'users' => [
                     'label' => 'Users',
+                    'description' => 'User accounts and the roles they hold',
                     'actions' => [
                         'view' => ['description' => 'Open Users: every account with its roles.'],
                         'add' => ['description' => 'Add a user. Shows the first password once.'],
@@ -441,6 +483,7 @@ return [
                 ],
                 'roles' => [
                     'label' => 'Roles',
+                    'description' => 'Roles and what each may do',
                     'actions' => [
                         'view' => ['description' => 'Open Roles, see what each role may do, and use View as role.'],
                         'add' => ['description' => 'Create a role, clone one, or restore a deleted one.'],
@@ -450,6 +493,7 @@ return [
                 ],
                 'projects' => [
                     'label' => 'Projects',
+                    'description' => 'Projects and departments',
                     'actions' => [
                         'view' => ['description' => 'Open Projects: every project and department.'],
                         'add' => ['description' => 'Add a project or department.'],
@@ -458,6 +502,7 @@ return [
                 ],
                 'settings' => [
                     'label' => 'Settings',
+                    'description' => 'App settings',
                     'actions' => [
                         'view' => ['description' => 'Open Settings and see the values.'],
                         'edit' => ['description' => 'Change the settings. Also opens the API documentation.'],
@@ -465,6 +510,7 @@ return [
                 ],
                 'alert-rules' => [
                     'label' => 'Alert rules',
+                    'description' => 'Who gets which alert',
                     'actions' => [
                         'view' => ['description' => 'See the alert rules on Settings, and who would get an alert today.'],
                         'add' => ['description' => 'Add an alert rule.'],
@@ -474,6 +520,7 @@ return [
                 ],
                 'menu' => [
                     'label' => 'Sidebar menu',
+                    'description' => 'Links of the left menu',
                     'actions' => [
                         'view' => ['description' => 'Open Menu: the links of the left menu.'],
                         'add' => ['description' => 'Add a link or section, or restore a deleted one.'],
@@ -483,12 +530,14 @@ return [
                 ],
                 'audit' => [
                     'label' => 'Audit log',
+                    'description' => 'Who changed or viewed what',
                     'actions' => [
                         'view' => ['description' => 'See who changed or viewed what.'],
                     ],
                 ],
                 'erp' => [
                     'label' => 'ERP sync',
+                    'description' => 'Employee sync from the ERP',
                     'actions' => [
                         'view' => ['description' => 'Open ERP sync: the runs and their problems.'],
                         'export' => ['description' => 'Download the problems of a run as Excel.'],

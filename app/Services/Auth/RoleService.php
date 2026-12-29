@@ -55,9 +55,11 @@ final readonly class RoleService
     /**
      * @param  array{name?: string, description?: string|null, colour?: string|null, is_active?: bool}  $data
      * @param  list<string>|null  $permissions  null = leave unchanged
+     * @param  string|null  $reason  why, kept with the change in the audit log
      */
-    public function update(User $actor, Role $role, array $data, ?array $permissions): Role
+    public function update(User $actor, Role $role, array $data, ?array $permissions, ?string $reason = null): Role
     {
+        $role->changeReason = $reason === null || trim($reason) === '' ? null : trim($reason);
         $this->guardSystemRole($role, 'edited');
         if ($permissions !== null) {
             /** @var list<string> $current */
@@ -73,6 +75,7 @@ final readonly class RoleService
                 $this->syncPermissions($role, $permissions);
             }
             $this->resolver->forgetAll();
+            $role->changeReason = null;
 
             return $role;
         });

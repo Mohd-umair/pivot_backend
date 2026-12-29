@@ -65,7 +65,7 @@ it('gives the role editor the features, actions, what they bring and what they n
     $add = collect($qr['permissions'])->firstWhere('key', 'qr.tags.add');
     $scan = collect($qr['permissions'])->firstWhere('key', 'qr.tags.scan');
 
-    expect($qr['features'])->toBe([['key' => 'tags', 'label' => 'Helmet tags']])
+    expect($qr['features'])->toBe([['key' => 'tags', 'label' => 'Helmet tags', 'description' => 'QR stickers on helmets and the emergency card behind them']])
         ->and($add)->toMatchArray(['label' => 'Helmet tags: Add', 'feature' => 'tags', 'action' => 'add', 'action_label' => 'Add',
             'includes' => ['qr.tags.view'], 'needs' => ['employees.list.view'], 'company_wide_only' => false])
         ->and($scan)->toMatchArray(['includes' => [], 'needs' => []]);

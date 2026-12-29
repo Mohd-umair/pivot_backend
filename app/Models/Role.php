@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Permission\Models\Role as SpatieRole;
@@ -47,6 +48,16 @@ class Role extends SpatieRole
             'is_system' => 'boolean',
             'is_active' => 'boolean',
         ];
+    }
+
+    /** Why this save happens; written into the activity it logs, never stored on the role. */
+    public ?string $changeReason = null;
+
+    public function beforeActivityLogged(Activity $activity, string $eventName): void
+    {
+        if ($this->changeReason !== null) {
+            $activity->properties = collect($activity->properties)->put('reason', $this->changeReason);
+        }
     }
 
     /** @return HasMany<UserRoleAssignment, $this> */

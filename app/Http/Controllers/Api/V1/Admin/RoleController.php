@@ -11,6 +11,7 @@ use App\Http\Requests\Admin\UpdateRoleRequest;
 use App\Http\Resources\RoleResource;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Auth\RoleHistory;
 use App\Services\Auth\RoleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,12 @@ final class RoleController extends Controller
         return new RoleResource($role->load('permissions:id,name')->loadCount('assignments'));
     }
 
+    /** The role's own change history: who changed what, when and why. Newest first. */
+    public function history(Role $role, RoleHistory $history): JsonResponse
+    {
+        return response()->json(['data' => $history->of($role)]);
+    }
+
     public function store(StoreRoleRequest $request): JsonResponse
     {
         /** @var User $user */
@@ -57,9 +64,11 @@ final class RoleController extends Controller
         /** @var list<string>|null $permissions */
         $permissions = $request->has('permissions') ? $request->validated('permissions', []) : null;
         /** @var array{name?: string, description?: string|null, colour?: string|null, is_active?: bool} $data */
-        $data = $request->safe()->except('permissions');
+        $data = $request->safe()->except(['permissions', 'reason']);
+        $reason = $request->validated('reason');
 
-        return new RoleResource($this->roles->update($user, $role, $data, $permissions)->load('permissions:id,name'));
+        return new RoleResource($this->roles->update($user, $role, $data, $permissions, is_string($reason) ? $reason : null)
+            ->load('permissions:id,name')->loadCount('assignments'));
     }
 
     public function clone(CloneRoleRequest $request, Role $role): JsonResponse

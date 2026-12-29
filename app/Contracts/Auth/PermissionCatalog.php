@@ -10,8 +10,8 @@ namespace App\Contracts\Auth;
  * `needs` is a hint for whoever edits a role: the page does not work without
  * those permissions, but nothing is granted by it.
  *
- * @phpstan-type FeatureEntry array{key: string, label: string}
- * @phpstan-type PermissionEntry array{key: string, label: string, description: string, feature: string, action: string, action_label: string, includes: list<string>, needs: list<string>, company_wide_only: bool}
+ * @phpstan-type FeatureEntry array{key: string, label: string, description: string}
+ * @phpstan-type PermissionEntry array{key: string, label: string, description: string, feature: string, action: string, action_label: string, includes: list<string>, needs: list<string>, company_wide_only: bool, sensitive: bool, when_off: string|null}
  */
 interface PermissionCatalog
 {
@@ -35,7 +35,7 @@ interface PermissionCatalog
     public function expand(string $permission): array;
 
     /**
-     * @return list<array{module: string, label: string, company_wide_only: bool, features: list<FeatureEntry>, permissions: list<PermissionEntry>}>
+     * @return list<array{module: string, label: string, company_wide_only: bool, sensitive: string|null, features: list<FeatureEntry>, permissions: list<PermissionEntry>}>
      */
     public function grouped(): array;
 }

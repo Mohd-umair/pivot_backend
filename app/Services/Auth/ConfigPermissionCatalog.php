@@ -15,10 +15,10 @@ use App\Contracts\Auth\PermissionCatalog;
  * @phpstan-import-type PermissionEntry from PermissionCatalog
  * @phpstan-import-type FeatureEntry from PermissionCatalog
  *
- * @phpstan-type ActionConfig array{description: string, label?: string, standalone?: bool, includes?: list<string>, needs?: list<string>, company_wide_only?: bool}
- * @phpstan-type FeatureConfig array{label: string, needs?: list<string>, company_wide_only?: bool, actions: array<string, ActionConfig>}
- * @phpstan-type ModuleConfig array{label: string, company_wide_only?: bool, features: array<string, FeatureConfig>}
- * @phpstan-type ModuleEntry array{module: string, label: string, company_wide_only: bool, features: list<FeatureEntry>, permissions: list<PermissionEntry>}
+ * @phpstan-type ActionConfig array{description: string, label?: string, standalone?: bool, includes?: list<string>, needs?: list<string>, company_wide_only?: bool, sensitive?: bool, when_off?: string}
+ * @phpstan-type FeatureConfig array{label: string, description?: string, needs?: list<string>, company_wide_only?: bool, actions: array<string, ActionConfig>}
+ * @phpstan-type ModuleConfig array{label: string, company_wide_only?: bool, sensitive?: string, features: array<string, FeatureConfig>}
+ * @phpstan-type ModuleEntry array{module: string, label: string, company_wide_only: bool, sensitive: string|null, features: list<FeatureEntry>, permissions: list<PermissionEntry>}
  */
 final class ConfigPermissionCatalog implements PermissionCatalog
 {
@@ -106,7 +106,7 @@ final class ConfigPermissionCatalog implements PermissionCatalog
         $permissions = [];
 
         foreach ($module['features'] as $featureKey => $feature) {
-            $features[] = ['key' => $featureKey, 'label' => $feature['label']];
+            $features[] = ['key' => $featureKey, 'label' => $feature['label'], 'description' => $feature['description'] ?? ''];
             foreach ($feature['actions'] as $action => $meta) {
                 $permissions[] = self::action($key, $featureKey, $feature, $action, $meta, $companyWide);
             }
@@ -116,6 +116,7 @@ final class ConfigPermissionCatalog implements PermissionCatalog
             'module' => $key,
             'label' => $module['label'],
             'company_wide_only' => $companyWide,
+            'sensitive' => $module['sensitive'] ?? null,
             'features' => $features,
             'permissions' => $permissions,
         ];
@@ -147,6 +148,8 @@ final class ConfigPermissionCatalog implements PermissionCatalog
             'includes' => array_values(array_unique($includes)),
             'needs' => $meta['needs'] ?? $feature['needs'] ?? [],
             'company_wide_only' => $meta['company_wide_only'] ?? $feature['company_wide_only'] ?? $companyWide,
+            'sensitive' => $meta['sensitive'] ?? false,
+            'when_off' => $meta['when_off'] ?? null,
         ];
     }
 }
