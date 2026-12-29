@@ -17,6 +17,12 @@ final readonly class ManpowerAccess
     /** A foreman choosing their own team. */
     public const string TEAM = 'manpower.team';
 
+    /** An engineer checking the foremen's days. */
+    public const string APPROVE = 'manpower.approve';
+
+    /** A timekeeper settling attendance problems. */
+    public const string CORRECT = 'manpower.correct';
+
     public function __construct(private PermissionResolver $permissions) {}
 
     /** @return list<int>|null null = every project */

@@ -10,6 +10,7 @@ use App\Models\ProjectZone;
 use App\Models\User;
 use App\Services\Manpower\ForemanTeam;
 use App\Services\Manpower\ManpowerAccess;
+use App\Services\Manpower\TeamDays;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -17,8 +18,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * The foreman's own team: look at a day (GET), choose people (POST) or take
- * them out (DELETE). Only today and yesterday can be changed.
+ * The foreman's own team: look at a day (GET), choose people (POST), take
+ * them out (DELETE) or send the day to the engineer. Only today, yesterday and days that were sent back can be changed.
  */
 final class TeamRequest extends FormRequest
 {
@@ -48,7 +49,16 @@ final class TeamRequest extends FormRequest
             return $rules;
         }
 
-        $rules['date'][] = 'after_or_equal:'.ForemanTeam::firstOpenDay();
+        $rules['date'][] = function (string $attribute, mixed $value, Closure $fail): void {
+            /** @var User $user */
+            $user = $this->user();
+            if ($this->project !== null && is_string($value) && ($why = app(TeamDays::class)->closedBecause($user, $this->project, $value)) !== null) {
+                $fail($why);
+            }
+        };
+        if ($this->routeIs('*.send')) {
+            return $rules;
+        }
         $rules['people'] = ['required', 'array', 'max:300'];
         $rules['people.*'] = ['required', 'string', 'max:30', 'distinct'];
         if ($this->isMethod('DELETE')) {
@@ -72,7 +82,6 @@ final class TeamRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'date.after_or_equal' => 'Only today and yesterday can be changed.',
             'until.before_or_equal' => 'Choose at most '.ForemanTeam::MAX_DAYS.' days.',
             'zone.required' => 'Choose the zone.',
             'zone.in' => 'Choose a zone of this project.',

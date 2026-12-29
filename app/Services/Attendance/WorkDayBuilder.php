@@ -142,7 +142,9 @@ final readonly class WorkDayBuilder
         }
 
         $gone = DB::table('attendance_work_days')->where('company_id', $companyId)->whereIn('punch_no', $numbers)
-            ->whereBetween('work_date', [$from->toDateString(), $today->toDateString()])->get(['id', 'punch_no', 'work_date'])
+            ->whereBetween('work_date', [$from->toDateString(), $today->toDateString()])
+            ->whereNull('attendance_correction_id') // a day the timekeeper entered needs no punch
+            ->get(['id', 'punch_no', 'work_date'])
             ->reject(static fn (\stdClass $d): bool => isset($keep[$d->punch_no.'|'.substr((string) $d->work_date, 0, 10)]))
             ->pluck('id');
         foreach ($gone->chunk(500) as $ids) {

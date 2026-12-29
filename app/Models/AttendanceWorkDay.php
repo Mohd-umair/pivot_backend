@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\WorkShift;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\HasWorkDate;
 use App\Models\Scopes\ProjectScope;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
@@ -35,6 +36,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $erp_out_at the missing out, from the ERP
  * @property int|null $erp_minutes null = not filled from the ERP
  * @property Carbon|null $erp_other_out_at the ERP's out when it is far from the last punch
+ * @property int|null $attendance_correction_id times entered by the timekeeper; they count before all others
+ * @property-read AttendanceCorrection|null $correction
  * @property-read Employee|null $employee
  * @property-read SupplierWorker|null $supplierWorker
  * @property-read Project|null $project
@@ -43,7 +46,7 @@ use Illuminate\Support\Carbon;
  */
 class AttendanceWorkDay extends Model
 {
-    use HasPublicId;
+    use HasPublicId, HasWorkDate;
 
     protected function casts(): array
     {
@@ -89,13 +92,14 @@ class AttendanceWorkDay extends Model
 
     public function countedIn(): Carbon
     {
-        return $this->erp_in_at ?? $this->in_at;
+        return $this->correction->in_at ?? $this->erp_in_at ?? $this->in_at;
     }
 
     /** null = still in, or the out is missing. */
     public function countedOut(): ?Carbon
     {
         return match (true) {
+            $this->correction !== null => $this->correction->out_at,
             $this->countsErpOut() => $this->erp_other_out_at,
             // One punch only: it was either the in or the out.
             $this->isFilledFromErp() => $this->erp_out_at ?? $this->in_at,
@@ -106,16 +110,23 @@ class AttendanceWorkDay extends Model
     public function countedMinutes(): ?int
     {
         return match (true) {
+            $this->correction?->in_at !== null => (int) $this->correction->in_at->diffInMinutes($this->correction->out_at),
             $this->countsErpOut() => (int) $this->in_at->diffInMinutes($this->erp_other_out_at),
             default => $this->erp_minutes ?? $this->minutes,
         };
+    }
+
+    /** Neither the punches, the ERP nor the timekeeper gave a usable in and out. */
+    public function isMissingOut(): bool
+    {
+        return $this->is_incomplete && ! $this->isFilledFromErp() && $this->attendance_correction_id === null;
     }
 
     /** No usable in and out yet, but the timekeeper's record can still arrive. */
     public function isWaitingForErp(): bool
     {
         return config('attendance.erp_times')
-            && $this->is_incomplete && ! $this->isFilledFromErp()
+            && $this->isMissingOut()
             && $this->employee_id !== null && $this->shift === WorkShift::Day
             && $this->work_date->toDateString() >= CarbonImmutable::parse(BusinessDate::today())->subDays((int) config('attendance.erp_days'))->toDateString();
     }
@@ -129,6 +140,12 @@ class AttendanceWorkDay extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class)->withoutGlobalScope(ProjectScope::class)->withTrashed();
+    }
+
+    /** @return BelongsTo<AttendanceCorrection, $this> */
+    public function correction(): BelongsTo
+    {
+        return $this->belongsTo(AttendanceCorrection::class, 'attendance_correction_id');
     }
 
     /** @return BelongsTo<SupplierWorker, $this> */

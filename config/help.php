@@ -533,6 +533,14 @@ return [
                     'permission' => 'manpower.view',
                 ],
                 [
+                    'text' => 'See the times that were entered by hand.',
+                    'steps' => [
+                        'Under Show, choose Entered by hand.',
+                        'These times come from the timekeeper. The reason and the name are written under the hours.',
+                    ],
+                    'permission' => 'manpower.view',
+                ],
+                [
                     'text' => 'See which times came from the ERP.',
                     'steps' => [
                         'Under Show, choose Filled from ERP.',
@@ -649,6 +657,98 @@ return [
             ],
         ],
 
+        'manpower.approvals' => [
+            'title' => 'Team approvals',
+            'route' => '/manpower/approvals',
+            'intro' => 'For an engineer: the teams that foremen sent to you for a day. Check them, then approve them or send them back. Open it with Attendance, then Team approvals, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'Approve a foreman\'s team.',
+                    'steps' => [
+                        'Choose the project at the top, if you have more than one.',
+                        'Choose the day in the Date box, or click a day after Waiting for you.',
+                        'Click Open on the foreman\'s row. You see each worker with zone, category, in, out and hours.',
+                        'If everything is right, click Approve.',
+                    ],
+                    'result' => 'The row shows Approved with your name. The foreman cannot change that day any more.',
+                    'permission' => 'manpower.approve',
+                ],
+                [
+                    'text' => 'Send a team back to the foreman.',
+                    'steps' => [
+                        'Open the foreman\'s row and click Send back.',
+                        'Write what must be changed, then click Send back.',
+                        'You can do the same with a day that is approved already.',
+                    ],
+                    'result' => 'The foreman gets an alert with your words, can change the day, and sends it to you again.',
+                    'permission' => 'manpower.approve',
+                ],
+                [
+                    'text' => 'See which foremen have not sent their day.',
+                    'steps' => [
+                        'Choose the day in the Date box.',
+                        'A row with Not sent has a team, but the foreman has not sent it yet. Ask them to open My team and tap Send to engineer.',
+                        'No punch counts the workers who are in the team but did not punch at the project.',
+                    ],
+                    'permission' => 'manpower.approve',
+                ],
+                [
+                    'text' => 'Understand why an approved day came back to you.',
+                    'steps' => [
+                        'When the timekeeper enters or takes back someone\'s times after your approval, the day waits for you again.',
+                        'Click Open. Under History you see who did what, when and why.',
+                        'A time the timekeeper entered shows Entered by hand, with the reason.',
+                    ],
+                    'permission' => 'manpower.approve',
+                ],
+            ],
+        ],
+        'manpower.problems' => [
+            'title' => 'Attendance issues',
+            'route' => '/manpower/problems',
+            'intro' => 'For a timekeeper: only the people whose day needs a look. Everyone else is left out. Open it with Attendance, then Attendance issues, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'Enter the times of someone whose out punch is missing.',
+                    'steps' => [
+                        'Choose the project and the day at the top. The page opens on yesterday, because today is not over yet.',
+                        'Find the person under Missing out punch and click Enter times.',
+                        'Type the time in and the time out. If the out is earlier than the in, it counts for the next day.',
+                        'Write the reason, then click Save.',
+                    ],
+                    'result' => 'The hours are counted, and Daily attendance shows Entered by hand. If the team was approved already, the engineer checks it again.',
+                    'permission' => 'manpower.correct',
+                ],
+                [
+                    'text' => 'Settle someone who was chosen by a foreman but has no punch.',
+                    'steps' => [
+                        'Find the person under In a team, but no punch.',
+                        'If they worked, click Enter times, type the times and the reason, then click Save.',
+                        'If they were not on site, click Was not here, write the reason, then click Save.',
+                        'Punched at means that they punched at another project on that day, so their times cannot be entered here.',
+                    ],
+                    'permission' => 'manpower.correct',
+                ],
+                [
+                    'text' => 'Settle someone who worked without a foreman.',
+                    'steps' => [
+                        'Find the person under Worked, but in no team.',
+                        'If they belong to a foreman, ask that foreman to add them in My team. They leave this list by themselves.',
+                        'If they need no foreman, click No foreman needed, write the reason, then click Save.',
+                    ],
+                    'permission' => 'manpower.correct',
+                ],
+                [
+                    'text' => 'Take back a correction.',
+                    'steps' => [
+                        'Under Settled you see every correction of the day with the reason, the name and the time.',
+                        'Click Take back on its row, then Take back again.',
+                    ],
+                    'result' => 'The problem is in the list again. The old correction stays on record.',
+                    'permission' => 'manpower.correct',
+                ],
+            ],
+        ],
         'manpower.team' => [
             'title' => 'My team',
             'route' => '/manpower/team',
@@ -674,6 +774,24 @@ return [
                         'Tap Save.',
                     ],
                     'result' => 'Each day opens with the same team. A worker who did not punch shows No punch here.',
+                    'permission' => 'manpower.team',
+                ],
+                [
+                    'text' => 'Send your team to the engineer.',
+                    'steps' => [
+                        'When everyone is in your team, tap Send to engineer.',
+                        'Tap Send. After that you cannot change this day.',
+                        'The line above the list shows With the engineer, Approved, or Sent back.',
+                    ],
+                    'result' => 'The engineer sees your team and approves it or sends it back.',
+                    'permission' => 'manpower.team',
+                ],
+                [
+                    'text' => 'Correct a day that was sent back.',
+                    'steps' => [
+                        'An alert tells you when the engineer sends a day back. You also see Sent back at the top of My team; tap the day to open it.',
+                        'Read what the engineer wrote, change your team, then tap Send to engineer again.',
+                    ],
                     'permission' => 'manpower.team',
                 ],
                 [
@@ -709,7 +827,7 @@ return [
                     'steps' => [
                         'A worker with a foreman\'s name under them is in that foreman\'s team on this day. Ask that foreman to remove them first.',
                         'A worker who is not in the list has not punched at this project on this day, or the app has not read the punch yet.',
-                        'Only today and yesterday can be changed.',
+                        'Only today and yesterday can be changed, and only until you send the day to the engineer. A day that was sent back can always be changed.',
                     ],
                     'permission' => 'manpower.team',
                 ],

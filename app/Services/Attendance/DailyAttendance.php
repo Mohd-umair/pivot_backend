@@ -24,7 +24,7 @@ final readonly class DailyAttendance
 
     public const array WHO = ['labour', 'staff', 'supplier', 'unknown'];
 
-    public const array SHOW = ['night', 'incomplete', 'erp', 'out_differs'];
+    public const array SHOW = ['night', 'incomplete', 'erp', 'out_differs', 'corrected'];
 
     public function __construct(private PermissionResolver $permissions) {}
 
@@ -36,10 +36,11 @@ final readonly class DailyAttendance
     {
         return $this->query($user, $filters)
             ->when($filters['show'] === 'night', static fn (Builder $q) => $q->where('shift', WorkShift::Night))
-            ->when($filters['show'] === 'incomplete', static fn (Builder $q) => $q->where('is_incomplete', true)->whereNull('erp_minutes'))
-            ->when($filters['show'] === 'erp', static fn (Builder $q) => $q->whereNotNull('erp_minutes'))
-            ->when($filters['show'] === 'out_differs', static fn (Builder $q) => $q->whereNotNull('erp_other_out_at'))
-            ->with(['employee.position', 'employee.currentProject', 'project', 'supplierWorker.supplier', 'inDevice', 'outDevice'])
+            ->when($filters['show'] === 'incomplete', static fn (Builder $q) => $q->where('is_incomplete', true)->whereNull('erp_minutes')->whereNull('attendance_correction_id'))
+            ->when($filters['show'] === 'erp', static fn (Builder $q) => $q->whereNotNull('erp_minutes')->whereNull('attendance_correction_id'))
+            ->when($filters['show'] === 'out_differs', static fn (Builder $q) => $q->whereNotNull('erp_other_out_at')->whereNull('attendance_correction_id'))
+            ->when($filters['show'] === 'corrected', static fn (Builder $q) => $q->whereNotNull('attendance_correction_id'))
+            ->with(['employee.position', 'employee.currentProject', 'project', 'supplierWorker.supplier', 'inDevice', 'outDevice', 'correction.author'])
             ->orderByRaw('COALESCE(out_at, in_at) DESC')->orderByDesc('id') // latest punch first
             ->paginate($perPage);
     }
@@ -60,8 +61,8 @@ final readonly class DailyAttendance
              COUNT(supplier_worker_id) AS supplier,
              SUM(CASE WHEN employee_id IS NULL AND supplier_worker_id IS NULL THEN 1 ELSE 0 END) AS unknown_people,
              SUM(CASE WHEN shift = ? THEN 1 ELSE 0 END) AS night,
-             SUM(CASE WHEN is_incomplete AND erp_minutes IS NULL THEN 1 ELSE 0 END) AS incomplete,
-             COUNT(erp_other_out_at) AS out_differs",
+             SUM(CASE WHEN is_incomplete AND erp_minutes IS NULL AND attendance_correction_id IS NULL THEN 1 ELSE 0 END) AS incomplete,
+             SUM(CASE WHEN erp_other_out_at IS NOT NULL AND attendance_correction_id IS NULL THEN 1 ELSE 0 END) AS out_differs",
             [ContractType::Labour->value, ContractType::Staff->value, WorkShift::Night->value],
         )->first();
 
