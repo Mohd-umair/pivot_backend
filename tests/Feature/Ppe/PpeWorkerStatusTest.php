@@ -11,7 +11,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-15 10:00', 'Asia/Dubai'));
     $this->project = Project::factory()->create(['company_id' => pivotCompany()->id]);
     $this->worker = Employee::factory()->onProject($this->project)->create();
-    $this->officer = userWith([...EMPLOYEES_VIEW, 'ppe.issue'], $this->project);
+    $this->officer = userWith([...EMPLOYEES_VIEW, ...PPE_GIVE], $this->project);
 
     // Only these items, in this order.
     PpeItem::query()->update(['is_active' => false]);
@@ -65,7 +65,7 @@ it('leaves out deleted issues', function () {
         ->assertJsonPath('data.2.last', null);
 });
 
-it('needs ppe.view or safety.worker-ppe.view on the worker\'s project', function () {
+it('needs ppe.given.view or safety.worker-ppe.view on the worker\'s project', function () {
     $this->actingAs(userWith([...EMPLOYEES_VIEW, ...MEDICAL_VIEW], $this->project))
         ->getJson("/api/v1/employees/{$this->worker->public_id}/ppe-status")
         ->assertForbidden();

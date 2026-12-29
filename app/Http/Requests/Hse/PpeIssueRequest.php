@@ -21,10 +21,10 @@ use Illuminate\Validation\Validator;
  */
 class PpeIssueRequest extends HseRecordRequest
 {
-    /** Only ppe.issue gives PPE; no safety permission does. */
+    /** Only the PPE permissions give or change PPE; no safety permission does. */
     protected function permission(): string
     {
-        return 'ppe.issue';
+        return $this->isUpdate() ? 'ppe.given.edit' : 'ppe.given.add';
     }
 
     /** @return array<string, mixed> */

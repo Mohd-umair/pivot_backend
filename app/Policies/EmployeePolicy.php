@@ -25,17 +25,11 @@ final readonly class EmployeePolicy
 {
     public function __construct(private PermissionResolver $permissions) {}
 
-    /** PPE given to the worker: the PPE role (ppe.view), or safety staff on the profile only. */
+    /** PPE given to the worker: the PPE role (ppe.given.view), or safety staff on the profile only. */
     public function viewPpe(User $user, Employee $employee): bool
     {
-        return $this->holds($user, 'ppe.view', $employee->current_project_id)
+        return $this->holds($user, 'ppe.given.view', $employee->current_project_id)
             || $this->holds($user, 'safety.worker-ppe.view', $employee->current_project_id);
-    }
-
-    /** Give PPE to the worker, or change it: only ppe.issue, same as the PPE pages and their menu links. */
-    public function issuePpe(User $user, Employee $employee): bool
-    {
-        return $this->holds($user, 'ppe.issue', $employee->current_project_id);
     }
 
     /** Helmet QR: issue a tag, or a new code for a lost helmet. */

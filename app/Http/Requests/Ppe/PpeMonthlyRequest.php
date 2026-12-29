@@ -7,13 +7,12 @@ namespace App\Http\Requests\Ppe;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\Ppe\PpeMonthly;
-use App\Services\Ppe\PpeRegister;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Month, project and workers of the monthly PPE report and its Excel file.
- * The user needs ppe.view somewhere, and on the project when one is picked.
+ * The user needs the permission somewhere, and on the project when one is picked.
  *
  * @phpstan-import-type MonthFilters from PpeMonthly
  */
@@ -32,7 +31,13 @@ final class PpeMonthlyRequest extends FormRequest
             return false; // unknown project
         }
 
-        return app(PpeRegister::class)->canRead($user, $project?->id);
+        return $user->can($this->permission(), $project);
+    }
+
+    /** View for the page, Export for the Excel file. */
+    public function permission(): string
+    {
+        return $this->routeIs('*.export') ? 'ppe.reports.export' : 'ppe.reports.view';
     }
 
     /** @return array<string, mixed> */

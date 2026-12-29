@@ -26,7 +26,7 @@ beforeEach(function () {
 });
 
 it('gives each role the new keys of what it held', function () {
-    $nurse = makeRole(['employees.view', 'medical.view', 'medical.edit', 'ppe.view'], 'Nurse');
+    $nurse = makeRole(['employees.view', 'medical.view', 'medical.edit', 'ppe.given.view'], 'Nurse');
     $safety = makeRole(['hse.view'], 'Safety');
     $this->migration->up();
 
@@ -35,7 +35,7 @@ it('gives each role the new keys of what it held', function () {
 
         return $keys;
     };
-    expect(($this->held)($nurse))->toBe($sorted([...EMPLOYEES_VIEW, ...MEDICAL_VIEW, ...MEDICAL_EDIT, 'ppe.view']))
+    expect(($this->held)($nurse))->toBe($sorted([...EMPLOYEES_VIEW, ...MEDICAL_VIEW, ...MEDICAL_EDIT, 'ppe.given.view']))
         ->and(($this->held)($safety))->toBe($sorted(SAFETY_VIEW)); // no PPE page
     expect(DB::table('permissions')->whereIn('name', OLD_KEYS)->exists())->toBeFalse();
 });

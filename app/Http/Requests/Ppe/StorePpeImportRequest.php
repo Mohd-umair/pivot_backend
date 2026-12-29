@@ -12,7 +12,7 @@ final class StorePpeImportRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('ppe.settings') ?? false;
+        return $this->user()?->can('ppe.items.import') ?? false;
     }
 
     /** @return array<string, mixed> */

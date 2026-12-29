@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * PPE the central store sends to a project (ppe.allot, company-wide only):
+ * PPE the central store sends to a project (ppe.stock.add / edit, company-wide only):
  * project, date, delivery note / reference, remarks and one or more lines
  * (item, colour / size, quantity). PATCH sends only what changed; lines, when
  * sent, replace the old ones.
@@ -22,7 +22,7 @@ final class PpeAllotmentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('ppe.allot') ?? false;
+        return $this->user()?->can($this->isMethod('POST') ? 'ppe.stock.add' : 'ppe.stock.edit') ?? false;
     }
 
     /** @return array<string, mixed> */

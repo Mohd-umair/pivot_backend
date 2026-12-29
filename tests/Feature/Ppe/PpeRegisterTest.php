@@ -23,7 +23,7 @@ beforeEach(function () {
     $this->shoes = PpeItem::query()->create(['name' => 'Register shoes', 'unit' => 'PAIR', 'validity_days' => 180]);
     $this->vest = PpeItem::query()->create(['name' => 'Register vest', 'unit' => 'NOS', 'validity_days' => 100]);
 
-    $this->officer = userWith([...EMPLOYEES_VIEW, 'ppe.issue'], $this->p1);
+    $this->officer = userWith([...EMPLOYEES_VIEW, ...PPE_GIVE], $this->p1);
     $this->admin = superAdmin();
 });
 
@@ -73,8 +73,8 @@ it('filters by worker, item, reason, dates and deductions', function () {
         ->and($count(['project' => $this->p1->public_id]))->toBe(2);
 });
 
-it('needs ppe.view on the project; the HSE permissions do not open it', function () {
-    $this->actingAs(userWith([...EMPLOYEES_VIEW, 'ppe.view'], $this->p1))->getJson('/api/v1/ppe/register')->assertOk();
+it('needs its own permission on the project; the HSE permissions do not open it', function () {
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...PPE_VIEW], $this->p1))->getJson('/api/v1/ppe/register')->assertOk();
     $this->actingAs(userWith([...EMPLOYEES_VIEW, ...SAFETY_EDIT], $this->p1))->getJson('/api/v1/ppe/register')->assertForbidden();
     $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))->getJson('/api/v1/ppe/register')->assertForbidden();
     // A project the user cannot read.

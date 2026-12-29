@@ -35,11 +35,11 @@ final class PpeBulkIssueController extends Controller
     ) {}
 
     /** How many of the chosen workers hold each item: valid, due soon, expired. */
-    public function held(Request $request, PpeRegister $access): JsonResponse
+    public function held(Request $request): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($access->canIssue($user), 403);
+        abort_unless($user->can('ppe.given.add'), 403);
         /** @var array{employees: list<string>} $data */
         $data = $request->validate(PpeBulkIssueRequest::workerRules());
 
@@ -55,11 +55,11 @@ final class PpeBulkIssueController extends Controller
     }
 
     /** The chosen workers with what they got last of one item and its status, for a size per worker. */
-    public function sizes(Request $request, PpeRegister $access): JsonResponse
+    public function sizes(Request $request): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($access->canIssue($user), 403);
+        abort_unless($user->can('ppe.given.add'), 403);
         /** @var array{employees: list<string>, item: string} $data */
         $data = $request->validate([...PpeBulkIssueRequest::workerRules(), 'item' => ['required', 'string', 'max:26']]);
 
@@ -114,7 +114,7 @@ final class PpeBulkIssueController extends Controller
         return response()->json(['data' => [
             'workers' => count($saved),
             'skipped' => $employees->count() - count($saved),
-            'given' => PpeRegisterLineResource::collection($register->ofIssues($user, $saved)->get()),
+            'given' => PpeRegisterLineResource::collection($register->ofIssues($user, 'ppe.given.view', $saved)->get()),
             'not_given' => $this->holders($employees, $held),
         ]], 201);
     }
@@ -124,14 +124,14 @@ final class PpeBulkIssueController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($register->canIssue($user), 403);
+        abort_unless($user->can('ppe.given.export'), 403);
         /** @var array{issues: list<string>} $data */
         $data = $request->validate([
             'issues' => ['required', 'array', 'min:1', 'max:'.PpeBulkIssueRequest::MAX_WORKERS],
             'issues.*' => ['string', 'max:26', 'distinct'],
         ]);
 
-        $query = $register->ofIssues($user, $data['issues']);
+        $query = $register->ofIssues($user, 'ppe.given.export', $data['issues']);
         $rows = (clone $query)->count();
         abort_if($rows === 0, 404);
         $log->record(SensitiveAction::Export, $user, null, $request, [

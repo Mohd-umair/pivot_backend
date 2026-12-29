@@ -30,10 +30,10 @@ final class PpeMonthlyController extends Controller
 
         return new PpeMonthlyResource([
             'month' => $request->month(),
-            'totals' => $this->monthly->totals($user, $filters),
-            'items' => $this->monthly->items($user, $filters),
-            'reasons' => $this->monthly->reasons($user, $filters),
-            'projects' => $this->monthly->projects($user, $filters),
+            'totals' => $this->monthly->totals($user, $request->permission(), $filters),
+            'items' => $this->monthly->items($user, $request->permission(), $filters),
+            'reasons' => $this->monthly->reasons($user, $request->permission(), $filters),
+            'projects' => $this->monthly->projects($user, $request->permission(), $filters),
         ]);
     }
 
@@ -42,10 +42,10 @@ final class PpeMonthlyController extends Controller
         /** @var User $user */
         $user = $request->user();
         $filters = $request->filters();
-        $totals = $this->monthly->totals($user, $filters);
+        $totals = $this->monthly->totals($user, $request->permission(), $filters);
 
         return PpeDeductionResource::collection(
-            $this->monthly->deductions($user, $filters)->paginate($request->perPage())->withQueryString()
+            $this->monthly->deductions($user, $request->permission(), $filters)->paginate($request->perPage())->withQueryString()
         )->additional(['totals' => ['count' => $totals['deduction_count'], 'amount' => $totals['deductions']]]);
     }
 
@@ -59,14 +59,14 @@ final class PpeMonthlyController extends Controller
         $log->record(SensitiveAction::Export, $user, null, $request, [
             'export' => 'ppe_monthly',
             'filters' => array_filter($filters, static fn (mixed $v): bool => $v !== null && $v !== ''),
-            'rows' => $this->monthly->totals($user, $filters)['deduction_count'],
+            'rows' => $this->monthly->totals($user, $request->permission(), $filters)['deduction_count'],
         ]);
 
         return Excel::download(new PpeMonthlyExport(
-            $this->monthly->items($user, $filters),
-            $this->monthly->reasons($user, $filters),
-            ($filters['project_id'] ?? null) === null ? $this->monthly->projects($user, $filters) : null,
-            $this->monthly->deductions($user, $filters),
+            $this->monthly->items($user, $request->permission(), $filters),
+            $this->monthly->reasons($user, $request->permission(), $filters),
+            ($filters['project_id'] ?? null) === null ? $this->monthly->projects($user, $request->permission(), $filters) : null,
+            $this->monthly->deductions($user, $request->permission(), $filters),
         ), "ppe-monthly-{$month}.xlsx");
     }
 }

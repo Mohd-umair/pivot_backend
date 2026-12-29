@@ -38,15 +38,15 @@ return [
     ]],
 
     ['type' => 'group', 'label' => 'PPE', 'icon' => 'safety_check', 'children' => [
-        ['type' => 'link', 'label' => 'Issue PPE', 'icon' => 'assignment_ind', 'route' => '/ppe/issue', 'permission' => 'ppe.issue'],
-        ['type' => 'link', 'label' => 'Expiring PPE', 'icon' => 'event_busy', 'route' => '/ppe/expiring', 'permission' => 'ppe.view'],
-        ['type' => 'link', 'label' => 'Subcontractor PPE', 'icon' => 'engineering', 'route' => '/ppe/subcontractors', 'permission' => 'ppe.view'],
-        ['type' => 'link', 'label' => 'PPE register', 'icon' => 'menu_book', 'route' => '/ppe/register', 'permission' => 'ppe.view'],
-        ['type' => 'link', 'label' => 'Monthly PPE report', 'icon' => 'calendar_month', 'route' => '/ppe/monthly', 'permission' => 'ppe.view'],
-        ['type' => 'link', 'label' => 'Project stock', 'icon' => 'local_shipping', 'route' => '/ppe/allotments', 'permission' => 'ppe.view'],
-        ['type' => 'link', 'label' => 'PPE items', 'icon' => 'inventory_2', 'route' => '/ppe/settings', 'permission' => 'ppe.settings'],
-        ['type' => 'link', 'label' => 'PPE reasons', 'icon' => 'rule', 'route' => '/ppe/reasons', 'permission' => 'ppe.settings'],
-        ['type' => 'link', 'label' => 'Standard kits', 'icon' => 'checklist', 'route' => '/ppe/kits', 'permission' => 'ppe.settings'],
+        ['type' => 'link', 'label' => 'Issue PPE', 'icon' => 'assignment_ind', 'route' => '/ppe/issue', 'permission' => 'ppe.given.add'],
+        ['type' => 'link', 'label' => 'Expiring PPE', 'icon' => 'event_busy', 'route' => '/ppe/expiring', 'permission' => 'ppe.reports.view'],
+        ['type' => 'link', 'label' => 'Subcontractor PPE', 'icon' => 'engineering', 'route' => '/ppe/subcontractors', 'permission' => 'ppe.subcontractors.view'],
+        ['type' => 'link', 'label' => 'PPE register', 'icon' => 'menu_book', 'route' => '/ppe/register', 'permission' => 'ppe.given.view'],
+        ['type' => 'link', 'label' => 'Monthly PPE report', 'icon' => 'calendar_month', 'route' => '/ppe/monthly', 'permission' => 'ppe.reports.view'],
+        ['type' => 'link', 'label' => 'Project stock', 'icon' => 'local_shipping', 'route' => '/ppe/allotments', 'permission' => 'ppe.stock.view'],
+        ['type' => 'link', 'label' => 'PPE items', 'icon' => 'inventory_2', 'route' => '/ppe/settings', 'permission' => 'ppe.items.view'],
+        ['type' => 'link', 'label' => 'PPE reasons', 'icon' => 'rule', 'route' => '/ppe/reasons', 'permission' => 'ppe.reasons.view'],
+        ['type' => 'link', 'label' => 'Standard kits', 'icon' => 'checklist', 'route' => '/ppe/kits', 'permission' => 'ppe.kits.view'],
     ]],
 
     ['type' => 'group', 'label' => 'Tools', 'icon' => 'handyman', 'children' => [

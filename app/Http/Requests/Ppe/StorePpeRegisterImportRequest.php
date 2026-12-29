@@ -4,19 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Ppe;
 
-use App\Models\User;
-use App\Services\Ppe\PpeRegister;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 
-/** Upload of an old site PPE register: for those who may give PPE (ppe.issue) on some project. */
+/** Upload of an old site PPE register: ppe.given.import on some project. */
 final class StorePpeRegisterImportRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $user = $this->user();
-
-        return $user instanceof User && app(PpeRegister::class)->canIssue($user);
+        return $this->user()?->can('ppe.given.import') ?? false;
     }
 
     /** @return array<string, mixed> */

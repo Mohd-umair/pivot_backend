@@ -37,7 +37,7 @@ function ppeWorkbook(array $rows): UploadedFile
 
 beforeEach(function () {
     Storage::fake('local');
-    $this->admin = userWith(['ppe.settings']);
+    $this->admin = userWith([...PPE_SETUP]);
     $this->file = ppeWorkbook([
         ['010622010079', 'SAFETY SHOE FOR LABOUR - SIZE 42', 'Inventory', 'PAIR'],
         ['010622010080', 'SAFETY SHOE FOR LABOUR - SIZE 43', 'Inventory', 'PAIR'],
@@ -47,10 +47,10 @@ beforeEach(function () {
     ]);
 });
 
-it('needs ppe.settings company-wide', function () {
+it('needs its permission company-wide', function () {
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
 
-    $this->actingAs(userWith(['ppe.settings'], $project))
+    $this->actingAs(userWith([...PPE_SETUP], $project))
         ->post('/api/v1/ppe/imports', ['file' => $this->file], ['Accept' => 'application/json'])
         ->assertForbidden();
 });

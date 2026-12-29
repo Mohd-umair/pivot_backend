@@ -165,7 +165,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 }
                 Route::get('employees/{employee}/incidents', [IncidentController::class, 'forEmployee'])->name('employees.incidents.index');
 
-                // Each PPE item's status for this worker (ppe.view or safety.worker-ppe.view, checked per employee).
+                // Each PPE item's status for this worker (ppe.given.view or safety.worker-ppe.view, checked per employee).
                 Route::get('employees/{employee}/ppe-status', EmployeePpeStatusController::class)->name('employees.ppe-status');
 
                 // Fitness results only (medical.summary.view, checked per employee).
@@ -253,7 +253,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         /*
         | PPE register: every item given, on projects where the user holds
-        | ppe.view (checked by PpeRegisterRequest). The Excel file
+        | ppe.given.view, the Excel file .export (PpeRegisterRequest). The file
         | follows the site form PR-029-01-F02 and is logged like other exports.
         */
         Route::get('ppe/register', [PpeRegisterController::class, 'index'])->name('ppe.register.index');
@@ -261,7 +261,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         /*
         | Issue PPE to one or many workers at once: the workers the user may
-        | give PPE to (ppe.issue on their project, checked by the
+        | give PPE to (ppe.given.add on their project, checked by the
         | requests), what the chosen ones hold, and saving for all of them.
         */
         Route::get('ppe/workers', [PpeWorkerController::class, 'index'])->name('ppe.workers.index');
@@ -274,7 +274,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         /*
         | Expiring PPE: what workers hold that has expired or expires soon, by
-        | their current project (ppe.view, PpeExpiringRequest).
+        | their current project (ppe.reports.view / export, PpeExpiringRequest).
         */
         Route::get('ppe/expiring', [PpeExpiringController::class, 'index'])->name('ppe.expiring.index');
         Route::get('ppe/expiring.xlsx', [PpeExpiringController::class, 'export'])->middleware('throttle:exports')->name('ppe.expiring.export');
@@ -282,7 +282,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         /*
         | Monthly PPE report: what was given in a month (per item, reason and
         | project) and the deductions, plus one Excel file with all of it
-        | (ppe.view, PpeMonthlyRequest).
+        | (ppe.reports.view / export, PpeMonthlyRequest).
         */
         Route::get('ppe/monthly', [PpeMonthlyController::class, 'summary'])->name('ppe.monthly.summary');
         Route::get('ppe/monthly/deductions', [PpeMonthlyController::class, 'deductions'])->name('ppe.monthly.deductions');
@@ -290,24 +290,21 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         /*
         | Import of old site PPE registers (Excel, one row per item given).
-        | Upload: ppe.issue somewhere; preview and confirm: on the
+        | Upload: ppe.given.import somewhere; preview and confirm: on the
         | chosen project (StorePpeRegisterImportRequest, AnalysePpeRegisterImportRequest,
         | controller). Only the uploader's own imports resolve.
         */
-        Route::post('ppe/register-imports', [PpeRegisterImportController::class, 'store'])->middleware('throttle:uploads')->name('ppe.register-imports.store');
-        Route::get('ppe/register-imports/{importBatch}', [PpeRegisterImportController::class, 'show'])->name('ppe.register-imports.show');
-        Route::post('ppe/register-imports/{importBatch}/analyse', [PpeRegisterImportController::class, 'analyse'])->name('ppe.register-imports.analyse');
-        Route::post('ppe/register-imports/{importBatch}/confirm', [PpeRegisterImportController::class, 'confirm'])->name('ppe.register-imports.confirm');
-        Route::get('ppe/register-imports/{importBatch}/errors.xlsx', [PpeRegisterImportController::class, 'errors'])->middleware('throttle:exports')->name('ppe.register-imports.errors');
+        Route::middleware('can:ppe.given.import')->group(function (): void {
+            Route::post('ppe/register-imports', [PpeRegisterImportController::class, 'store'])->middleware('throttle:uploads')->name('ppe.register-imports.store');
+            Route::get('ppe/register-imports/{importBatch}', [PpeRegisterImportController::class, 'show'])->name('ppe.register-imports.show');
+            Route::post('ppe/register-imports/{importBatch}/analyse', [PpeRegisterImportController::class, 'analyse'])->name('ppe.register-imports.analyse');
+            Route::post('ppe/register-imports/{importBatch}/confirm', [PpeRegisterImportController::class, 'confirm'])->name('ppe.register-imports.confirm');
+            Route::get('ppe/register-imports/{importBatch}/errors.xlsx', [PpeRegisterImportController::class, 'errors'])->middleware('throttle:exports')->name('ppe.register-imports.errors');
+        });
 
         /*
-        | PPE the central store sends to projects, and each project's stock
-        | (allotted - given). Reading: ppe.view on the project
-        | (PpeAllotmentListRequest). Writing: ppe.allot, company-wide only.
-        */
-        /*
         | PPE for subcontractor workers (company + worker name / ID, no employee).
-        | Reading: ppe.view; writing: ppe.issue, on the project.
+        | ppe.subcontractors.view, .add, .edit and .delete, on the project.
         */
         Route::get('ppe/subcontractor-issues', [SubcontractorPpeIssueController::class, 'index'])->name('ppe.subcontractor-issues.index');
         Route::get('ppe/subcontractors', [SubcontractorPpeIssueController::class, 'companies'])->name('ppe.subcontractors.index');
@@ -315,46 +312,51 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::patch('ppe/subcontractor-issues/{ppeIssue}', [SubcontractorPpeIssueController::class, 'update'])->name('ppe.subcontractor-issues.update');
         Route::delete('ppe/subcontractor-issues/{ppeIssue}', [SubcontractorPpeIssueController::class, 'destroy'])->name('ppe.subcontractor-issues.destroy');
 
+        /*
+        | PPE the central store sends to projects, and each project's stock
+        | (allotted - given). Reading: ppe.stock.view on the project
+        | (PpeAllotmentListRequest). Writing counts company-wide only.
+        */
         Route::get('ppe/allotments', [PpeAllotmentController::class, 'index'])->name('ppe.allotments.index');
         Route::get('ppe/stock', [PpeAllotmentController::class, 'stock'])->name('ppe.stock');
-        Route::middleware('can:ppe.allot')->group(function (): void {
-            Route::post('ppe/allotments', [PpeAllotmentController::class, 'store'])->name('ppe.allotments.store');
-            Route::patch('ppe/allotments/{ppeAllotment}', [PpeAllotmentController::class, 'update'])->name('ppe.allotments.update');
-            Route::delete('ppe/allotments/{ppeAllotment}', [PpeAllotmentController::class, 'destroy'])->name('ppe.allotments.destroy');
-        });
+        Route::post('ppe/allotments', [PpeAllotmentController::class, 'store'])->middleware('can:ppe.stock.add')->name('ppe.allotments.store');
+        Route::patch('ppe/allotments/{ppeAllotment}', [PpeAllotmentController::class, 'update'])->middleware('can:ppe.stock.edit')->name('ppe.allotments.update');
+        Route::delete('ppe/allotments/{ppeAllotment}', [PpeAllotmentController::class, 'destroy'])->middleware('can:ppe.stock.delete')->name('ppe.allotments.destroy');
 
         /*
-        | PPE settings: items and their variants (colour, size, labour/staff, ERP code).
-        | ppe.settings counts only company-wide (catalog flag).
+        | PPE setup, shared by every project: these permissions count only
+        | company-wide (catalog flag).
         */
-        Route::middleware('can:ppe.settings')->prefix('ppe')->name('ppe.')->group(function (): void {
-            Route::get('items', [PpeItemController::class, 'index'])->name('items.index');
-            Route::post('items', [PpeItemController::class, 'store'])->name('items.store');
-            Route::patch('items/{ppeItem}', [PpeItemController::class, 'update'])->name('items.update');
-            Route::delete('items/{ppeItem}', [PpeItemController::class, 'destroy'])->name('items.destroy');
+        Route::prefix('ppe')->name('ppe.')->group(function (): void {
+            // Items and their variants (colour, size, labour/staff, ERP code).
+            Route::get('items', [PpeItemController::class, 'index'])->middleware('can:ppe.items.view')->name('items.index');
+            Route::post('items', [PpeItemController::class, 'store'])->middleware('can:ppe.items.add')->name('items.store');
+            Route::patch('items/{ppeItem}', [PpeItemController::class, 'update'])->middleware('can:ppe.items.edit')->name('items.update');
+            Route::delete('items/{ppeItem}', [PpeItemController::class, 'destroy'])->middleware('can:ppe.items.delete')->name('items.destroy');
+            Route::scopeBindings()->group(function (): void {
+                Route::post('items/{ppeItem}/variants', [PpeItemVariantController::class, 'store'])->middleware('can:ppe.items.add')->name('items.variants.store');
+                Route::patch('items/{ppeItem}/variants/{variant}', [PpeItemVariantController::class, 'update'])->middleware('can:ppe.items.edit')->name('items.variants.update');
+                Route::delete('items/{ppeItem}/variants/{variant}', [PpeItemVariantController::class, 'destroy'])->middleware('can:ppe.items.delete')->name('items.variants.destroy');
+            });
 
             // Why PPE is given and whether the worker pays (deduction).
-            Route::get('reasons', [PpeReasonController::class, 'index'])->name('reasons.index');
-            Route::post('reasons', [PpeReasonController::class, 'store'])->name('reasons.store');
-            Route::patch('reasons/{ppeReason}', [PpeReasonController::class, 'update'])->name('reasons.update');
-            Route::delete('reasons/{ppeReason}', [PpeReasonController::class, 'destroy'])->name('reasons.destroy');
+            Route::get('reasons', [PpeReasonController::class, 'index'])->middleware('can:ppe.reasons.view')->name('reasons.index');
+            Route::post('reasons', [PpeReasonController::class, 'store'])->middleware('can:ppe.reasons.add')->name('reasons.store');
+            Route::patch('reasons/{ppeReason}', [PpeReasonController::class, 'update'])->middleware('can:ppe.reasons.edit')->name('reasons.update');
+            Route::delete('reasons/{ppeReason}', [PpeReasonController::class, 'destroy'])->middleware('can:ppe.reasons.delete')->name('reasons.destroy');
 
             // Standard kits: a named list of items that fills the Issue PPE form in one click.
-            Route::get('kits', [PpeKitController::class, 'index'])->name('kits.index');
-            Route::post('kits', [PpeKitController::class, 'store'])->name('kits.store');
-            Route::patch('kits/{ppeKit}', [PpeKitController::class, 'update'])->name('kits.update');
-            Route::delete('kits/{ppeKit}', [PpeKitController::class, 'destroy'])->name('kits.destroy');
+            Route::get('kits', [PpeKitController::class, 'index'])->middleware('can:ppe.kits.view')->name('kits.index');
+            Route::post('kits', [PpeKitController::class, 'store'])->middleware('can:ppe.kits.add')->name('kits.store');
+            Route::patch('kits/{ppeKit}', [PpeKitController::class, 'update'])->middleware('can:ppe.kits.edit')->name('kits.update');
+            Route::delete('kits/{ppeKit}', [PpeKitController::class, 'destroy'])->middleware('can:ppe.kits.delete')->name('kits.destroy');
 
             // Excel import of items and ERP codes, with column mapping: upload -> analyse (preview) -> confirm.
-            Route::post('imports', [PpeImportController::class, 'store'])->middleware('throttle:uploads')->name('imports.store');
-            Route::get('imports/{importBatch}', [PpeImportController::class, 'show'])->name('imports.show');
-            Route::post('imports/{importBatch}/analyse', [PpeImportController::class, 'analyse'])->name('imports.analyse');
-            Route::post('imports/{importBatch}/confirm', [PpeImportController::class, 'confirm'])->name('imports.confirm');
-
-            Route::scopeBindings()->group(function (): void {
-                Route::post('items/{ppeItem}/variants', [PpeItemVariantController::class, 'store'])->name('items.variants.store');
-                Route::patch('items/{ppeItem}/variants/{variant}', [PpeItemVariantController::class, 'update'])->name('items.variants.update');
-                Route::delete('items/{ppeItem}/variants/{variant}', [PpeItemVariantController::class, 'destroy'])->name('items.variants.destroy');
+            Route::middleware('can:ppe.items.import')->group(function (): void {
+                Route::post('imports', [PpeImportController::class, 'store'])->middleware('throttle:uploads')->name('imports.store');
+                Route::get('imports/{importBatch}', [PpeImportController::class, 'show'])->name('imports.show');
+                Route::post('imports/{importBatch}/analyse', [PpeImportController::class, 'analyse'])->name('imports.analyse');
+                Route::post('imports/{importBatch}/confirm', [PpeImportController::class, 'confirm'])->name('imports.confirm');
             });
         });
 

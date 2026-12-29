@@ -8,14 +8,13 @@ use App\Http\Requests\Hse\PpeIssueRequest;
 use App\Models\PpeIssue;
 use App\Models\Project;
 use App\Models\User;
-use App\Services\Ppe\PpeRegister;
 use Illuminate\Validation\Validator;
 
 /**
  * PPE for a subcontractor worker: the project, the subcontractor company (by
  * name; a new name adds the company), the worker's name and ID / tally no,
  * plus everything PPE for an employee has (date, reason, deduction, lines).
- * Needs ppe.issue on the project. No "still valid" check: these
+ * Needs ppe.subcontractors.add / edit on the project. No "still valid" check: these
  * workers have no PPE history to compare with.
  */
 final class SubcontractorPpeIssueRequest extends PpeIssueRequest
@@ -31,13 +30,17 @@ final class SubcontractorPpeIssueRequest extends PpeIssueRequest
             ? $issue->project_id
             : Project::query()->where('public_id', (string) $this->input('project'))->value('id');
 
-        $access = app(PpeRegister::class);
         if ($projectId === null) {
-            // No or unknown project on create: validation says so, for a user who works with PPE at all.
-            return ! $issue instanceof PpeIssue && $access->canRead($user);
+            // No or unknown project on create: validation says so, for a user who may add at all.
+            return ! $issue instanceof PpeIssue && $user->can('ppe.subcontractors.add');
         }
 
-        return $access->canIssue($user, (int) $projectId);
+        return $user->can($this->permission(), (int) $projectId);
+    }
+
+    protected function permission(): string
+    {
+        return $this->isUpdate() ? 'ppe.subcontractors.edit' : 'ppe.subcontractors.add';
     }
 
     /** @return array<string, mixed> */

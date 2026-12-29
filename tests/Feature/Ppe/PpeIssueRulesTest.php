@@ -12,7 +12,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-15 10:00', 'Asia/Dubai'));
     $this->project = Project::factory()->create(['company_id' => pivotCompany()->id]);
     $this->worker = Employee::factory()->onProject($this->project)->create();
-    $this->actingAs(userWith([...EMPLOYEES_VIEW, 'ppe.issue'], $this->project));
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...PPE_GIVE], $this->project));
     $this->url = "/api/v1/employees/{$this->worker->public_id}/ppe-issues";
     $this->vest = PpeItem::query()->create(['name' => 'Rules vest', 'unit' => 'NOS', 'validity_days' => 180]);
 });

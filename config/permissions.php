@@ -232,9 +232,78 @@ return [
         'ppe' => [
             'label' => 'PPE',
             // Can be granted per project: a site storekeeper works on their own project only.
-            'permissions' => [
-                'ppe.view' => ['label' => 'View PPE', 'description' => 'Open the PPE pages: the PPE given to workers, when it expires, and project stock.'],
-                'ppe.issue' => ['label' => 'Give PPE', 'description' => 'Record PPE given to a worker, on the PPE pages and on the worker\'s profile. The only permission that allows it. Includes View PPE.', 'includes' => ['ppe.view']],
+            // The lists every project shares, and what the central store sends, count company-wide only.
+            'features' => [
+                'given' => [
+                    'label' => 'PPE given to workers',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'Open the PPE register, with subcontractor workers in it, and see the PPE of a worker on their profile.'],
+                        'add' => ['description' => 'Give PPE to one or many workers, on Issue PPE and on the profile. The only permission that allows it.'],
+                        'edit' => ['description' => 'Change a PPE record of a worker.'],
+                        'delete' => ['description' => 'Delete a PPE record of a worker.'],
+                        'import' => ['description' => 'Bring an old site PPE register in from Excel.'],
+                        'export' => ['description' => 'Download the PPE register, and what was just given, as Excel.'],
+                    ],
+                ],
+                'reports' => [
+                    'label' => 'PPE reports',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'Open Expiring PPE and the Monthly PPE report, and see the PPE card on the dashboard.'],
+                        'export' => ['description' => 'Download these two reports as Excel.'],
+                    ],
+                ],
+                'subcontractors' => [
+                    'label' => 'Subcontractor PPE',
+                    'actions' => [
+                        'view' => ['description' => 'Open Subcontractor PPE: the PPE given to workers of subcontractors.'],
+                        'add' => ['description' => 'Give PPE to a subcontractor worker.'],
+                        'edit' => ['description' => 'Change a PPE record of a subcontractor worker.'],
+                        'delete' => ['description' => 'Delete a PPE record of a subcontractor worker.'],
+                    ],
+                ],
+                'stock' => [
+                    'label' => 'Project stock',
+                    'actions' => [
+                        'view' => ['description' => 'Open Project stock: what was sent to a project, what was given, and what is left.'],
+                        // The central store works for every project, so these count company-wide only.
+                        'add' => ['description' => 'Record PPE the central store sends to a project.', 'company_wide_only' => true],
+                        'edit' => ['description' => 'Change what was sent to a project.', 'company_wide_only' => true],
+                        'delete' => ['description' => 'Delete what was sent to a project.', 'company_wide_only' => true],
+                    ],
+                ],
+                'items' => [
+                    'label' => 'PPE items',
+                    'company_wide_only' => true,
+                    'actions' => [
+                        'view' => ['description' => 'Open the PPE item list.'],
+                        'add' => ['description' => 'Add a PPE item, or a colour or size of one.'],
+                        'edit' => ['description' => 'Change an item, how long it lasts, its colours, sizes and ERP codes.'],
+                        'delete' => ['description' => 'Delete an item, or a colour or size of one.'],
+                        'import' => ['description' => 'Bring items and ERP codes in from Excel. It can add and change items.'],
+                    ],
+                ],
+                'reasons' => [
+                    'label' => 'PPE reasons',
+                    'company_wide_only' => true,
+                    'actions' => [
+                        'view' => ['description' => 'Open the list of reasons for giving PPE.'],
+                        'add' => ['description' => 'Add a reason.'],
+                        'edit' => ['description' => 'Change a reason or its deduction.'],
+                        'delete' => ['description' => 'Delete a reason.'],
+                    ],
+                ],
+                'kits' => [
+                    'label' => 'Standard kits',
+                    'company_wide_only' => true,
+                    'actions' => [
+                        'view' => ['description' => 'Open the list of standard kits.'],
+                        'add' => ['description' => 'Add a standard kit.'],
+                        'edit' => ['description' => 'Change a standard kit.'],
+                        'delete' => ['description' => 'Delete a standard kit.'],
+                    ],
+                ],
             ],
         ],
         'admin' => [
@@ -283,18 +352,6 @@ return [
                 'manpower.team' => ['label' => 'Choose own team', 'description' => 'For a foreman: choose the workers who work with them on a day, with the zone and the category.'],
             ],
         ],
-
-        'ppe_setup' => [
-            'label' => 'PPE setup',
-            // The item list is shared by every project, so only a company-wide grant counts.
-            'company_wide_only' => true,
-            'permissions' => [
-                'ppe.settings' => ['label' => 'Set up PPE', 'description' => 'Items, variants (colour, size, labour/staff), ERP item codes and validity.'],
-                // Central store: sees every project's PPE and stock, so it includes View PPE (company-wide).
-                'ppe.allot' => ['label' => 'Send PPE to projects', 'description' => 'Record PPE the central store sends to a project and see every project\'s stock. Includes View PPE.', 'includes' => ['ppe.view']],
-            ],
-        ],
-
     ],
 
 ];

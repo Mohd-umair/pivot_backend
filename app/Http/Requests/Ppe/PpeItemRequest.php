@@ -13,7 +13,7 @@ final class PpeItemRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('ppe.settings') ?? false;
+        return $this->user()?->can($this->isMethod('POST') ? 'ppe.items.add' : 'ppe.items.edit') ?? false;
     }
 
     /** @return array<string, mixed> */

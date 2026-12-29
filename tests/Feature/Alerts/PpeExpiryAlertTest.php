@@ -37,8 +37,8 @@ beforeEach(function () {
     $this->leaver = Employee::factory()->onProject($this->p1)->create(['employee_no' => '30500']);
     $this->tower = Employee::factory()->onProject($this->p2)->create(['employee_no' => '40001', 'full_name' => 'Tower Worker']);
 
-    $this->officerRole = makeRole([...EMPLOYEES_VIEW, 'ppe.issue'], 'Site PPE');
-    $this->storeRole = makeRole([...EMPLOYEES_VIEW, 'ppe.allot'], 'Central store');
+    $this->officerRole = makeRole([...EMPLOYEES_VIEW, ...PPE_GIVE], 'Site PPE');
+    $this->storeRole = makeRole([...EMPLOYEES_VIEW, ...PPE_STORE], 'Central store');
     $this->officer = activeUser(['email' => 'officer@example.test', 'name' => 'Site Officer']);
     assignRole($this->officer, $this->officerRole, $this->p1);
     $this->store = activeUser(['email' => 'store@example.test', 'name' => 'Store Keeper']);

@@ -56,7 +56,7 @@ enum AlertEvent: string
             self::RefresherDue, self::RefresherOverdue => ['safety.inductions.view'],
             self::CertificateExpiry => ['safety.certificates.view'],
             self::IdExpiry => ['employees.documents.reveal', 'employees.documents.edit'],
-            self::PpeExpiry => ['ppe.view', 'safety.worker-ppe.view'],
+            self::PpeExpiry => ['ppe.reports.view', 'ppe.given.view', 'safety.worker-ppe.view'],
         };
     }
 

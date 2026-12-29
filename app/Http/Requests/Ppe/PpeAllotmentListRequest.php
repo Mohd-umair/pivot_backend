@@ -6,13 +6,12 @@ namespace App\Http\Requests\Ppe;
 
 use App\Models\Project;
 use App\Models\User;
-use App\Services\Ppe\PpeRegister;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Query of the allotment list and of a project's stock: an optional project
- * (required for the stock) where the user may read PPE (ppe.view;
- * ppe.allot includes ppe.view).
+ * Query of the allotment list, a project's stock and the subcontractor list:
+ * an optional project (required for the stock) where the user holds the View
+ * permission of that page.
  */
 final class PpeAllotmentListRequest extends FormRequest
 {
@@ -29,7 +28,13 @@ final class PpeAllotmentListRequest extends FormRequest
             return false; // unknown or deleted project
         }
 
-        return app(PpeRegister::class)->canRead($user, $project?->id);
+        return $user->can($this->permission(), $project);
+    }
+
+    /** The subcontractor list uses the same query. */
+    public function permission(): string
+    {
+        return $this->routeIs('*.subcontractor-issues.*') ? 'ppe.subcontractors.view' : 'ppe.stock.view';
     }
 
     /** @return array<string, mixed> */

@@ -12,7 +12,7 @@ use App\Models\PpeItemVariant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
-/** Colours, sizes and categories of one PPE item. Route group can:ppe.settings. */
+/** Colours, sizes and categories of one PPE item. Each route has its own ppe.items.* permission. */
 final class PpeItemVariantController extends Controller
 {
     public function store(PpeItemVariantRequest $request, PpeItem $ppeItem): JsonResponse

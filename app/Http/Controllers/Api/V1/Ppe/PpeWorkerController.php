@@ -12,7 +12,6 @@ use App\Models\Employee;
 use App\Models\User;
 use App\Queries\PpeWorkerQuery;
 use App\Queries\WorkerFilterOptions;
-use App\Services\Ppe\PpeRegister;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -45,13 +44,13 @@ final class PpeWorkerController extends Controller
     }
 
     /** Project and position choices for the filters. */
-    public function filters(Request $request, WorkerFilterOptions $options, PpeRegister $access): JsonResponse
+    public function filters(Request $request, WorkerFilterOptions $options): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($access->canIssue($user), 403);
+        abort_unless($user->can('ppe.given.add'), 403);
 
-        return response()->json(['data' => $options->for($user, PpeRegister::ISSUE_PERMISSION)]);
+        return response()->json(['data' => $options->for($user, 'ppe.given.add')]);
     }
 
     /** @return Builder<Employee> */

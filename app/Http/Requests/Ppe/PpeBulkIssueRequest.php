@@ -6,8 +6,6 @@ namespace App\Http\Requests\Ppe;
 
 use App\Http\Requests\Hse\PpeIssueRequest;
 use App\Models\PpeItemVariant;
-use App\Models\User;
-use App\Services\Ppe\PpeRegister;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -29,9 +27,7 @@ final class PpeBulkIssueRequest extends PpeIssueRequest
 
     public function authorize(): bool
     {
-        $user = $this->user();
-
-        return $user instanceof User && app(PpeRegister::class)->canIssue($user);
+        return $this->user()?->can('ppe.given.add') ?? false;
     }
 
     /** @return array<string, mixed> */

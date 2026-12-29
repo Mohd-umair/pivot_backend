@@ -59,5 +59,5 @@ it('tells an HSE user they can see PPE on a profile, not give it', function () {
 
     expect($actions(['employees.list.view', ...SAFETY_EDIT]))
         ->toContain('See the PPE given to the worker.')->not->toContain('Give PPE to the worker.')
-        ->and($actions(['employees.list.view', 'ppe.issue']))->toContain('Give PPE to the worker.');
+        ->and($actions(['employees.list.view', ...PPE_GIVE]))->toContain('Give PPE to the worker.');
 });

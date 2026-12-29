@@ -59,6 +59,6 @@ final readonly class DashboardAccess
      */
     public function ppe(User $user, ?int $projectId): ?array
     {
-        return $this->permissions->for($user)->projectIdsWithin($projectId, 'ppe.view');
+        return $this->permissions->for($user)->projectIdsWithin($projectId, 'ppe.reports.view');
     }
 }

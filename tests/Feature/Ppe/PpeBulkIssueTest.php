@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->staff = $on('70003', 'STAFF');
     $this->left = $on('70004', 'LABOUR', null, 'left');
     $this->foreign = $on('70005', 'LABOUR', $this->other);
-    $this->actingAs(userWith([...EMPLOYEES_VIEW, 'ppe.issue'], $this->project));
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...PPE_GIVE], $this->project));
     $this->vest = PpeItem::query()->create(['name' => 'Bulk vest', 'unit' => 'NOS', 'validity_days' => 180]);
     $this->mask = PpeItem::query()->create(['name' => 'Bulk mask', 'unit' => 'NOS']);
 });
@@ -51,7 +51,7 @@ it('lists only the workers the user may give PPE to, with filters', function () 
 });
 
 it('needs the right to give PPE', function () {
-    $this->actingAs(userWith([...EMPLOYEES_VIEW, 'ppe.view'], $this->project));
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...PPE_VIEW], $this->project));
 
     $this->getJson('/api/v1/ppe/workers')->assertForbidden();
     $this->getJson('/api/v1/ppe/workers/ids')->assertForbidden();
@@ -193,8 +193,8 @@ it('exports what was just given, only what the user may see', function () {
         ->and(SensitiveAccessLog::query()->latest('id')->first()->context['export'])->toBe('ppe_issued');
 
     $this->postJson('/api/v1/ppe/bulk-issues.xlsx', ['issues' => []])->assertUnprocessable();
-    $this->actingAs(userWith([...EMPLOYEES_VIEW, 'ppe.issue'], $this->other));
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...PPE_GIVE], $this->other));
     $this->postJson('/api/v1/ppe/bulk-issues.xlsx', ['issues' => $ids])->assertNotFound();
-    $this->actingAs(userWith([...EMPLOYEES_VIEW, 'ppe.view'], $this->project));
-    $this->postJson('/api/v1/ppe/bulk-issues.xlsx', ['issues' => $ids])->assertForbidden();
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, 'ppe.given.add'], $this->project));
+    $this->postJson('/api/v1/ppe/bulk-issues.xlsx', ['issues' => $ids])->assertForbidden(); // needs ppe.given.export
 });

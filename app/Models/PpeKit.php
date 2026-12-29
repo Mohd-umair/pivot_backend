@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * A standard PPE kit: a named list of items (and colour / size, quantity)
- * that fills the Issue PPE form in one click. Admin-editable (ppe.settings).
+ * that fills the Issue PPE form in one click. Admin-editable (ppe.kits.*).
  *
  * @property string $name
  * @property int $sort_order

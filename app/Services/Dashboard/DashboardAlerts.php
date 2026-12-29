@@ -105,7 +105,7 @@ final readonly class DashboardAlerts
             return ['ppe_expired' => null, 'ppe_due_soon' => null];
         }
 
-        $totals = $this->ppe->totals($user, ['project_id' => $projectId], $this->window->today());
+        $totals = $this->ppe->totals($user, 'ppe.reports.view', ['project_id' => $projectId], $this->window->today());
 
         return [
             'ppe_expired' => $this->ppeList($user, $projectId, PpeExpiring::EXPIRED, $totals['expired']),
@@ -117,7 +117,7 @@ final readonly class DashboardAlerts
     private function ppeList(User $user, ?int $projectId, string $status, int $total): array
     {
         $rows = $this->ppe
-            ->query($user, ['project_id' => $projectId, 'status' => $status], $this->window->today())
+            ->query($user, 'ppe.reports.view', ['project_id' => $projectId, 'status' => $status], $this->window->today())
             ->limit(self::WORK_ITEMS)
             ->get();
 

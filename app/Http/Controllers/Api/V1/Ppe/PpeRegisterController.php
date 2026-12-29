@@ -29,8 +29,8 @@ final class PpeRegisterController extends Controller
         $filters = $request->filters();
 
         return PpeRegisterLineResource::collection(
-            $this->register->query($user, $filters)->paginate($request->perPage())->withQueryString()
-        )->additional(['totals' => $this->register->totals($user, $filters)]);
+            $this->register->query($user, $request->permission(), $filters)->paginate($request->perPage())->withQueryString()
+        )->additional(['totals' => $this->register->totals($user, $request->permission(), $filters)]);
     }
 
     public function export(PpeRegisterRequest $request, SensitiveAccessLogger $log): BinaryFileResponse
@@ -42,11 +42,11 @@ final class PpeRegisterController extends Controller
         $log->record(SensitiveAction::Export, $user, null, $request, [
             'export' => 'ppe_register',
             'filters' => array_filter($filters, static fn (mixed $v): bool => $v !== null && $v !== false && $v !== ''),
-            'rows' => $this->register->totals($user, $filters)['lines'],
+            'rows' => $this->register->totals($user, $request->permission(), $filters)['lines'],
         ]);
 
         $today = Carbon::now((string) config('induction.timezone'))->format('Y-m-d');
 
-        return Excel::download(new PpeRegisterExport($this->register->query($user, $filters)), "ppe-register-{$today}.xlsx");
+        return Excel::download(new PpeRegisterExport($this->register->query($user, $request->permission(), $filters)), "ppe-register-{$today}.xlsx");
     }
 }

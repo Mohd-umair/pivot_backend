@@ -69,7 +69,7 @@ return [
                         'Expired lists PPE that is already out of date. Due soon lists PPE that will expire next.',
                         'Click "View all" next to a list to open it on the Expiring PPE page.',
                     ],
-                    'permission' => 'ppe.view',
+                    'permission' => 'ppe.reports.view',
                 ],
                 [
                     'text' => 'Give new PPE to a worker on the Expiring PPE card.',
@@ -78,7 +78,7 @@ return [
                         'The Issue PPE page opens with the worker already chosen. Give the PPE there as usual.',
                     ],
                     'result' => 'Once given, that item leaves the card.',
-                    'permission' => 'ppe.issue',
+                    'permission' => 'ppe.given.add',
                 ],
                 [
                     'text' => 'See how many ID documents have expired or expire soon.',
@@ -581,7 +581,7 @@ return [
                         'Scroll down to the PPE section and click its title to open it.',
                         'Each row shows the date, whether it was new or transferred, the project and the items with their sizes.',
                     ],
-                    'permission' => ['ppe.view', 'safety.worker-ppe.view'],
+                    'permission' => ['ppe.given.view', 'safety.worker-ppe.view'],
                 ],
                 [
                     'text' => 'Give PPE to the worker.',
@@ -592,10 +592,25 @@ return [
                         'To fill the items in one go, choose a kit in Standard kit. Its items appear below: change or remove any of them.',
                         'Choose each item, its Colour / size (or type the Size) and the quantity. Click Add item for more lines.',
                         'Click Save. If an item is still valid, a message says until when: tick Give anyway and click Save again only if the worker really needs a new one.',
-                        'To change a record, click the pencil icon on its row.',
                     ],
                     'result' => 'The PPE appears in the list with its reason, and what the worker pays if anything.',
-                    'permission' => 'ppe.issue',
+                    'permission' => 'ppe.given.add',
+                ],
+                [
+                    'text' => 'Change a PPE record of the worker.',
+                    'steps' => [
+                        'Open the PPE section and click the pencil icon on the row.',
+                        'Change what is wrong and click Save.',
+                    ],
+                    'permission' => 'ppe.given.edit',
+                ],
+                [
+                    'text' => 'Delete a PPE record of the worker.',
+                    'steps' => [
+                        'Open the PPE section and click the bin icon on the row.',
+                        'Click Delete to confirm.',
+                    ],
+                    'permission' => 'ppe.given.delete',
                 ],
                 [
                     'text' => 'Issue or replace the helmet QR tag.',
@@ -1759,18 +1774,26 @@ return [
                         'Click Save for. The button shows how many employees get PPE. If some workers still have a valid item, you see their names. Choose Skip these items for them, or Give anyway, and click Save for again. Employees who get nothing are not counted.',
                     ],
                     'result' => 'A green message says "PPE saved for" and the worker\'s name or the number of workers, and the list PPE just issued opens. If it did not save, a red message starts with "Not saved" and says why. What you ticked stays, so you can fix it and click Save for again.',
-                    'permission' => 'ppe.issue',
+                    'permission' => 'ppe.given.add',
                 ],
                 [
-                    'text' => 'See what you just gave to whom, and export it.',
+                    'text' => 'See what you just gave to whom.',
                     'steps' => [
                         'After you save, the list PPE just issued opens. It has one line per item: the worker, the item with its colour, the size, the quantity and the date it is valid until.',
                         'If some workers were skipped, the list Not given, still valid is below it, with their names and items.',
-                        'Click Export to Excel to download the list. The file has the same columns as the PPE register.',
                         'Click Issue more PPE to start again with the Workers step.',
                     ],
-                    'result' => 'Your browser downloads an Excel file whose name starts with "ppe-issued". The list closes when you leave the page. The PPE register always keeps every item given.',
-                    'permission' => 'ppe.issue',
+                    'result' => 'The list closes when you leave the page. The PPE register always keeps every item given.',
+                    'permission' => 'ppe.given.add',
+                ],
+                [
+                    'text' => 'Download what you just gave as Excel.',
+                    'steps' => [
+                        'Save the PPE. The list PPE just issued opens.',
+                        'Click Export to Excel. The file has the same columns as the PPE register.',
+                    ],
+                    'result' => 'Your browser downloads an Excel file whose name starts with "ppe-issued".',
+                    'permission' => 'ppe.given.export',
                 ],
                 [
                     'text' => 'Check what PPE workers have.',
@@ -1779,7 +1802,7 @@ return [
                         'Click Next and read the What they have column: Valid until, Due soon, Expired or Never given, with the date and colour / size last given.',
                         'If you ticked several workers, the column shows how many of them have the item valid, due soon or expired, and how many were never given it.',
                     ],
-                    'permission' => 'ppe.issue',
+                    'permission' => 'ppe.given.add',
                 ],
                 [
                     'text' => 'Give PPE to one worker with a standard kit, or record PPE transferred from another project.',
@@ -1791,14 +1814,25 @@ return [
                         'Click Save. If an item is still valid, tick Give anyway and click Save again only if the worker really needs a new one.',
                     ],
                     'result' => 'The record appears under PPE issued. In the Items step, the items you gave show their new Valid until date.',
-                    'permission' => 'ppe.issue',
+                    'permission' => 'ppe.given.add',
                 ],
                 [
-                    'text' => 'Change or delete a PPE record.',
+                    'text' => 'Change a PPE record.',
                     'steps' => [
-                        'In the Workers step, tick only that worker. Under PPE issued, below the list, click the pencil icon on the row to change it, or the bin icon to delete it.',
+                        'In the Workers step, tick only that worker.',
+                        'Under PPE issued, below the list, click the pencil icon on the row.',
+                        'Change what is wrong and click Save.',
                     ],
-                    'permission' => 'ppe.issue',
+                    'permission' => 'ppe.given.edit',
+                ],
+                [
+                    'text' => 'Delete a PPE record.',
+                    'steps' => [
+                        'In the Workers step, tick only that worker.',
+                        'Under PPE issued, below the list, click the bin icon on the row.',
+                        'Click Delete to confirm.',
+                    ],
+                    'permission' => 'ppe.given.delete',
                 ],
             ],
         ],
@@ -1814,7 +1848,7 @@ return [
                         'To see one project only, click the "All my projects" box in the top bar and choose the project.',
                         'Type a company, a worker\'s name or an ID in the "Search company, name or ID" box.',
                     ],
-                    'permission' => 'ppe.view',
+                    'permission' => 'ppe.subcontractors.view',
                 ],
                 [
                     'text' => 'Give PPE to a subcontractor worker.',
@@ -1828,14 +1862,23 @@ return [
                         'Click Save.',
                     ],
                     'result' => 'The PPE appears in the list, in the PPE register and in the project\'s stock.',
-                    'permission' => 'ppe.issue',
+                    'permission' => 'ppe.subcontractors.add',
                 ],
                 [
-                    'text' => 'Change or delete subcontractor PPE.',
+                    'text' => 'Change subcontractor PPE.',
                     'steps' => [
-                        'In the list, click the pencil icon on the row to change it, or the bin icon to delete it.',
+                        'In the list, click the pencil icon on the row.',
+                        'Change what is wrong and click Save.',
                     ],
-                    'permission' => 'ppe.issue',
+                    'permission' => 'ppe.subcontractors.edit',
+                ],
+                [
+                    'text' => 'Delete subcontractor PPE.',
+                    'steps' => [
+                        'In the list, click the bin icon on the row.',
+                        'Click Delete to confirm.',
+                    ],
+                    'permission' => 'ppe.subcontractors.delete',
                 ],
             ],
         ],
@@ -1855,7 +1898,7 @@ return [
                         'Click Clear filters to see everything again.',
                     ],
                     'result' => 'The number cards at the top show how many items have expired and how many are due soon.',
-                    'permission' => 'ppe.view',
+                    'permission' => 'ppe.reports.view',
                 ],
                 [
                     'text' => 'Give new PPE to a worker on the list.',
@@ -1864,7 +1907,7 @@ return [
                         'The Issue PPE page opens with the worker already chosen. Give the PPE there as usual.',
                     ],
                     'result' => 'Once given, the worker drops off this list.',
-                    'permission' => 'ppe.issue',
+                    'permission' => 'ppe.given.add',
                 ],
                 [
                     'text' => 'Download the list as Excel.',
@@ -1873,7 +1916,7 @@ return [
                         'Click Download Excel at the top right.',
                     ],
                     'result' => 'You get an Excel file with the rows that match your filters.',
-                    'permission' => 'ppe.view',
+                    'permission' => 'ppe.reports.export',
                 ],
             ],
         ],
@@ -1894,7 +1937,7 @@ return [
                         'Click Clear filters to see everything again.',
                     ],
                     'result' => 'The number cards at the top show how many items, pieces and deductions (AED) match.',
-                    'permission' => 'ppe.view',
+                    'permission' => 'ppe.given.view',
                 ],
                 [
                     'text' => 'Download the register as Excel.',
@@ -1903,15 +1946,15 @@ return [
                         'Click Download Excel at the top right.',
                     ],
                     'result' => 'You get the Site PPE Register Summary (PR-029-01-F02) with the rows that match your filters.',
-                    'permission' => 'ppe.view',
+                    'permission' => 'ppe.given.export',
                 ],
                 [
                     'text' => 'Open a worker\'s PPE.',
                     'steps' => [
                         'Click the worker\'s name in the list.',
                     ],
-                    'result' => 'Their profile opens at the PPE section, where you can see and give PPE.',
-                    'permission' => 'ppe.view',
+                    'result' => 'Their profile opens at the PPE section, with everything they were given.',
+                    'permission' => 'ppe.given.view',
                 ],
                 [
                     'text' => 'Import an old site PPE register from Excel.',
@@ -1924,7 +1967,7 @@ return [
                         'Every change checks the file again. When the numbers under Preview look right, click Import.',
                     ],
                     'result' => 'The PPE is added to each worker\'s history and to this register. Rows the app already has (same worker, item and date) are skipped, so importing a file twice adds nothing. Click Download rows not imported to get the rows with a problem in Excel, fix them and import that file.',
-                    'permission' => 'ppe.issue',
+                    'permission' => 'ppe.given.import',
                 ],
             ],
         ],
@@ -1943,7 +1986,7 @@ return [
                         'The PPE given table shows each item and colour / size with the pieces given. By reason shows why it was given, and By project (when all projects are shown) shows each site.',
                     ],
                     'result' => 'The line at the top shows the pieces given, how many workers got PPE and the total deductions (AED). PPE a worker brought from another project is not counted.',
-                    'permission' => 'ppe.view',
+                    'permission' => 'ppe.reports.view',
                 ],
                 [
                     'text' => 'See the deductions for the month.',
@@ -1954,7 +1997,7 @@ return [
                         'Click a worker\'s name to open their profile at the PPE section.',
                     ],
                     'result' => 'The Deductions heading shows how many deductions there are and their total (AED).',
-                    'permission' => 'ppe.view',
+                    'permission' => 'ppe.reports.view',
                 ],
                 [
                     'text' => 'Download the month as Excel.',
@@ -1963,7 +2006,7 @@ return [
                         'Click Download Excel at the top right.',
                     ],
                     'result' => 'You get one Excel file with the sheets PPE given, By reason, By project (when all projects are shown) and Deductions.',
-                    'permission' => 'ppe.view',
+                    'permission' => 'ppe.reports.export',
                 ],
             ],
         ],
@@ -1980,7 +2023,7 @@ return [
                         'The Stock table shows each item and colour / size: Sent (from the store), Given (to workers) and Left.',
                     ],
                     'result' => 'A red number under Left means more was given than the store sent: check for a missing delivery.',
-                    'permission' => 'ppe.view',
+                    'permission' => 'ppe.stock.view',
                 ],
                 [
                     'text' => 'Record PPE sent to a project.',
@@ -1991,15 +2034,25 @@ return [
                         'Click Save.',
                     ],
                     'result' => 'The allotment appears in the Allotments list and the project\'s stock goes up.',
-                    'permission' => 'ppe.allot',
+                    'permission' => 'ppe.stock.add',
                 ],
                 [
-                    'text' => 'Change or delete an allotment.',
+                    'text' => 'Change an allotment.',
                     'steps' => [
-                        'In the Allotments list, click the pencil icon on the row to change it, or the bin icon to delete it.',
+                        'In the Allotments list, click the pencil icon on the row.',
+                        'Change what is wrong and click Save.',
                     ],
                     'result' => 'The project\'s stock is worked out again.',
-                    'permission' => 'ppe.allot',
+                    'permission' => 'ppe.stock.edit',
+                ],
+                [
+                    'text' => 'Delete an allotment.',
+                    'steps' => [
+                        'In the Allotments list, click the bin icon on the row.',
+                        'Click Delete allotment to confirm.',
+                    ],
+                    'result' => 'The project\'s stock is worked out again.',
+                    'permission' => 'ppe.stock.delete',
                 ],
             ],
         ],
@@ -2017,7 +2070,7 @@ return [
                         'Empty the search box to see all items again.',
                     ],
                     'result' => 'The list shows only the items that match. When the match is a colour, size, who it is for or an ERP item code, the opened item shows only the variants that match.',
-                    'permission' => 'ppe.settings',
+                    'permission' => 'ppe.items.view',
                 ],
                 [
                     'text' => 'Add a PPE item and set how long it lasts.',
@@ -2028,7 +2081,7 @@ return [
                         'Click Save.',
                     ],
                     'result' => 'The item appears in the list and can be given to workers.',
-                    'permission' => 'ppe.settings',
+                    'permission' => 'ppe.items.add',
                 ],
                 [
                     'text' => 'Change an item\'s validity or name.',
@@ -2037,7 +2090,7 @@ return [
                         'Click Edit, change the validity or name, and click Save.',
                     ],
                     'result' => 'New issues use the new validity. Items already given keep the expiry date they were given with.',
-                    'permission' => 'ppe.settings',
+                    'permission' => 'ppe.items.edit',
                 ],
                 [
                     'text' => 'Use an item\'s validity for items already given too.',
@@ -2048,7 +2101,7 @@ return [
                         'Click Save.',
                     ],
                     'result' => 'The expiry date of every such item that workers hold is worked out again from the day it was given. A message says how many changed, and those that are now due or expired show on the Expiring PPE page.',
-                    'permission' => 'ppe.settings',
+                    'permission' => 'ppe.items.edit',
                 ],
                 [
                     'text' => 'Add colours, sizes and ERP item codes.',
@@ -2058,7 +2111,7 @@ return [
                         'Fill in the colour, size and who it is for (labour, staff or engineer); leave a box empty if it does not apply.',
                         'Type the ERP item code if the store has one, and click Save.',
                     ],
-                    'permission' => 'ppe.settings',
+                    'permission' => 'ppe.items.add',
                 ],
                 [
                     'text' => 'Import items and ERP codes from Excel.',
@@ -2071,16 +2124,27 @@ return [
                         'Click Import to save.',
                     ],
                     'result' => 'Items and variants are added. A row whose ERP item code already exists updates that variant instead of adding a second one. Rows with problems are skipped.',
-                    'permission' => 'ppe.settings',
+                    'permission' => 'ppe.items.import',
                 ],
                 [
-                    'text' => 'Stop using an item or a variant.',
+                    'text' => 'Change a colour, size or ERP item code, or stop using an item or a variant.',
                     'steps' => [
                         'Click the item in the list.',
-                        'Turn off Active on the item or on one variant, or use the three dots and click Delete.',
+                        'To change a variant, click the three dots on its row, then Edit. Click Save when done.',
+                        'To stop using the item or one variant, turn off its Active switch.',
+                    ],
+                    'result' => 'What is not active is no longer offered when giving PPE. Workers\' past records still show it.',
+                    'permission' => 'ppe.items.edit',
+                ],
+                [
+                    'text' => 'Delete an item or a variant.',
+                    'steps' => [
+                        'Click the item in the list.',
+                        'Click the three dots next to the item\'s buttons or on the variant\'s row, then Delete.',
+                        'Click Delete item or Delete variant to confirm.',
                     ],
                     'result' => 'It is no longer offered when giving PPE. Workers\' past records still show it.',
-                    'permission' => 'ppe.settings',
+                    'permission' => 'ppe.items.delete',
                 ],
             ],
         ],
@@ -2091,6 +2155,14 @@ return [
             'intro' => 'Why PPE is given to a worker (first issue, damaged, missing...) and whether the worker pays for it. Open it with PPE, then PPE reasons, in the left menu.',
             'actions' => [
                 [
+                    'text' => 'See the reasons.',
+                    'steps' => [
+                        'Open the page with PPE, then PPE reasons, in the left menu.',
+                        'Each row shows the reason, whether the worker pays and how much.',
+                    ],
+                    'permission' => 'ppe.reasons.view',
+                ],
+                [
                     'text' => 'Add a reason.',
                     'steps' => [
                         'Click New reason at the top right.',
@@ -2100,7 +2172,7 @@ return [
                         'Click Save.',
                     ],
                     'result' => 'The reason is offered when giving PPE.',
-                    'permission' => 'ppe.settings',
+                    'permission' => 'ppe.reasons.add',
                 ],
                 [
                     'text' => 'Change a reason or its deduction.',
@@ -2110,15 +2182,24 @@ return [
                         'Click Save.',
                     ],
                     'result' => 'PPE given from now on uses the new values. PPE already given keeps the amount it had.',
-                    'permission' => 'ppe.settings',
+                    'permission' => 'ppe.reasons.edit',
                 ],
                 [
                     'text' => 'Stop using a reason.',
                     'steps' => [
-                        'Turn off Active on the reason\'s row, or use the three dots on the row and click Delete.',
+                        'Turn off Active on the reason\'s row.',
                     ],
                     'result' => 'It is no longer offered when giving PPE. Past records still show it.',
-                    'permission' => 'ppe.settings',
+                    'permission' => 'ppe.reasons.edit',
+                ],
+                [
+                    'text' => 'Delete a reason.',
+                    'steps' => [
+                        'Find the reason in the list, click the three dots on its row, then Delete.',
+                        'Click Delete reason to confirm.',
+                    ],
+                    'result' => 'It is no longer offered when giving PPE. Past records still show it.',
+                    'permission' => 'ppe.reasons.delete',
                 ],
             ],
         ],
@@ -2129,6 +2210,14 @@ return [
             'intro' => 'Ready-made lists of PPE, for example everything a new worker gets. When giving PPE, choosing a kit fills in all its items at once. Open it with PPE, then Standard kits, in the left menu.',
             'actions' => [
                 [
+                    'text' => 'See the standard kits.',
+                    'steps' => [
+                        'Open the page with PPE, then Standard kits, in the left menu.',
+                        'Each row shows the kit and the items in it.',
+                    ],
+                    'permission' => 'ppe.kits.view',
+                ],
+                [
                     'text' => 'Make a standard kit.',
                     'steps' => [
                         'Click New kit at the top right.',
@@ -2138,7 +2227,7 @@ return [
                         'Click Save.',
                     ],
                     'result' => 'The kit is offered in Standard kit when giving PPE.',
-                    'permission' => 'ppe.settings',
+                    'permission' => 'ppe.kits.add',
                 ],
                 [
                     'text' => 'Change a kit.',
@@ -2148,15 +2237,24 @@ return [
                         'Click Save.',
                     ],
                     'result' => 'PPE given from now on uses the new list. PPE already given does not change.',
-                    'permission' => 'ppe.settings',
+                    'permission' => 'ppe.kits.edit',
                 ],
                 [
                     'text' => 'Stop using a kit.',
                     'steps' => [
-                        'Turn off Active on the kit\'s row, or use the three dots on the row and click Delete.',
+                        'Turn off Active on the kit\'s row.',
                     ],
                     'result' => 'It is no longer offered when giving PPE.',
-                    'permission' => 'ppe.settings',
+                    'permission' => 'ppe.kits.edit',
+                ],
+                [
+                    'text' => 'Delete a kit.',
+                    'steps' => [
+                        'Find the kit in the list, click the three dots on its row, then Delete.',
+                        'Click Delete kit to confirm.',
+                    ],
+                    'result' => 'It is no longer offered when giving PPE.',
+                    'permission' => 'ppe.kits.delete',
                 ],
             ],
         ],
