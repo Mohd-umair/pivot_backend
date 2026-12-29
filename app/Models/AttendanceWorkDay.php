@@ -9,6 +9,7 @@ use App\Models\Concerns\HasPublicId;
 use App\Models\Scopes\ProjectScope;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -59,6 +60,20 @@ class AttendanceWorkDay extends Model
             'erp_minutes' => 'integer',
             'erp_other_out_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Days worked on these projects, with those at a shared gate of them where the project is not known.
+     *
+     * @param  Builder<self>  $query
+     * @param  list<int>  $projectIds
+     */
+    public function scopeOnProjects(Builder $query, array $projectIds): void
+    {
+        $query->where(static fn (Builder $q) => $q
+            ->whereIn('project_id', $projectIds)
+            ->orWhere(static fn (Builder $w) => $w->whereNull('project_id')
+                ->whereHas('inDevice.projects', static fn (Builder $p) => $p->whereIn('projects.id', $projectIds))));
     }
 
     public function isFilledFromErp(): bool

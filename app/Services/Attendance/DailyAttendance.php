@@ -97,8 +97,8 @@ final readonly class DailyAttendance
         return AttendanceWorkDay::query()
             ->where('company_id', $user->company_id)
             ->where('work_date', $filters['date'])
-            ->when($mine !== null, fn (Builder $q) => $this->on($q, $mine ?? []))
-            ->when($filters['project_id'] !== null, fn (Builder $q) => $this->on($q, [(int) $filters['project_id']]))
+            ->when($mine !== null, static fn (Builder $q) => $q->onProjects($mine ?? []))
+            ->when($filters['project_id'] !== null, static fn (Builder $q) => $q->onProjects([(int) $filters['project_id']]))
             ->when($filters['who'] === 'unknown', static fn (Builder $q) => $q->whereNull('employee_id')->whereNull('supplier_worker_id'))
             ->when($filters['who'] === 'supplier', static fn (Builder $q) => $q->whereNotNull('supplier_worker_id'))
             ->when(in_array($filters['who'], ['labour', 'staff'], true), static fn (Builder $q) => $q
@@ -107,18 +107,5 @@ final readonly class DailyAttendance
                 ->where('punch_no', 'like', $like)
                 ->orWhereHas('employee', static fn (Builder $e) => $e->where('full_name', 'like', $like))
                 ->orWhereHas('supplierWorker', static fn (Builder $s) => $s->where('name', 'like', $like))));
-    }
-
-    /**
-     * @param  Builder<AttendanceWorkDay>  $query
-     * @param  list<int>  $projectIds
-     * @return Builder<AttendanceWorkDay>
-     */
-    private function on(Builder $query, array $projectIds): Builder
-    {
-        return $query->where(static fn (Builder $q) => $q
-            ->whereIn('project_id', $projectIds)
-            ->orWhere(static fn (Builder $w) => $w->whereNull('project_id')
-                ->whereHas('inDevice.projects', static fn (Builder $p) => $p->whereIn('projects.id', $projectIds))));
     }
 }
