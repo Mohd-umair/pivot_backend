@@ -776,6 +776,7 @@ return [
                     'text' => 'See the chart of a project.',
                     'steps' => [
                         'Choose the project in the project list at the top of the app, or click its name on this page.',
+                        'The left menu is hidden here, so that the chart has more room. Click the three lines at the top left to open it.',
                         'Every box is one person: photo, name and designation. The line above a box goes to the person they work under.',
                         'A drawing of a person with a helmet means that nobody has added a photo yet. Add the photo on the page of the employee.',
                         'A grey box with On leave means the person is on leave now.',
@@ -811,7 +812,7 @@ return [
                 [
                     'text' => 'Put people on the chart.',
                     'steps' => [
-                        'Look at the Not placed yet list. It has the people of this project who have no place yet.',
+                        'Look at the Not placed yet list on the right. It has the people of this project who have no place yet. The Not placed yet button at the top hides the list or shows it again.',
                         'Tick one or more people who work under the same person, then click Place.',
                         'Under Works under, choose their manager. For the head of the project choose Top of the chart (head of the project).',
                         'Choose the tower, the section and the shift if you use them, then click Save.',
