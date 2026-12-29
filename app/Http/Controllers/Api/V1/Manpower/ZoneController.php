@@ -29,9 +29,7 @@ final class ZoneController extends Controller
         return ZoneResource::collection(
             ProjectZone::query()
                 ->whereIn('project_id', $this->access->projects($user)->select('id'))
-                ->with('project')->get()
-                ->sortBy(static fn (ProjectZone $z): string => $z->project->code.'|'.$z->name, SORT_NATURAL | SORT_FLAG_CASE)
-                ->values()
+                ->with('project')->orderByDesc('id')->get()
         );
     }
 

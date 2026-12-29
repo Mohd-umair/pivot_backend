@@ -40,7 +40,7 @@ final readonly class DailyAttendance
             ->when($filters['show'] === 'erp', static fn (Builder $q) => $q->whereNotNull('erp_minutes'))
             ->when($filters['show'] === 'out_differs', static fn (Builder $q) => $q->whereNotNull('erp_other_out_at'))
             ->with(['employee.position', 'employee.currentProject', 'project', 'supplierWorker.supplier', 'inDevice', 'outDevice'])
-            ->orderBy('punch_no')
+            ->orderByRaw('COALESCE(out_at, in_at) DESC')->orderByDesc('id') // latest punch first
             ->paginate($perPage);
     }
 

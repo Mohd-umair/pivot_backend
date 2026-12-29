@@ -1246,7 +1246,7 @@ return [
         'ppe.expiring' => [
             'title' => 'Expiring PPE',
             'route' => '/ppe/expiring',
-            'intro' => 'PPE your workers hold that has expired or will expire soon, soonest first, so the site can plan new issues. Workers are shown under the project they work on now. Open it with PPE, then Expiring PPE, in the left menu.',
+            'intro' => 'PPE your workers hold that has expired or will expire soon, the latest given first, so the site can plan new issues. Workers are shown under the project they work on now. Open it with PPE, then Expiring PPE, in the left menu.',
             'actions' => [
                 [
                     'text' => 'See whose PPE is expired or due soon.',

@@ -107,12 +107,12 @@ it('lists the month\'s deductions with who pays and what was given', function ()
     expect($response->json('totals'))->toEqual(['count' => 2, 'amount' => 80])
         ->and(array_map(fn ($r) => [$r['issued_on'], $r['employee']['employee_no'] ?? null, $r['subcontractor']['name'] ?? null, $r['reason']['name'], $r['amount']], $response->json('data')))
         ->toEqual([
-            ['2026-12-02', '29193', null, 'Missing', 50],
             ['2026-12-12', null, 'Al Noor Scaffolding', 'Issued to subcontractor', 30],
+            ['2026-12-02', '29193', null, 'Missing', 50],
         ])
-        ->and($response->json('data.0.items_text'))->toBe('Monthly helmet (Yellow), Monthly shoes (44)')
-        ->and($response->json('data.1.items_text'))->toBe('Monthly helmet (White) x3')
-        ->and($response->json('data.1.subcontractor.worker_name'))->toBe('Sunil Thapa');
+        ->and($response->json('data.1.items_text'))->toBe('Monthly helmet (Yellow), Monthly shoes (44)')
+        ->and($response->json('data.0.items_text'))->toBe('Monthly helmet (White) x3')
+        ->and($response->json('data.0.subcontractor.worker_name'))->toBe('Sunil Thapa');
 
     expect($this->getJson('/api/v1/ppe/monthly/deductions?month=2026-12&workers=employees')->json('totals.count'))->toBe(1);
 });
@@ -143,9 +143,9 @@ it('downloads the month as one Excel file and logs it', function () {
     ]);
 
     $deductions = $book->getSheetByName('Deductions');
-    expect([$deductions->getCell('A2')->getValue(), $deductions->getCell('C2')->getValue(), $deductions->getCell('F2')->getValue(), $deductions->getCell('J2')->getValue()])
+    expect([$deductions->getCell('A3')->getValue(), $deductions->getCell('C3')->getValue(), $deductions->getCell('F3')->getValue(), $deductions->getCell('J3')->getValue()])
         ->toEqual(['P165', '29193', 'Worker', 50])
-        ->and([$deductions->getCell('C3')->getValue(), $deductions->getCell('D3')->getValue(), $deductions->getCell('F3')->getValue()])
+        ->and([$deductions->getCell('C2')->getValue(), $deductions->getCell('D2')->getValue(), $deductions->getCell('F2')->getValue()])
         ->toEqual(['ANS-114', 'Sunil Thapa', 'Al Noor Scaffolding'])
         ->and($deductions->getCell('A4')->getValue())->toBeNull();
 

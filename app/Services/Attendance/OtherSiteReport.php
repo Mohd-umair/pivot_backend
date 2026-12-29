@@ -33,7 +33,7 @@ final class OtherSiteReport
 {
     /**
      * @param  Filters  $filters
-     * @return Collection<int, Row> most days first
+     * @return Collection<int, Row> latest punch first
      */
     public function rows(int $companyId, array $filters): Collection
     {
@@ -92,7 +92,7 @@ final class OtherSiteReport
             }
         }
 
-        usort($rows, static fn (array $a, array $b): int => [$b['days'], $a['employee']->employee_no] <=> [$a['days'], $b['employee']->employee_no]);
+        usort($rows, static fn (array $a, array $b): int => [$b['last_punch_at'], $b['employee']->id] <=> [$a['last_punch_at'], $a['employee']->id]);
 
         return new Collection($rows);
     }

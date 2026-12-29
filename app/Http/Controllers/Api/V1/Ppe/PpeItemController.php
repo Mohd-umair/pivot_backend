@@ -20,7 +20,7 @@ final class PpeItemController extends Controller
     {
         $items = PpeItem::query()
             ->with(['variants' => fn ($q) => $q->orderBy('category')->orderBy('colour')->orderBy('size')])
-            ->orderBy('sort_order')->orderBy('name')
+            ->orderByDesc('id')
             ->get();
 
         return PpeItemResource::collection($items);

@@ -49,7 +49,7 @@ final class SupplierWorkerController extends Controller
 
         return SupplierWorkerResource::collection($query
             ->when($request->validated('status'), static fn (Builder $q, string $status) => $q->where('is_active', $status === 'active'))
-            ->with(['supplier', 'project'])->orderBy('name')->orderBy('id')
+            ->with(['supplier', 'project'])->orderByDesc('id')
             ->paginate($request->perPage())->withQueryString())
             ->additional(['totals' => [
                 'active' => (int) $totals?->active,

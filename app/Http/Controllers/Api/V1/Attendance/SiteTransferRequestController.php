@@ -30,7 +30,7 @@ final class SiteTransferRequestController extends Controller
 
         $page = $filtered($request->list())->with(self::WITH)
             ->when($request->list() === 'waiting',
-                static fn (Builder $q) => $q->orderByDesc('days')->orderBy('id'),
+                static fn (Builder $q) => $q->orderByDesc('id'),
                 static fn (Builder $q) => $q->orderByDesc('decided_at')->orderByDesc('id'))
             ->paginate($request->perPage());
 

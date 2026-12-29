@@ -16,14 +16,15 @@ it('needs ppe.settings company-wide', function () {
     $this->actingAs(userWith(['hse.edit']))->postJson('/api/v1/ppe/reasons', ['name' => 'X', 'deducts' => false])->assertForbidden();
 });
 
-it('lists the seeded site reasons in order', function () {
+it('lists the reasons with the newest first', function () {
+    $new = PpeReason::query()->create(['name' => 'Lost on site', 'deducts' => true]);
+
     $this->actingAs($this->admin)->getJson('/api/v1/ppe/reasons')
         ->assertOk()
-        ->assertJsonPath('data.0.name', 'First issue')
-        ->assertJsonPath('data.0.deducts', false)
-        ->assertJsonPath('data.4.name', 'Damaged')
-        ->assertJsonPath('data.4.deducts', true)
-        ->assertJsonPath('data.4.deduction_amount', null);
+        ->assertJsonPath('data.0.id', $new->public_id)
+        ->assertJsonPath('data.0.deducts', true)
+        ->assertJsonPath('data.0.deduction_amount', null)
+        ->assertJsonPath('data.*.name', PpeReason::query()->orderByDesc('id')->pluck('name')->all());
 });
 
 it('adds a reason at the end and changes its deduction', function () {

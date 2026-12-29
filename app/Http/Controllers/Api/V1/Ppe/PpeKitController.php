@@ -23,7 +23,7 @@ final class PpeKitController extends Controller
     public function index(): AnonymousResourceCollection
     {
         return PpeKitResource::collection(
-            PpeKit::query()->with(self::WITH)->orderBy('sort_order')->orderBy('name')->get()
+            PpeKit::query()->with(self::WITH)->orderByDesc('id')->get()
         );
     }
 

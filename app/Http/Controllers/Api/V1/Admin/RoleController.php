@@ -26,7 +26,7 @@ final class RoleController extends Controller
 
     public function index(): AnonymousResourceCollection
     {
-        $roles = Role::query()->with('permissions:id,name')->withCount('assignments')->orderBy('name')->get();
+        $roles = Role::query()->with('permissions:id,name')->withCount('assignments')->orderByDesc('id')->get();
 
         return RoleResource::collection($roles);
     }

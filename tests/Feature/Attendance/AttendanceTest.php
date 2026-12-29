@@ -140,7 +140,7 @@ it('lists workers whose latest punches are at another site, with the days in a r
 
     $rows = awayRows();
 
-    expect(array_map(fn (array $r): int => $r['days'], $rows))->toBe([1 => 2, 4 => 1, 7 => 1])
+    expect(array_map(fn (array $r): int => $r['days'], $rows))->toBe([7 => 1, 4 => 1, 1 => 2]) // latest punch first
         ->and($rows['1']['since'])->toBe('2026-12-20')
         ->and($rows['1']['project']['code'])->toBe('P165')
         ->and($rows['1']['site']['projects'][0]['code'])->toBe('P172')
@@ -148,7 +148,7 @@ it('lists workers whose latest punches are at another site, with the days in a r
         ->and(array_column($rows['7']['site']['projects'], 'code'))->toBe(['P165', 'P166'])
         ->and(array_keys(awayRows('?min_days=2')))->toBe([1])
         ->and(array_keys(awayRows('?search=4')))->toBe([4])
-        ->and(array_keys(awayRows("?project={$this->p172->public_id}")))->toBe([1, 4, 7])
+        ->and(array_keys(awayRows("?project={$this->p172->public_id}")))->toBe([7, 4, 1])
         ->and(array_keys(awayRows("?project={$this->p166->public_id}")))->toBe([7])
         ->and(AttendanceSync::query()->sole()->counts)->toMatchArray(['people' => 8, 'unknown_people' => 1, 'new_devices' => 4]);
 });
