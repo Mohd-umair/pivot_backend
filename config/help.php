@@ -766,6 +766,169 @@ return [
             ],
         ],
 
+        'org-chart' => [
+            'title' => 'Organisation chart',
+            'route' => '/org-chart',
+            'intro' => 'Who works under whom on a project: staff, foremen and charge hands, each with a photo. Open it with Organisation, then Organisation chart, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'See the chart of a project.',
+                    'steps' => [
+                        'Choose the project in the project list at the top of the app, or click its name on this page.',
+                        'Every box is one person: photo, name and designation. The line above a box goes to the person they work under.',
+                        'A grey box with On leave means the person is on leave now.',
+                        'The number at the right of a box is how many people are below. Click it to close or open that part. Open all and Close all do it for the whole chart.',
+                    ],
+                    'result' => 'Transfers, leave and people who left change on the chart by themselves.',
+                    'permission' => 'org-chart.chart.view',
+                ],
+                [
+                    'text' => 'See one tower only.',
+                    'steps' => [
+                        'Click the name of the tower above the chart. The number is how many people work there.',
+                        'Click All towers to see the whole project again.',
+                    ],
+                    'permission' => 'org-chart.chart.view',
+                ],
+                [
+                    'text' => 'Find a person on the chart.',
+                    'steps' => [
+                        'Type a name or employee number in the Find a person box.',
+                        'Click the person in the list. The chart moves to their box and marks it.',
+                    ],
+                    'permission' => 'org-chart.chart.view',
+                ],
+                [
+                    'text' => 'Make the chart bigger or smaller.',
+                    'steps' => [
+                        'Click the plus or minus above the chart. Click Fit to see the full width.',
+                        'Hold the empty space of the chart with the mouse and pull to move it.',
+                    ],
+                    'permission' => 'org-chart.chart.view',
+                ],
+                [
+                    'text' => 'Put people on the chart.',
+                    'steps' => [
+                        'Look at the Not placed yet list. It has the people of this project who have no place yet.',
+                        'Tick one or more people who work under the same person, then click Place.',
+                        'Under Works under, choose their manager. For the head of the project choose Top of the chart (head of the project).',
+                        'Choose the tower, the section and the shift if you use them, then click Save.',
+                    ],
+                    'result' => 'The people move from the list to the chart.',
+                    'permission' => 'org-chart.chart.edit',
+                ],
+                [
+                    'text' => 'Change who somebody works under, or their tower.',
+                    'steps' => [
+                        'Click the box of the person.',
+                        'Change Works under, Tower, Section or Shift.',
+                        'Everybody under them moves with them. To give the whole team the same tower, section and shift too, tick Also for everybody under them.',
+                        'Click Save.',
+                    ],
+                    'permission' => 'org-chart.chart.edit',
+                ],
+                [
+                    'text' => 'Take somebody off the chart.',
+                    'steps' => [
+                        'Click the box of the person, then click Take off the chart, and confirm.',
+                    ],
+                    'result' => 'The person and everybody under them go back to Not placed yet. Their employee record does not change.',
+                    'permission' => 'org-chart.chart.edit',
+                ],
+                [
+                    'text' => 'Add somebody who belongs to another project.',
+                    'steps' => [
+                        'Click From another project at the bottom of the Not placed yet list.',
+                        'Type the name or employee number, and click the person.',
+                        'Choose who they work under here, then click Save.',
+                    ],
+                    'result' => 'Their box shows the code of their own project. They stay on this chart until you take them off.',
+                    'permission' => 'org-chart.chart.edit',
+                ],
+                [
+                    'text' => 'Fill the chart from Excel.',
+                    'steps' => [
+                        'Click Upload Excel at the top, then Download the list of people. It has everybody of this project.',
+                        'In the Reports to column write the employee number of the manager. For the head of the project write TOP.',
+                        'Tower, Section and Shift can stay empty. Towers and sections must already be on the Chart setup page.',
+                        'Save the file, drop it in the box and click Check file. You see how many people are new or changed, and the rows with a problem.',
+                        'Click Save chart.',
+                    ],
+                    'result' => 'People without a number in Reports to stay as they are, so you can upload the list in parts.',
+                    'permission' => 'org-chart.chart.import',
+                ],
+            ],
+        ],
+
+        'org-chart.setup' => [
+            'title' => 'Chart setup',
+            'route' => '/chart-setup',
+            'intro' => 'The towers and coloured sections of a project, and which designations the charts show. Open it with Organisation, then Chart setup, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'See the towers and sections of a project.',
+                    'steps' => [
+                        'Choose the project in the project list at the top of the app.',
+                        'People is how many people on the chart are in that tower or section.',
+                    ],
+                    'permission' => 'org-chart.towers.view',
+                ],
+                [
+                    'text' => 'Add a tower.',
+                    'steps' => [
+                        'Click Add tower.',
+                        'Type the name as the site calls it, for example Tower 1, and click Add tower.',
+                    ],
+                    'result' => 'A project of villas needs no towers.',
+                    'permission' => 'org-chart.towers.add',
+                ],
+                [
+                    'text' => 'Add a section.',
+                    'steps' => [
+                        'Click Add section.',
+                        'Type the name, for example Engineering, choose a colour and click Add section.',
+                    ],
+                    'result' => 'People of this section stand in a block of that colour on the chart.',
+                    'permission' => 'org-chart.towers.add',
+                ],
+                [
+                    'text' => 'Change a tower or a section.',
+                    'steps' => [
+                        'Click the pencil at the end of the row.',
+                        'Change the name, the colour, or the Order (1 comes first), and click Save.',
+                        'When the work in a tower is finished, choose Not in use under Status. It is not offered for new people any more.',
+                    ],
+                    'permission' => 'org-chart.towers.edit',
+                ],
+                [
+                    'text' => 'Delete a tower or a section added by mistake.',
+                    'steps' => [
+                        'Click the bin at the end of the row, then click Delete.',
+                        'If people are still in it, move them on the chart first.',
+                    ],
+                    'permission' => 'org-chart.towers.delete',
+                ],
+                [
+                    'text' => 'See which designations the charts show.',
+                    'steps' => [
+                        'Go to Designations on the chart, lower on the page.',
+                        'On the chart is how many of the people with this designation the charts show.',
+                    ],
+                    'permission' => 'org-chart.designations.view',
+                ],
+                [
+                    'text' => 'Show or hide a designation on all charts.',
+                    'steps' => [
+                        'Type the designation in the search box under Designations on the chart.',
+                        'In the Show column choose Always or Never.',
+                        'Automatic shows staff, foremen and charge hands, but no labour.',
+                    ],
+                    'result' => 'It is saved at once, for the charts of all projects.',
+                    'permission' => 'org-chart.designations.edit',
+                ],
+            ],
+        ],
+
         'attendance.daily' => [
             'title' => 'Daily attendance',
             'route' => '/attendance/daily',

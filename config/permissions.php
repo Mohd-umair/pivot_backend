@@ -462,6 +462,43 @@ return [
                 ],
             ],
         ],
+        'org-chart' => [
+            'label' => 'Organisation chart',
+            // Can be granted per project: each site keeps its own chart.
+            'features' => [
+                'chart' => [
+                    'label' => 'Chart',
+                    'description' => 'Who works under whom on a project',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'Open the organisation chart of a project, with photos and who is on leave.'],
+                        'edit' => ['description' => 'Put people on the chart, choose who they work under, move them or take them off.'],
+                        'import' => ['description' => 'Fill the chart from Excel. It can add and move people.'],
+                    ],
+                ],
+                'towers' => [
+                    'label' => 'Towers and sections',
+                    'description' => 'Towers and coloured sections of a project',
+                    'needs' => ['employees.list.view'],
+                    'actions' => [
+                        'view' => ['description' => 'Open Chart setup: the towers and sections of a project, with how many people each has.'],
+                        'add' => ['description' => 'Add a tower or a section.'],
+                        'edit' => ['description' => 'Change a tower or a section, or set a tower to Not in use.'],
+                        'delete' => ['description' => 'Delete a tower or a section that has nobody.'],
+                    ],
+                ],
+                'designations' => [
+                    'label' => 'Designations on the chart',
+                    'description' => 'Which designations the charts of all projects show',
+                    'needs' => ['org-chart.towers.view'],
+                    'company_wide_only' => true,
+                    'actions' => [
+                        'view' => ['description' => 'See on Chart setup which designations the charts show.'],
+                        'edit' => ['description' => 'Show or hide a designation on the charts of all projects.'],
+                    ],
+                ],
+            ],
+        ],
         'admin' => [
             'label' => 'Administration',
             // Admin rights act on the whole system, so a project-level grant

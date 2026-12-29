@@ -21,6 +21,8 @@ return [
         ['path' => '/dashboard', 'label' => 'Dashboard'],
         ['path' => '/employees', 'label' => 'Employees'],
         ['path' => '/employees/new', 'label' => 'Employees: add employee'],
+        ['path' => '/org-chart', 'label' => 'Organisation chart'],
+        ['path' => '/chart-setup', 'label' => 'Chart setup'],
         ['path' => '/attendance/other-site', 'label' => 'At another site'],
         ['path' => '/attendance/transfers', 'label' => 'Transfer requests'],
         ['path' => '/inductions', 'label' => 'Inductions'],
@@ -46,5 +48,6 @@ return [
         'shield_person', 'apartment', 'settings', 'menu', 'notifications', 'history', 'event',
         'calendar_month', 'assignment', 'checklist', 'construction', 'engineering', 'warning',
         'info', 'help', 'link', 'open_in_new', 'list', 'table_view', 'search', 'mail',
+        'account_tree', 'domain',
     ],
 ];
