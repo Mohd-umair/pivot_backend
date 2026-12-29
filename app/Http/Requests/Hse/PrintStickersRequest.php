@@ -14,7 +14,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * POST /helmet-tags/print. Every worker must be in the user's projects
- * (ProjectScope) and the user must hold qr.manage on each worker's project.
+ * (ProjectScope) and the user must hold qr.tags.print on each worker's project.
  */
 final class PrintStickersRequest extends FormRequest
 {
@@ -55,7 +55,7 @@ final class PrintStickersRequest extends FormRequest
                 return;
             }
             foreach ($found as $employee) {
-                Gate::authorize('manageQr', $employee);
+                Gate::authorize('printQr', $employee);
             }
         }];
     }

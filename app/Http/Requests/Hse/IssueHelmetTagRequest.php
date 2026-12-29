@@ -19,7 +19,7 @@ final class IssueHelmetTagRequest extends FormRequest
     {
         $employee = $this->route('employee');
 
-        return $employee instanceof Employee && ($this->user()?->can('manageQr', $employee) ?? false);
+        return $employee instanceof Employee && ($this->user()?->can('issueQr', $employee) ?? false);
     }
 
     /** @return array<string, mixed> */

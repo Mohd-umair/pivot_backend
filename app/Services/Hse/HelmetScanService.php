@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 /**
  * Answers a helmet scan. Three outcomes, every one logged (qr_scan):
  *  - invalid: unknown, lost or revoked code;
- *  - limited: anyone without qr.scan on the worker's project sees only
+ *  - limited: anyone without qr.tags.scan on the worker's project sees only
  *    name, photo and project (enough to return a helmet, not to profile someone);
  *  - full:    the emergency card. The medical-alert flag is added only for
  *    holders of medical.view; the diagnosis itself is never shown.
@@ -87,7 +87,7 @@ final readonly class HelmetScanService
     private function card(Employee $employee, bool $medical): array
     {
         $employee->load([
-            // The scanner may hold qr.scan without employees.view: skip ProjectScope here.
+            // The scanner may hold qr.tags.scan without employees.view: skip ProjectScope here.
             'compliance' => fn ($q) => $q->withoutGlobalScopes(),
             'emergencyContacts' => fn ($q) => $q->orderByDesc('is_primary')->orderBy('id'),
         ]);

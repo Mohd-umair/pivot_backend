@@ -146,7 +146,7 @@ it('counts only the user\'s projects and hides induction numbers without hse.vie
 });
 
 it('requires employees.view for the list', function () {
-    $this->actingAs(userWith(['qr.scan']))->getJson('/api/v1/employees')->assertForbidden();
+    $this->actingAs(userWith(['qr.tags.scan']))->getJson('/api/v1/employees')->assertForbidden();
 });
 
 it('rejects guests', function () {
@@ -170,7 +170,7 @@ it('shows the profile with abilities for the signed-in user', function () {
         ->assertJsonPath('data.id', $employee->public_id)
         ->assertJsonPath('data.project.code', 'P172C')
         ->assertJsonPath('data.abilities', ['update' => false, 'delete' => false, 'view_sensitive' => false, 'hse_view' => false, 'hse_edit' => false,
-            'ppe_view' => false, 'ppe_issue' => false, 'qr_manage' => false,
+            'ppe_view' => false, 'ppe_issue' => false, 'qr_add' => false, 'qr_delete' => false, 'qr_print' => false,
             'medical_view' => false, 'medical_edit' => false, 'medical_summary' => false,
         ]);
 });

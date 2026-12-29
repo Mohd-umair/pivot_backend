@@ -62,7 +62,9 @@ final readonly class RoleService
         if ($permissions !== null) {
             /** @var list<string> $current */
             $current = $role->permissions()->pluck('name')->all();
-            $this->grants->assertCanGrant($actor, array_values(array_diff($permissions, $current)));
+            // What the role's permissions already include is not new to it (Add brings View).
+            $has = array_merge($current, ...array_map($this->catalog->expand(...), $current));
+            $this->grants->assertCanGrant($actor, array_values(array_diff($permissions, $has)));
         }
 
         return DB::transaction(function () use ($role, $data, $permissions): Role {

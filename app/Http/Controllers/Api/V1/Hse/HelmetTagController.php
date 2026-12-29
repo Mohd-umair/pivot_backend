@@ -10,8 +10,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Hse\HelmetTagListRequest;
 use App\Http\Requests\Hse\IssueHelmetTagRequest;
 use App\Http\Requests\Hse\PrintStickersRequest;
-use App\Http\Resources\Employees\EmployeeListResource;
 use App\Http\Resources\Hse\HelmetTagResource;
+use App\Http\Resources\Hse\HelmetTagRowResource;
 use App\Models\Employee;
 use App\Models\HelmetTag;
 use App\Models\User;
@@ -27,8 +27,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Helmet QR tags (QR & Stickers page): the workers whose tags the user
- * manages, counts per tag state, issue / reissue / revoke one worker's tag,
- * print sticker sheets. Needs qr.manage.
+ * may see, counts per tag state, issue / reissue / revoke one worker's tag,
+ * print sticker sheets. The routes name the qr.tags permission of each.
  */
 final class HelmetTagController extends Controller
 {
@@ -37,13 +37,13 @@ final class HelmetTagController extends Controller
         private readonly HelmetTagRoster $roster,
     ) {}
 
-    /** Workers on projects where the user holds qr.manage, each with their active tag. */
+    /** Workers on projects where the user holds qr.tags.view, each with their active tag. */
     public function index(HelmetTagListRequest $request): AnonymousResourceCollection
     {
         /** @var User $user */
         $user = $request->user();
 
-        return EmployeeListResource::collection(
+        return HelmetTagRowResource::collection(
             $this->roster->query($user, $request->filters())->paginate($request->perPage())->withQueryString()
         );
     }
@@ -80,7 +80,7 @@ final class HelmetTagController extends Controller
 
     public function revoke(Employee $employee): Response
     {
-        Gate::authorize('manageQr', $employee);
+        Gate::authorize('revokeQr', $employee);
 
         if ($this->issuer->revoke($employee) === null) {
             throw ValidationException::withMessages(['tag' => 'This worker has no active helmet tag.']);

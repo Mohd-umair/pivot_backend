@@ -24,9 +24,9 @@ beforeEach(function () {
     $this->worker = Employee::factory()->onProject($this->p1)->create(['full_name' => 'Ravi Kumar']);
 
     // The starting roles' permissions (database/seeders/data/default_roles.php).
-    $this->nurse = userWith(['employees.view', 'medical.view', 'medical.edit', 'qr.scan'], $this->p1);
-    $this->hseAdmin = userWith(['employees.view', 'sensitive.view', 'hse.edit', 'qr.manage', 'qr.scan'], $this->p1);
-    $this->hseManager = userWith(['employees.view', 'sensitive.view', 'hse.edit', 'medical.summary', 'qr.manage', 'qr.scan'], $this->p1);
+    $this->nurse = userWith(['employees.view', 'medical.view', 'medical.edit', 'qr.tags.scan'], $this->p1);
+    $this->hseAdmin = userWith(['employees.view', 'sensitive.view', 'hse.edit', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan'], $this->p1);
+    $this->hseManager = userWith(['employees.view', 'sensitive.view', 'hse.edit', 'medical.summary', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan'], $this->p1);
 });
 
 function medicalUrl(Employee $e, string $path = 'screenings'): string

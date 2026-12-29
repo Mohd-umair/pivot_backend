@@ -116,7 +116,7 @@ it('merges two roles without duplicates and names every role that grants a line'
 
 it('works for a role created at runtime with any name', function () {
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view', 'qr.manage'], 'Brand New Site Role'));
+    assignRole($user, makeRole(['employees.view', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], 'Brand New Site Role'));
 
     $data = $this->actingAs($user)->getJson('/api/v1/me/help/qr')->assertOk()->json('data');
 

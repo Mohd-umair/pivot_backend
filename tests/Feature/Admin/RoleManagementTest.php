@@ -9,7 +9,7 @@ use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
     $this->admin = activeUser();
-    assignRole($this->admin, makeRole(['roles.manage', 'employees.view', 'qr.scan', 'hse.edit'], 'Role Admin'));
+    assignRole($this->admin, makeRole(['roles.manage', 'employees.view', 'qr.tags.scan', 'hse.edit'], 'Role Admin'));
 });
 
 it('blocks escalation: a role admin cannot add permissions they do not hold', function () {
@@ -27,8 +27,19 @@ it('allows keeping permissions the editor does not hold while changing others', 
     $role = makeRole(['employees.view', 'medical.view'], 'Nurse');
     Sanctum::actingAs($this->admin);
 
-    $this->patchJson("/api/v1/admin/roles/{$role->public_id}", ['permissions' => ['medical.view', 'qr.scan']])
-        ->assertOk()->assertJsonPath('data.permissions', ['medical.view', 'qr.scan']);
+    $this->patchJson("/api/v1/admin/roles/{$role->public_id}", ['permissions' => ['medical.view', 'qr.tags.scan']])
+        ->assertOk()->assertJsonPath('data.permissions', ['medical.view', 'qr.tags.scan']);
+});
+
+it('accepts what a kept permission already includes, but nothing beyond it', function () {
+    // The editor shows View ticked with Add and sends both; the role had it all along.
+    $role = makeRole(['employees.view', 'qr.tags.add'], 'Tag Clerk');
+    Sanctum::actingAs($this->admin);
+
+    $this->patchJson("/api/v1/admin/roles/{$role->public_id}", ['permissions' => ['employees.view', 'qr.tags.add', 'qr.tags.view']])
+        ->assertOk();
+    $this->patchJson("/api/v1/admin/roles/{$role->public_id}", ['permissions' => ['employees.view', 'qr.tags.add', 'qr.tags.delete']])
+        ->assertStatus(422);
 });
 
 it('refuses to delete a role that is still assigned', function () {
@@ -49,10 +60,10 @@ it('lets an admin create a role with permissions from the catalog', function () 
     $this->postJson('/api/v1/admin/roles', [
         'name' => 'Site Security',
         'colour' => '#123456',
-        'permissions' => ['employees.view', 'qr.scan'],
+        'permissions' => ['employees.view', 'qr.tags.scan'],
     ])->assertCreated()
         ->assertJsonPath('data.name', 'Site Security')
-        ->assertJsonPath('data.permissions', ['employees.view', 'qr.scan']);
+        ->assertJsonPath('data.permissions', ['employees.view', 'qr.tags.scan']);
 
     expect(Activity::query()->where('event', 'permissions_changed')->exists())->toBeTrue();
 });
@@ -108,7 +119,7 @@ it('uses ULIDs, never numeric ids, in URLs', function () {
 });
 
 it('offers the deleted role when its name is used again, on create, clone and rename', function () {
-    $deleted = makeRole(['employees.view', 'qr.scan'], 'Gate Guard');
+    $deleted = makeRole(['employees.view', 'qr.tags.scan'], 'Gate Guard');
     $other = makeRole(['employees.view'], 'Other');
     Sanctum::actingAs($this->admin);
     $this->deleteJson("/api/v1/admin/roles/{$deleted->public_id}")->assertNoContent();
@@ -140,7 +151,7 @@ it('offers nothing to restore when a live role has the name', function () {
 });
 
 it('restores a deleted role with its permissions and nobody assigned', function () {
-    $role = makeRole(['employees.view', 'qr.scan'], 'Gate Guard');
+    $role = makeRole(['employees.view', 'qr.tags.scan'], 'Gate Guard');
     $holder = activeUser();
     $assignment = assignRole($holder, $role);
     Sanctum::actingAs($this->admin);
@@ -150,7 +161,7 @@ it('restores a deleted role with its permissions and nobody assigned', function 
     $this->postJson("/api/v1/admin/roles/{$role->public_id}/restore")
         ->assertOk()
         ->assertJsonPath('data.id', $role->public_id)
-        ->assertJsonPath('data.permissions', ['employees.view', 'qr.scan'])
+        ->assertJsonPath('data.permissions', ['employees.view', 'qr.tags.scan'])
         ->assertJsonPath('data.assignments_count', 0);
 
     $role->refresh();

@@ -12,14 +12,16 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Workers on the QR & Stickers page: only those on projects where the user
- * holds qr.manage, each with their active helmet tag. Gives the page its
+ * may view tags, each with their active helmet tag. Gives the page its
  * rows, the counts per tag state and "select all that match" for printing.
  *
  * @phpstan-type Filters array{search?: string|null, project?: list<string>, status?: list<string>, tag?: string|null, sort?: string|null, direction?: string|null}
  */
 final readonly class HelmetTagRoster
 {
-    public const string PERMISSION = 'qr.manage';
+    private const string VIEW = 'qr.tags.view';
+
+    private const string PRINT = 'qr.tags.print';
 
     /** Tag states the page filters on (an active tag, printed or not; or no active tag). */
     public const array STATES = ['none', 'unprinted', 'printed'];
@@ -33,10 +35,10 @@ final readonly class HelmetTagRoster
      * @param  Filters  $filters
      * @return Builder<Employee>
      */
-    public function query(User $user, array $filters): Builder
+    public function query(User $user, array $filters, string $permission = self::VIEW): Builder
     {
         $query = $this->list->build([...$filters, 'with_tag' => true]);
-        $projectIds = $this->permissions->for($user)->projectIdsWith(self::PERMISSION);
+        $projectIds = $this->permissions->for($user)->projectIdsWith($permission);
 
         return $projectIds === null ? $query : $query->whereIn('employees.current_project_id', $projectIds);
     }
@@ -63,15 +65,15 @@ final readonly class HelmetTagRoster
     }
 
     /**
-     * Ids of the first $limit workers that match, in list order, plus how many
-     * match in all (so the page can say "first 180 of 412").
+     * Ids of the first $limit workers that match and whose sticker the user may
+     * print, in list order, plus how many there are in all (so the page can say "first 180 of 412").
      *
      * @param  Filters  $filters
      * @return array{ids: list<string>, total: int}
      */
     public function selectable(User $user, array $filters, int $limit): array
     {
-        $query = $this->query($user, $filters);
+        $query = $this->query($user, $filters, self::PRINT);
         $total = (clone $query)->reorder()->count();
 
         /** @var list<string> $ids */

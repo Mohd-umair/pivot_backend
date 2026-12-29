@@ -25,9 +25,9 @@ beforeEach(function () {
     $this->otherDocument = EmployeeIdentityDocument::factory()->emiratesId()->create(['employee_id' => $this->worker->id]);
 
     $this->hr = userWith(['employees.view', 'hr.edit', 'sensitive.view', 'import.run'], $this->p1);
-    $this->hseAdmin = userWith(['employees.view', 'sensitive.view', 'hse.edit', 'qr.manage', 'qr.scan'], $this->p1);
-    $this->nurse = userWith(['employees.view', 'medical.view', 'medical.edit', 'qr.scan'], $this->p1);
-    $this->viewer = userWith(['employees.view', 'qr.scan'], $this->p1);
+    $this->hseAdmin = userWith(['employees.view', 'sensitive.view', 'hse.edit', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan'], $this->p1);
+    $this->nurse = userWith(['employees.view', 'medical.view', 'medical.edit', 'qr.tags.scan'], $this->p1);
+    $this->viewer = userWith(['employees.view', 'qr.tags.scan'], $this->p1);
 });
 
 function pdfUpload(string $name = 'passport scan.pdf'): UploadedFile

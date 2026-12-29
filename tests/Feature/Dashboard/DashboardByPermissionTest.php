@@ -62,7 +62,7 @@ function filledKeys(array $values): array
 }
 
 it('gives the medical worklist, and no IDs or inductions, to someone with medical.view', function () {
-    [$figures, $alerts] = dashboardOf(userWith(['employees.view', 'medical.view', 'medical.edit', 'qr.scan'], $this->p1));
+    [$figures, $alerts] = dashboardOf(userWith(['employees.view', 'medical.view', 'medical.edit', 'qr.tags.scan'], $this->p1));
 
     expect(filledKeys($figures))->toBe([])
         ->and(filledKeys($alerts))->toBe(['screening_pre_employment', 'screening_post_induction'])
