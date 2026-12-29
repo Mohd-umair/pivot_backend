@@ -23,6 +23,12 @@ final readonly class ManpowerAccess
     /** A timekeeper settling attendance problems. */
     public const string CORRECT = 'manpower.correct';
 
+    /** Confirming the absent list. */
+    public const string ABSENT = 'manpower.absent';
+
+    /** Seeing daily attendance and the manpower report. */
+    public const string VIEW = 'manpower.view';
+
     public function __construct(private PermissionResolver $permissions) {}
 
     /** @return list<int>|null null = every project */

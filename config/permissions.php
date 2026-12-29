@@ -95,10 +95,11 @@ return [
             'label' => 'Manpower',
             // Can be granted per project: a timekeeper or engineer sees their own site only.
             'permissions' => [
-                'manpower.view' => ['label' => 'View daily attendance', 'description' => 'See who worked on a day, with in, out and hours from the punch machines.'],
+                'manpower.view' => ['label' => 'View daily attendance', 'description' => 'See who worked on a day, with in, out and hours from the punch machines, and the daily manpower report.'],
                 'manpower.manage' => ['label' => 'Set up zones and supplier workers', 'description' => 'Add and change the zones of a project and the workers of labour suppliers. Includes View daily attendance.', 'includes' => ['manpower.view']],
                 'manpower.approve' => ['label' => 'Approve teams', 'description' => 'For an engineer: check the team a foreman sends for a day, then approve it or send it back with a reason.'],
                 'manpower.correct' => ['label' => 'Correct attendance', 'description' => 'For a timekeeper: settle missing punches and people without a foreman, each with a reason. Includes View daily attendance.', 'includes' => ['manpower.view']],
+                'manpower.absent' => ['label' => 'Confirm absent list', 'description' => 'For the head of a project: confirm who was absent on a day. Includes View daily attendance.', 'includes' => ['manpower.view']],
                 'manpower.team' => ['label' => 'Choose own team', 'description' => 'For a foreman: choose the workers who work with them on a day, with the zone and the category.'],
             ],
         ],

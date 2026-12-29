@@ -749,6 +749,61 @@ return [
                 ],
             ],
         ],
+
+        'manpower.report' => [
+            'title' => 'Daily manpower report',
+            'route' => '/manpower/report',
+            'intro' => 'How much labour worked at a project on a day, Pivot and suppliers apart, and who was absent. It is made from the punches and the foremen\'s teams by itself. Open it with Attendance, then Manpower report, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'Read the report of a day.',
+                    'steps' => [
+                        'Choose the project and the day at the top. The page opens on yesterday, because today is not over yet.',
+                        'The cards show how many people worked. Hours, below them, is the time of all of them together. No break is taken off.',
+                        'Under By foreman, each row is one foreman, zone and category, with the number of people in each trade. The hours are written under the number.',
+                        'In no team means that people punched but no foreman chose them.',
+                        'Under By category you see each kind of work on its own.',
+                    ],
+                    'result' => 'Teams tells you how many foremen\'s teams the engineer has approved. Until all are approved, the numbers can still change.',
+                    'permission' => 'manpower.view',
+                ],
+                [
+                    'text' => 'See the total of the month so far.',
+                    'steps' => [
+                        'Scroll down to Month so far.',
+                        'Each row is one day. The last row adds up all days from the first of the month to the day you chose. It counts man-days: someone who worked ten days counts ten times.',
+                    ],
+                    'permission' => 'manpower.view',
+                ],
+                [
+                    'text' => 'Get the report as Excel.',
+                    'steps' => [
+                        'Choose the project and the day, then click Excel.',
+                        'The file has five sheets: Daily manpower, By category, Month so far, People and Absent.',
+                    ],
+                    'result' => 'The file is saved in the downloads of your computer.',
+                    'permission' => 'manpower.view',
+                ],
+                [
+                    'text' => 'See who was absent.',
+                    'steps' => [
+                        'Click Absent at the top.',
+                        'The list has the labour of this project who have no punch anywhere on that day. People who worked at another project or are on leave are only counted.',
+                        'If the timekeeper wrote a reason, it is in the last column.',
+                    ],
+                    'permission' => 'manpower.view',
+                ],
+                [
+                    'text' => 'Confirm the absent list.',
+                    'steps' => [
+                        'Click Absent at the top and check the names. If someone was on site, ask the timekeeper to enter their times first.',
+                        'Click Confirm list, then Confirm.',
+                    ],
+                    'result' => 'Your name, the time and the list are saved. If the list changes later, the page shows who was added or removed, and Confirm list comes back.',
+                    'permission' => 'manpower.absent',
+                ],
+            ],
+        ],
         'manpower.team' => [
             'title' => 'My team',
             'route' => '/manpower/team',

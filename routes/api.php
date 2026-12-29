@@ -42,6 +42,7 @@ use App\Http\Controllers\Api\V1\Hse\InductionFiltersController;
 use App\Http\Controllers\Api\V1\Hse\InductionRegisterController;
 use App\Http\Controllers\Api\V1\Imports\ImportController;
 use App\Http\Controllers\Api\V1\Manpower\AttendanceProblemController;
+use App\Http\Controllers\Api\V1\Manpower\ManpowerReportController;
 use App\Http\Controllers\Api\V1\Manpower\SupplierWorkerController;
 use App\Http\Controllers\Api\V1\Manpower\TeamApprovalController;
 use App\Http\Controllers\Api\V1\Manpower\TeamController;
@@ -383,6 +384,15 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::get('', [AttendanceProblemController::class, 'index'])->name('index');
             Route::post('', [AttendanceProblemController::class, 'store'])->name('store');
             Route::delete('{correction}', [AttendanceProblemController::class, 'destroy'])->name('destroy');
+        });
+
+        // The Daily Manpower Report of a project, and its absent list (per project).
+        Route::middleware('can:manpower.view')->prefix('manpower/report')->name('manpower.report.')->group(function (): void {
+            Route::get('options', [ManpowerReportController::class, 'options'])->name('options');
+            Route::get('/', [ManpowerReportController::class, 'show'])->name('show');
+            Route::get('export.xlsx', [ManpowerReportController::class, 'export'])->name('export');
+            Route::get('absent', [ManpowerReportController::class, 'absent'])->name('absent');
+            Route::post('absent', [ManpowerReportController::class, 'confirm'])->middleware('can:manpower.absent')->name('confirm');
         });
 
         // Zones of a project, and the workers of labour suppliers (per project).

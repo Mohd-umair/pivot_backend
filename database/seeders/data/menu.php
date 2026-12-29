@@ -25,6 +25,7 @@ return [
         ['type' => 'link', 'label' => 'My team', 'icon' => 'groups', 'route' => '/manpower/team', 'permission' => 'manpower.team'],
         ['type' => 'link', 'label' => 'Team approvals', 'icon' => 'fact_check', 'route' => '/manpower/approvals', 'permission' => 'manpower.approve'],
         ['type' => 'link', 'label' => 'Attendance issues', 'icon' => 'rule', 'route' => '/manpower/problems', 'permission' => 'manpower.correct'],
+        ['type' => 'link', 'label' => 'Manpower report', 'icon' => 'summarize', 'route' => '/manpower/report', 'permission' => 'manpower.view'],
     ]],
 
     ['type' => 'group', 'label' => 'Records', 'icon' => 'assignment', 'children' => [
