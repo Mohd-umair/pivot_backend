@@ -11,8 +11,10 @@ use App\Models\Nationality;
 use App\Models\Position;
 use App\Models\Project;
 use App\Models\SensitiveAccessLog;
+use App\Models\StoredFile;
 use App\Services\Employees\EmployeeTransferService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     $this->p1 = Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => 'P172C']);
@@ -67,6 +69,27 @@ it('tells the grid which row actions the user may take, per project', function (
     foreach ($this->theirs as $e) {
         expect($rows[$e->public_id]['abilities'])->toBe(['update' => false, 'delete' => false]);
     }
+});
+
+it('gives small photos of the rows on the screen, only on the user\'s projects', function () {
+    Storage::fake('local');
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+    Storage::disk('local')->put('p.png', $png);
+    $with = $this->mine[0];
+    foreach ([$with, $this->theirs[0]] as $e) {
+        $file = StoredFile::factory()->create(['company_id' => pivotCompany()->id, 'disk' => 'local', 'path' => 'p.png', 'mime' => 'image/png', 'size_bytes' => strlen($png)]);
+        $e->forceFill(['photo_file_id' => $file->id])->save();
+    }
+    $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1));
+
+    $rows = collect($this->getJson('/api/v1/employees')->assertOk()->json('data'))->pluck('has_photo', 'id');
+    expect($rows[$with->public_id])->toBeTrue()->and($rows[$this->mine[1]->public_id])->toBeFalse();
+
+    $ids = http_build_query(['people' => [$with->public_id, $this->mine[1]->public_id, $this->theirs[0]->public_id]]);
+    $data = $this->getJson("/api/v1/employees/photos?{$ids}")->assertOk()->json('data');
+    expect(array_keys($data))->toBe([$with->public_id])->and($data[$with->public_id])->toStartWith('data:image/');
+
+    $this->actingAs(userWith(['ppe.items.view']))->getJson("/api/v1/employees/photos?{$ids}")->assertForbidden();
 });
 
 it('lets a company-wide user see every project, with server paging', function () {

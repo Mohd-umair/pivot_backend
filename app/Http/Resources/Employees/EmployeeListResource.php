@@ -34,6 +34,7 @@ final class EmployeeListResource extends JsonResource
             'full_name' => $e->full_name,
             'contract_type' => $e->contract_type->value,
             'status' => $e->status->value,
+            'has_photo' => $e->getAttribute('photo_file_id') !== null, // the photo itself: employees/photos
             'blood_group' => $e->blood_group?->value,
             'joining_date' => $e->joining_date?->toDateString(),
             'position' => $e->position === null ? null : ['id' => $e->position->public_id, 'title' => $e->position->title],

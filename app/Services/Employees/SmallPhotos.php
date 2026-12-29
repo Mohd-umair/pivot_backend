@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace App\Services\OrgChart;
+namespace App\Services\Employees;
 
 use App\Models\Employee;
-use App\Services\Employees\EmployeePhoto;
 use GdImage;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Small photos for the boxes of a chart. A chart has hundreds of people, so
+ * Small photos for pages with many people (employee list, organisation chart):
  * the full photo (up to 1 MB) is made small once and remembered.
  */
-final readonly class ChartPhotos
+final readonly class SmallPhotos
 {
     private const int SIDE = 112; // shown at 40 to 56 px, sharp on phones too
 
@@ -27,7 +27,16 @@ final readonly class ChartPhotos
         }
 
         // A new photo is a new file, so an old one is never shown again.
-        return Cache::remember("org-chart.photo.{$fileId}", now()->addDays(30), fn (): string => $this->make($employee)) ?: null;
+        return Cache::remember("employee.small-photo.{$fileId}", now()->addDays(30), fn (): string => $this->make($employee)) ?: null;
+    }
+
+    /**
+     * @param  Collection<int, Employee>  $employees
+     * @return array<string, string> public id => data: URI; people without a photo are left out
+     */
+    public function of(Collection $employees): array
+    {
+        return $employees->mapWithKeys(fn (Employee $e): array => [$e->public_id => $this->small($e)])->filter()->all();
     }
 
     private function make(Employee $employee): string
@@ -39,7 +48,7 @@ final readonly class ChartPhotos
 
         $image = @imagecreatefromstring((string) base64_decode(substr($full, strpos($full, ',') + 1), true));
         if (! $image instanceof GdImage) {
-            return ''; // not a readable picture: the initials are shown
+            return ''; // not a readable picture: the default drawing is shown
         }
 
         // The middle square, slightly up: faces are in the upper part of a portrait.

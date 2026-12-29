@@ -130,6 +130,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::get('employees/options', EmployeeOptionsController::class)->name('employees.options');
             Route::post('employees/transfers', [EmployeeAssignmentController::class, 'bulk'])->name('employees.transfers');
             Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
+            Route::get('employees/photos', [EmployeeController::class, 'photos'])->name('employees.photos');
             Route::get('employees/summary', [EmployeeController::class, 'summary'])->name('employees.summary');
             Route::post('employees', [EmployeeController::class, 'store'])->name('employees.store');
             Route::get('employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
