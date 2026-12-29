@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class TeamDays
 {
+    public function __construct(private ClosedMonths $closed) {}
+
     public function find(User $foreman, Project $project, string $date): ?TeamDay
     {
         return $this->of($foreman, $project)->where('work_date', $date)->with('reviewer')->first();
@@ -32,6 +34,7 @@ final readonly class TeamDays
         $status = $this->of($foreman, $project)->where('work_date', $date)->first()?->status;
 
         return match (true) {
+            $this->closed->has($project->id, $date) => ClosedMonths::MESSAGE,
             $status === TeamDayStatus::Sent => 'This day is with the engineer. It can be changed only if the engineer sends it back.',
             $status === TeamDayStatus::Approved => 'This day is approved. It can be changed only if the engineer sends it back.',
             $status === TeamDayStatus::Returned, $date >= ForemanTeam::firstOpenDay() && $date <= BusinessDate::today() => null,
@@ -42,9 +45,12 @@ final readonly class TeamDays
     /** @return list<string> days from this one on that the foreman cannot change */
     public function lockedDates(User $foreman, Project $project, string $from): array
     {
-        return array_values($this->of($foreman, $project)->where('work_date', '>=', $from)
-            ->whereIn('status', array_filter(TeamDayStatus::cases(), static fn (TeamDayStatus $s): bool => $s->isLocked()))
-            ->get(['id', 'work_date'])->map(static fn (TeamDay $d): string => $d->work_date->toDateString())->all());
+        return array_values(array_unique([
+            ...$this->of($foreman, $project)->where('work_date', '>=', $from)
+                ->whereIn('status', array_filter(TeamDayStatus::cases(), static fn (TeamDayStatus $s): bool => $s->isLocked()))
+                ->get(['id', 'work_date'])->map(static fn (TeamDay $d): string => $d->work_date->toDateString())->all(),
+            ...$this->closed->dates($project->id, $from),
+        ]));
     }
 
     /** @return list<string> newest first */
@@ -58,6 +64,7 @@ final readonly class TeamDays
     public function send(User $foreman, Project $project, string $date): bool
     {
         return DB::transaction(function () use ($foreman, $project, $date): bool {
+            $this->closed->check($project->id, $date);
             $people = $this->people($foreman->id, $project->id, $date);
             if ($people === 0) {
                 return false;
@@ -80,6 +87,7 @@ final readonly class TeamDays
     public function decide(TeamDay $day, User $engineer, bool $approve, ?string $note): bool
     {
         $done = DB::transaction(function () use ($day, $engineer, $approve, $note): bool {
+            $this->closed->check($day->project_id, $day->work_date->toDateString());
             $day = TeamDay::query()->lockForUpdate()->findOrFail($day->id);
             if ($day->status !== TeamDayStatus::Sent && ($approve || $day->status !== TeamDayStatus::Approved)) {
                 return false;

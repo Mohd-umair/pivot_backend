@@ -42,7 +42,9 @@ use App\Http\Controllers\Api\V1\Hse\InductionFiltersController;
 use App\Http\Controllers\Api\V1\Hse\InductionRegisterController;
 use App\Http\Controllers\Api\V1\Imports\ImportController;
 use App\Http\Controllers\Api\V1\Manpower\AttendanceProblemController;
+use App\Http\Controllers\Api\V1\Manpower\ManpowerMonthController;
 use App\Http\Controllers\Api\V1\Manpower\ManpowerReportController;
+use App\Http\Controllers\Api\V1\Manpower\SupplierTimesheetController;
 use App\Http\Controllers\Api\V1\Manpower\SupplierWorkerController;
 use App\Http\Controllers\Api\V1\Manpower\TeamApprovalController;
 use App\Http\Controllers\Api\V1\Manpower\TeamController;
@@ -393,6 +395,28 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::get('export.xlsx', [ManpowerReportController::class, 'export'])->name('export');
             Route::get('absent', [ManpowerReportController::class, 'absent'])->name('absent');
             Route::post('absent', [ManpowerReportController::class, 'confirm'])->middleware('can:manpower.absent')->name('confirm');
+        });
+
+        // Monthly timesheets of labour suppliers against our attendance (per project).
+        Route::middleware('can:manpower.view')->prefix('manpower/timesheets')->name('manpower.timesheets.')->group(function (): void {
+            Route::get('options', [SupplierTimesheetController::class, 'options'])->name('options');
+            Route::get('/', [SupplierTimesheetController::class, 'index'])->name('index');
+            Route::get('template.xlsx', [SupplierTimesheetController::class, 'template'])->name('template');
+            Route::middleware('can:manpower.correct')->group(function (): void {
+                Route::post('/', [SupplierTimesheetController::class, 'store'])->middleware('throttle:uploads')->name('store');
+                Route::post('settle', [SupplierTimesheetController::class, 'settle'])->name('settle');
+            });
+        });
+
+        // The manpower record of a month, confirmed by the site (per project).
+        Route::middleware('can:manpower.view')->prefix('manpower/month')->name('manpower.month.')->group(function (): void {
+            Route::get('options', [ManpowerMonthController::class, 'options'])->name('options');
+            Route::get('/', [ManpowerMonthController::class, 'show'])->name('show');
+            Route::get('export.xlsx', [ManpowerMonthController::class, 'export'])->middleware('throttle:exports')->name('export');
+            Route::middleware('can:manpower.month')->group(function (): void {
+                Route::post('confirm', [ManpowerMonthController::class, 'confirm'])->name('confirm');
+                Route::post('reopen', [ManpowerMonthController::class, 'reopen'])->name('reopen');
+            });
         });
 
         // Zones of a project, and the workers of labour suppliers (per project).

@@ -804,6 +804,102 @@ return [
                 ],
             ],
         ],
+        'manpower.timesheets' => [
+            'title' => 'Supplier timesheets',
+            'route' => '/manpower/timesheets',
+            'intro' => 'The hours each labour supplier wrote for a month, next to the punches of the same workers. Only what differs needs a look. Open it with Attendance, then Timesheets, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'See which suppliers agree with the punches.',
+                    'steps' => [
+                        'Choose the project and the month at the top. The page opens on last month.',
+                        'Each row is one supplier who had workers here or sent a timesheet. Timesheet is what the supplier wrote, Punches is what the machines and the timekeeper say.',
+                        'The last column shows how many workers differ.',
+                    ],
+                    'permission' => 'manpower.view',
+                ],
+                [
+                    'text' => 'Look at the differences of one supplier.',
+                    'steps' => [
+                        'Click Open on the row of the supplier.',
+                        'Every worker with a difference is listed with the days. No punch: hours in the timesheet, but no punch here. Not in the timesheet: punched, but the supplier wrote no hours. Out punch missing: our hours are not known. More hours than the punches: over 30 minutes more than the time between in and out.',
+                        'Click All workers to see also those who agree.',
+                    ],
+                    'permission' => 'manpower.view',
+                ],
+                [
+                    'text' => 'Upload the timesheet of a supplier.',
+                    'steps' => [
+                        'Click Upload timesheet and choose the supplier.',
+                        'If you need the file to fill in, click Download the file to fill in. It has the workers of the supplier and one column for each day. Under each day goes the number of hours. Leave the box empty when someone did not work.',
+                        'Drop the Excel file in the box, or click the box to choose it.',
+                        'Click Check file. You see how many workers differ, or the rows that must be corrected first.',
+                        'Click Save timesheet.',
+                    ],
+                    'result' => 'The supplier is in the list with the differences. A new timesheet for the same month takes the place of the old one.',
+                    'permission' => 'manpower.correct',
+                ],
+                [
+                    'text' => 'Settle a difference with a supplier.',
+                    'steps' => [
+                        'Click Open on the row of the supplier and find the worker.',
+                        'If our side is wrong, correct it in Attendance issues. If the timesheet is wrong, ask the supplier for a new one and upload it. The difference then goes away by itself.',
+                        'If the punches are right and nothing has to change, click Settle, write the reason, then click Save.',
+                    ],
+                    'result' => 'The worker is marked Settled with your name. The punches count, not the timesheet. If the hours change later, the difference is open again.',
+                    'permission' => 'manpower.correct',
+                ],
+            ],
+        ],
+
+        'manpower.month' => [
+            'title' => 'Monthly record',
+            'route' => '/manpower/month',
+            'intro' => 'All labour of a project in a month, Pivot and suppliers apart. The head of the project confirms it, and only then the final report can be made. Open it with Attendance, then Monthly record, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'See the man-days of a month and what is still open.',
+                    'steps' => [
+                        'Choose the project and the month at the top. The page opens on last month.',
+                        'The cards count man-days: someone who worked ten days counts ten times.',
+                        'Still open lists what someone has to look at before the month is confirmed, for example teams that are not approved.',
+                        'Under Suppliers and Day by day you see the same numbers in detail.',
+                    ],
+                    'permission' => 'manpower.view',
+                ],
+                [
+                    'text' => 'Get the final report as Excel.',
+                    'steps' => [
+                        'Choose the project and the month. Final report works only after the month is confirmed.',
+                        'Click Final report.',
+                        'The file has five sheets: Month, Suppliers, Pivot labour, Supplier labour and Differences.',
+                    ],
+                    'result' => 'The file is saved in the downloads of your computer. It always shows the numbers that were confirmed.',
+                    'permission' => 'manpower.view',
+                ],
+                [
+                    'text' => 'Confirm a month.',
+                    'steps' => [
+                        'Wait until the month is over, then choose it at the top.',
+                        'Read Still open. Differences with suppliers must be settled first: click Attendance, then Timesheets, in the left menu.',
+                        'Click Confirm month. If anything else is still open, write why the month can be confirmed anyway.',
+                        'Click Confirm.',
+                    ],
+                    'result' => 'Your name and the time are saved, and the month is closed: nobody can change its teams, corrections or timesheets.',
+                    'permission' => 'manpower.month',
+                ],
+                [
+                    'text' => 'Open a confirmed month again.',
+                    'steps' => [
+                        'Choose the month and click Open again.',
+                        'Write the reason, then click Open again.',
+                    ],
+                    'result' => 'The month can be changed, and must be confirmed again. The old confirmation stays on record.',
+                    'permission' => 'manpower.month',
+                ],
+            ],
+        ],
+
         'manpower.team' => [
             'title' => 'My team',
             'route' => '/manpower/team',
