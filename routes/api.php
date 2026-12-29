@@ -42,6 +42,7 @@ use App\Http\Controllers\Api\V1\Hse\InductionFiltersController;
 use App\Http\Controllers\Api\V1\Hse\InductionRegisterController;
 use App\Http\Controllers\Api\V1\Imports\ImportController;
 use App\Http\Controllers\Api\V1\Manpower\SupplierWorkerController;
+use App\Http\Controllers\Api\V1\Manpower\TeamController;
 use App\Http\Controllers\Api\V1\Manpower\ZoneController;
 use App\Http\Controllers\Api\V1\Me\NotificationController;
 use App\Http\Controllers\Api\V1\Medical\EmployeeDiseaseController;
@@ -356,6 +357,14 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         // Who worked on a day: in, out and hours from the punches (view only).
         Route::get('attendance/daily', DailyAttendanceController::class)->middleware('can:manpower.view')->name('attendance.daily');
+
+        // A foreman's own team (per project).
+        Route::middleware('can:manpower.team')->prefix('manpower/team')->name('manpower.team.')->group(function (): void {
+            Route::get('options', [TeamController::class, 'options'])->name('options');
+            Route::get('', [TeamController::class, 'show'])->name('show');
+            Route::post('', [TeamController::class, 'store'])->name('store');
+            Route::delete('', [TeamController::class, 'destroy'])->name('destroy');
+        });
 
         // Zones of a project, and the workers of labour suppliers (per project).
         Route::middleware('can:manpower.manage')->prefix('manpower')->name('manpower.')->group(function (): void {

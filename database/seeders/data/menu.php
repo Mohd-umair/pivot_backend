@@ -22,6 +22,7 @@ return [
         ['type' => 'link', 'label' => 'Transfer requests', 'icon' => 'move_location', 'route' => '/attendance/transfers', 'permission' => 'transfers.approve', 'active' => false],
         ['type' => 'link', 'label' => 'Supplier workers', 'icon' => 'group_add', 'route' => '/manpower/supplier-workers', 'permission' => 'manpower.manage'],
         ['type' => 'link', 'label' => 'Project zones', 'icon' => 'grid_view', 'route' => '/manpower/zones', 'permission' => 'manpower.manage'],
+        ['type' => 'link', 'label' => 'My team', 'icon' => 'groups', 'route' => '/manpower/team', 'permission' => 'manpower.team'],
     ]],
 
     ['type' => 'group', 'label' => 'Records', 'icon' => 'assignment', 'children' => [

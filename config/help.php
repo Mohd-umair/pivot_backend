@@ -649,6 +649,73 @@ return [
             ],
         ],
 
+        'manpower.team' => [
+            'title' => 'My team',
+            'route' => '/manpower/team',
+            'intro' => 'For a foreman: the workers who work with you on a day, with their zone and category. The list shows the workers who punched at your project. Open it with Attendance, then My team, in the menu.',
+            'actions' => [
+                [
+                    'text' => 'Choose your workers for today.',
+                    'steps' => [
+                        'Choose your project at the top, if you have more than one.',
+                        'Open Workers on site. It shows everyone who punched at the project and is not in your team.',
+                        'Tap each worker who works with you. Type a name, number or trade in the search box to find someone.',
+                        'Tap Add to my team at the bottom.',
+                        'Choose the zone and the category, then tap Save.',
+                    ],
+                    'result' => 'The workers are now under My team.',
+                    'permission' => 'manpower.team',
+                ],
+                [
+                    'text' => 'Choose your workers for more than one day.',
+                    'steps' => [
+                        'Choose the workers and tap Add to my team.',
+                        'In Until, choose the last day. You can choose up to 31 days.',
+                        'Tap Save.',
+                    ],
+                    'result' => 'Each day opens with the same team. A worker who did not punch shows No punch here.',
+                    'permission' => 'manpower.team',
+                ],
+                [
+                    'text' => 'Choose the right category.',
+                    'steps' => [
+                        'Direct Labor: work that is measured, for example block work.',
+                        'Indirect Labor: support work, for example cleaning, flagmen and watchmen.',
+                        'Rework: doing finished work again, or repairing it.',
+                        'Missed Items: work that was left out of the budget.',
+                        'Work on Behalf of Others: work done for another company.',
+                    ],
+                    'permission' => 'manpower.team',
+                ],
+                [
+                    'text' => 'Change the zone or category of someone in your team.',
+                    'steps' => [
+                        'Under My team, tap the workers.',
+                        'Tap Change at the bottom, choose the new zone or category, then tap Save.',
+                    ],
+                    'permission' => 'manpower.team',
+                ],
+                [
+                    'text' => 'Take someone out of your team.',
+                    'steps' => [
+                        'Under My team, tap the workers, then tap Remove at the bottom.',
+                        'Choose This day only, or This day and later days, then tap Remove.',
+                    ],
+                    'result' => 'Another foreman can choose them now.',
+                    'permission' => 'manpower.team',
+                ],
+                [
+                    'text' => 'Understand why you cannot choose someone.',
+                    'steps' => [
+                        'A worker with a foreman\'s name under them is in that foreman\'s team on this day. Ask that foreman to remove them first.',
+                        'A worker who is not in the list has not punched at this project on this day, or the app has not read the punch yet.',
+                        'Only today and yesterday can be changed.',
+                    ],
+                    'permission' => 'manpower.team',
+                ],
+            ],
+        ],
+
         'manpower.zones' => [
             'title' => 'Project zones',
             'route' => '/manpower/zones',
