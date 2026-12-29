@@ -41,7 +41,9 @@ use App\Http\Controllers\Api\V1\Hse\IncidentController;
 use App\Http\Controllers\Api\V1\Hse\InductionFiltersController;
 use App\Http\Controllers\Api\V1\Hse\InductionRegisterController;
 use App\Http\Controllers\Api\V1\Imports\ImportController;
+use App\Http\Controllers\Api\V1\Manpower\AttendanceProblemController;
 use App\Http\Controllers\Api\V1\Manpower\SupplierWorkerController;
+use App\Http\Controllers\Api\V1\Manpower\TeamApprovalController;
 use App\Http\Controllers\Api\V1\Manpower\TeamController;
 use App\Http\Controllers\Api\V1\Manpower\ZoneController;
 use App\Http\Controllers\Api\V1\Me\NotificationController;
@@ -364,6 +366,23 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::get('', [TeamController::class, 'show'])->name('show');
             Route::post('', [TeamController::class, 'store'])->name('store');
             Route::delete('', [TeamController::class, 'destroy'])->name('destroy');
+            Route::post('send', [TeamController::class, 'send'])->name('send');
+        });
+
+        // The engineer's check of the days foremen sent (per project).
+        Route::middleware('can:manpower.approve')->prefix('manpower/approvals')->name('manpower.approvals.')->group(function (): void {
+            Route::get('options', [TeamApprovalController::class, 'options'])->name('options');
+            Route::get('', [TeamApprovalController::class, 'index'])->name('index');
+            Route::get('{teamDay}', [TeamApprovalController::class, 'show'])->name('show');
+            Route::post('{teamDay}', [TeamApprovalController::class, 'decide'])->name('decide');
+        });
+
+        // The timekeeper's list of attendance problems (per project).
+        Route::middleware('can:manpower.correct')->prefix('manpower/problems')->name('manpower.problems.')->group(function (): void {
+            Route::get('options', [AttendanceProblemController::class, 'options'])->name('options');
+            Route::get('', [AttendanceProblemController::class, 'index'])->name('index');
+            Route::post('', [AttendanceProblemController::class, 'store'])->name('store');
+            Route::delete('{correction}', [AttendanceProblemController::class, 'destroy'])->name('destroy');
         });
 
         // Zones of a project, and the workers of labour suppliers (per project).

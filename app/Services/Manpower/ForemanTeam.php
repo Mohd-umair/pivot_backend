@@ -20,7 +20,8 @@ use Illuminate\Support\Str;
  * A foreman's own team: who works with them on a day, in which zone and
  * category. They choose from the workers who punched at the project that day,
  * for that day or for the days up to a date. A worker who is with another
- * foreman on a day stays there.
+ * foreman on a day stays there. Days that are with the engineer or approved
+ * stay as they are.
  *
  * Staff are left out, and so are punch numbers nobody knows the name of.
  *
@@ -39,16 +40,13 @@ final readonly class ForemanTeam
         return BusinessDate::now()->subDays(self::DAYS_BACK)->toDateString();
     }
 
-    public static function isOpen(string $date): bool
-    {
-        return $date >= self::firstOpenDay() && $date <= BusinessDate::today();
-    }
+    public function __construct(private TeamDays $days) {}
 
     /** @return Collection<int, AttendanceWorkDay> labour who punched at the project, by punch number */
     public function present(Project $project, string $date): Collection
     {
         return $this->workDays($project, $date)
-            ->with(['employee.position', 'supplierWorker.supplier'])->orderBy('punch_no')->get();
+            ->with(['employee.position', 'supplierWorker.supplier', 'correction'])->orderBy('punch_no')->get();
     }
 
     /** Punch numbers at the project that belong to nobody in the app. */
@@ -116,6 +114,7 @@ final readonly class ForemanTeam
         for ($d = CarbonImmutable::parse($date); $d->toDateString() <= $until; $d = $d->addDay()) {
             $dates[] = $d->toDateString();
         }
+        $dates = array_values(array_diff($dates, $this->days->lockedDates($foreman, $project, $date)));
 
         return DB::transaction(function () use ($foreman, $project, $dates, $people, $zoneId, $category): array {
             $now = now()->format('Y-m-d H:i:s');
@@ -125,7 +124,7 @@ final readonly class ForemanTeam
             ];
             $rows = static fn (): \Illuminate\Database\Query\Builder => DB::table('manpower_allocations')
                 ->where('company_id', $project->company_id)->whereIn('punch_no', $people->pluck('punch_no')->map(strval(...)))
-                ->whereBetween('work_date', [$dates[0], $dates[count($dates) - 1]]);
+                ->whereIn('work_date', $dates);
 
             // Free days: a new row. The unique key keeps out a second foreman who saves at the same moment.
             $new = [];
@@ -149,7 +148,7 @@ final readonly class ForemanTeam
 
             $taken = $this->taken(ManpowerAllocation::query()->where('company_id', $project->company_id)
                 ->whereIn('punch_no', $people->pluck('punch_no')->map(strval(...)))
-                ->whereBetween('work_date', [$dates[0], $dates[count($dates) - 1]])
+                ->whereIn('work_date', $dates)
                 ->where(static fn (Builder $q) => $q->where('foreman_id', '<>', $foreman->id)->orWhere('project_id', '<>', $project->id))
                 ->with(['employee', 'supplierWorker', 'foreman', 'project'])->orderBy('work_date')->get());
             $fullyTaken = count(array_filter($taken, static fn (array $t): bool => $t['days'] === count($dates)));
@@ -166,7 +165,8 @@ final readonly class ForemanTeam
     public function release(User $foreman, Project $project, string $date, array $punchNos, bool $laterToo): int
     {
         return $this->own($foreman, $project)->whereIn('punch_no', $punchNos)
-            ->where('work_date', $laterToo ? '>=' : '=', $date)->toBase()
+            ->where('work_date', $laterToo ? '>=' : '=', $date)
+            ->whereNotIn('work_date', $this->days->lockedDates($foreman, $project, $date))->toBase()
             ->update(['deleted_at' => now(), 'deleted_by' => $foreman->id, 'updated_by' => $foreman->id, 'updated_at' => now()]);
     }
 

@@ -23,6 +23,8 @@ return [
         ['type' => 'link', 'label' => 'Supplier workers', 'icon' => 'group_add', 'route' => '/manpower/supplier-workers', 'permission' => 'manpower.manage'],
         ['type' => 'link', 'label' => 'Project zones', 'icon' => 'grid_view', 'route' => '/manpower/zones', 'permission' => 'manpower.manage'],
         ['type' => 'link', 'label' => 'My team', 'icon' => 'groups', 'route' => '/manpower/team', 'permission' => 'manpower.team'],
+        ['type' => 'link', 'label' => 'Team approvals', 'icon' => 'fact_check', 'route' => '/manpower/approvals', 'permission' => 'manpower.approve'],
+        ['type' => 'link', 'label' => 'Attendance issues', 'icon' => 'rule', 'route' => '/manpower/problems', 'permission' => 'manpower.correct'],
     ]],
 
     ['type' => 'group', 'label' => 'Records', 'icon' => 'assignment', 'children' => [

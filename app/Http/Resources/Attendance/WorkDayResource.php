@@ -47,13 +47,14 @@ final class WorkDayResource extends JsonResource
             'out_at' => $this->countedOut()?->toIso8601String(),
             'minutes' => $this->countedMinutes(),
             'from_erp' => match (true) {
+                $this->correction !== null => null,
                 $this->erp_in_at !== null => 'in',
                 $this->erp_out_at !== null, $this->countsErpOut() => 'out',
                 default => null,
             },
             // The out that does not count, when the last punch and the ERP are far apart.
             'other_out' => match (true) {
-                $this->erp_other_out_at === null => null,
+                $this->correction !== null, $this->erp_other_out_at === null => null,
                 $this->countsErpOut() => ['from' => 'punch', 'out_at' => $this->out_at?->toIso8601String(), 'minutes' => $this->minutes],
                 default => [
                     'from' => 'erp',
@@ -64,7 +65,9 @@ final class WorkDayResource extends JsonResource
             'punches' => $this->punches,
             'in_device' => $this->deviceName($this->inDevice),
             'out_device' => $this->deviceName($this->outDevice),
-            'incomplete' => $this->is_incomplete && ! $this->isFilledFromErp(),
+            // The timekeeper entered the times by hand.
+            'correction' => $this->correction === null ? null : ['reason' => $this->correction->reason, 'by' => $this->correction->author?->name],
+            'incomplete' => $this->isMissingOut(),
             'waiting_for_erp' => $this->isWaitingForErp(),
         ];
     }

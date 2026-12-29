@@ -5,25 +5,27 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Manpower;
 
 use App\Enums\LabourCategory;
+use App\Enums\TeamDayStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Manpower\TeamRequest;
 use App\Http\Resources\ProjectResource;
 use App\Models\AttendanceWorkDay;
-use App\Models\Employee;
 use App\Models\ManpowerAllocation;
 use App\Models\ProjectZone;
-use App\Models\SupplierWorker;
 use App\Models\User;
 use App\Services\Manpower\ForemanTeam;
 use App\Services\Manpower\ManpowerAccess;
+use App\Services\Manpower\TeamDays;
+use App\Services\Manpower\WorkerInfo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 
 /** "My team": the signed-in foreman's own people (manpower.team on the project). */
 final class TeamController extends Controller
 {
-    public function __construct(private readonly ForemanTeam $team, private readonly ManpowerAccess $access) {}
+    public function __construct(private readonly ForemanTeam $team, private readonly ManpowerAccess $access, private readonly TeamDays $days) {}
 
     /** Projects where the user has a team, and the categories. */
     public function options(Request $request): JsonResponse
@@ -44,6 +46,7 @@ final class TeamController extends Controller
         $project = $request->project();
         $date = $request->day();
 
+        $day = $this->days->find($user, $project, $date);
         $mine = $this->team->mine($user, $project, $date);
         $lastDays = $this->team->lastDays($user, $project, $date);
         $inTeam = $mine->mapWithKeys(static fn (ManpowerAllocation $a): array => ['#'.$a->punch_no => true])->all();
@@ -55,16 +58,24 @@ final class TeamController extends Controller
 
         return response()->json(['data' => [
             'date' => $date,
-            'can_change' => ForemanTeam::isOpen($date),
+            'can_change' => $this->days->closedBecause($user, $project, $date) === null,
+            'sent' => $day === null ? null : [ // null = not sent to the engineer yet
+                'status' => $day->status->value,
+                'at' => ($day->status === TeamDayStatus::Sent ? $day->sent_at : $day->reviewed_at)?->toIso8601String(),
+                'by' => $day->reviewer?->name,
+                'note' => $day->note,
+            ],
+            // Days the engineer sent back, also older ones: they can be changed again.
+            'returned' => $this->days->returnedDates($user, $project),
             'team' => $mine->map(fn (ManpowerAllocation $a): array => [
-                ...$this->person($a->punch_no, $a->employee, $a->supplierWorker),
+                ...WorkerInfo::of($a->punch_no, $a->employee, $a->supplierWorker),
                 'in_at' => $punched['#'.$a->punch_no] ?? null, // null = chosen, but no punch here
                 'zone' => $a->zone === null ? null : ['id' => $a->zone->public_id, 'name' => $a->zone->name],
                 'category' => $a->category->value,
                 'until' => $lastDays['#'.$a->punch_no] ?? $date,
             ])->values(),
             'others' => $others->map(fn (AttendanceWorkDay $d): array => [
-                ...$this->person($d->punch_no, $d->employee, $d->supplierWorker),
+                ...WorkerInfo::of($d->punch_no, $d->employee, $d->supplierWorker),
                 'in_at' => $d->countedIn()->toIso8601String(),
                 'foreman' => $taken['#'.$d->punch_no] ?? null, // null = free
             ])->values(),
@@ -96,14 +107,15 @@ final class TeamController extends Controller
         return response()->json(['data' => ['removed' => count($request->people())]]);
     }
 
-    /** @return array{punch_no: string, name: string, trade: string|null, supplier: string|null} */
-    private function person(string $punchNo, ?Employee $employee, ?SupplierWorker $worker): array
+    /** Sends the day to the engineer. The foreman cannot change it after that, unless it comes back. */
+    public function send(TeamRequest $request): Response
     {
-        return [
-            'punch_no' => $punchNo,
-            'name' => $employee->full_name ?? $worker->name ?? $punchNo,
-            'trade' => $employee !== null ? $employee->position?->title : $worker?->trade,
-            'supplier' => $worker?->supplier->name,
-        ];
+        /** @var User $user */
+        $user = $request->user();
+        if (! $this->days->send($user, $request->project(), $request->day())) {
+            throw ValidationException::withMessages(['date' => 'Nobody is in your team on this day.']);
+        }
+
+        return response()->noContent();
     }
 }
