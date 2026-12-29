@@ -314,7 +314,7 @@ return [
                 [
                     'text' => 'Read the employee\'s record.',
                     'steps' => [
-                        'The top of the page shows the name, employee number, project and photo.',
+                        'The top of the page shows the name, employee number, project and photo. Without a photo you see a drawing of a person with a helmet.',
                         'On the right: Compliance (what is in date and what is missing) and In an emergency (blood group).',
                         'Scroll down for Employment, Personal details and Change history.',
                     ],
@@ -776,6 +776,7 @@ return [
                     'steps' => [
                         'Choose the project in the project list at the top of the app, or click its name on this page.',
                         'Every box is one person: photo, name and designation. The line above a box goes to the person they work under.',
+                        'A drawing of a person with a helmet means that nobody has added a photo yet. Add the photo on the page of the employee.',
                         'A grey box with On leave means the person is on leave now.',
                         'The number at the right of a box is how many people are below. Click it to close or open that part. Open all and Close all do it for the whole chart.',
                     ],
