@@ -15,7 +15,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
-/** PPE issued to one worker, newest first. Reading needs ppe.view or safety.worker-ppe.view, writing ppe.issue. */
+/** PPE issued to one worker, newest first. Reading needs ppe.given.view or safety.worker-ppe.view, writing ppe.given.add / edit / delete. */
 final class EmployeePpeIssueController extends Controller
 {
     public function __construct(private readonly PpeIssueService $ppe) {}
@@ -46,7 +46,7 @@ final class EmployeePpeIssueController extends Controller
 
     public function destroy(Employee $employee, PpeIssue $ppeIssue): Response
     {
-        Gate::authorize('issuePpe', $employee);
+        Gate::authorize('ppe.given.delete', $employee);
         $this->ppe->delete($ppeIssue);
 
         return response()->noContent();

@@ -6,21 +6,17 @@ namespace App\Http\Requests\Ppe;
 
 use App\Enums\ContractType;
 use App\Http\Requests\Concerns\HasWorkerFilter;
-use App\Models\User;
-use App\Services\Ppe\PpeRegister;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Paging and filters of the workers to give PPE to. Needs ppe.issue on some project. */
+/** Paging and filters of the workers to give PPE to. Needs ppe.given.add on some project. */
 final class PpeWorkerListRequest extends FormRequest
 {
     use HasWorkerFilter;
 
     public function authorize(): bool
     {
-        $user = $this->user();
-
-        return $user instanceof User && app(PpeRegister::class)->canIssue($user);
+        return $this->user()?->can('ppe.given.add') ?? false;
     }
 
     /** @return array<string, mixed> */

@@ -13,7 +13,6 @@ use App\Http\Resources\ImportBatchResource;
 use App\Models\ImportBatch;
 use App\Models\Project;
 use App\Models\User;
-use App\Services\Ppe\PpeRegister;
 use App\Services\Ppe\PpeRegisterImportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +28,6 @@ final class PpeRegisterImportController extends Controller
 {
     public function __construct(
         private readonly PpeRegisterImportService $imports,
-        private readonly PpeRegister $register,
     ) {}
 
     public function store(StorePpeRegisterImportRequest $request): JsonResponse
@@ -67,7 +65,7 @@ final class PpeRegisterImportController extends Controller
     {
         $this->own($request, $importBatch);
         $project = $this->imports->projectOf($importBatch);
-        abort_if($project !== null && ! $this->register->canIssue($this->user($request), $project->id), 403);
+        abort_if($project !== null && ! $this->user($request)->can('ppe.given.import', $project), 403);
 
         return new ImportBatchResource($this->imports->confirm($importBatch, $this->user($request))->load('file'));
     }

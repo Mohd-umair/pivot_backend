@@ -170,7 +170,7 @@ it('shows the profile with abilities for the signed-in user', function () {
         ->assertJsonPath('data.id', $employee->public_id)
         ->assertJsonPath('data.project.code', 'P172C')
         ->assertJsonPath('data.abilities', ['update' => false, 'delete' => false,
-            'ppe_view' => false, 'ppe_issue' => false, 'qr_add' => false, 'qr_delete' => false, 'qr_print' => false,
+            'ppe_view' => false, 'qr_add' => false, 'qr_delete' => false, 'qr_print' => false,
         ])
         ->assertJsonPath('data.permissions', EMPLOYEES_VIEW);
 });

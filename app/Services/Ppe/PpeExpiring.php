@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ppe;
 
+use App\Contracts\Auth\PermissionResolver;
 use App\Enums\EmployeeStatus;
 use App\Models\Employee;
 use App\Models\PpeIssueItem;
@@ -19,7 +20,8 @@ use Illuminate\Database\Eloquent\Builder;
  * since that site gives the new PPE.
  *
  * Rows are limited to active employees the user may see (ProjectScope) whose
- * current project is one where the user holds ppe.view.
+ * current project is one where the user holds the given
+ * permission (PPE reports: View or Export).
  *
  * @phpstan-type ExpiringFilters array{project_id?: int|null, item_id?: int|null, status?: string|null, days?: int|null, search?: string|null}
  */
@@ -29,7 +31,7 @@ final readonly class PpeExpiring
 
     public const string DUE_SOON = 'due_soon';
 
-    public function __construct(private PpeRegister $register, private ComplianceWindow $window) {}
+    public function __construct(private PermissionResolver $permissions, private ComplianceWindow $window) {}
 
     /** "Expires within" when none is picked: the app's due-soon window (Settings). */
     public function defaultDays(): int
@@ -41,9 +43,9 @@ final readonly class PpeExpiring
      * @param  ExpiringFilters  $filters
      * @return Builder<PpeIssueItem>
      */
-    public function query(User $user, array $filters, CarbonImmutable $today): Builder
+    public function query(User $user, string $permission, array $filters, CarbonImmutable $today): Builder
     {
-        return $this->base($user, $filters, $today)
+        return $this->base($user, $permission, $filters, $today)
             ->select('ppe_issue_items.*')
             ->with(['issue.employee.position', 'issue.employee.currentProject', 'issue.project', 'item', 'variant'])
             ->orderByDesc('i.issued_on')
@@ -57,9 +59,9 @@ final readonly class PpeExpiring
      * @param  ExpiringFilters  $filters
      * @return array{expired: int, due_soon: int}
      */
-    public function totals(User $user, array $filters, CarbonImmutable $today): array
+    public function totals(User $user, string $permission, array $filters, CarbonImmutable $today): array
     {
-        $base = $this->base($user, [...$filters, 'status' => null], $today);
+        $base = $this->base($user, $permission, [...$filters, 'status' => null], $today);
         $from = $today->toDateString();
 
         return [
@@ -72,9 +74,9 @@ final readonly class PpeExpiring
      * @param  ExpiringFilters  $filters
      * @return Builder<PpeIssueItem>
      */
-    private function base(User $user, array $filters, CarbonImmutable $today): Builder
+    private function base(User $user, string $permission, array $filters, CarbonImmutable $today): Builder
     {
-        $projectIds = $this->register->projectIds($user);
+        $projectIds = $this->permissions->for($user)->projectIdsWith($permission);
         $from = $today->toDateString();
         $until = $today->addDays(($filters['days'] ?? null) ?? $this->defaultDays())->addDay()->toDateString(); // exclusive
         $status = $filters['status'] ?? null;

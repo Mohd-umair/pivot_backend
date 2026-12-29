@@ -88,7 +88,7 @@ it('gives expiring PPE only to someone with a PPE permission', function (string 
         ->and($alerts['ppe_expired']['items'][0]['employee']['id'])->toBe($this->amit->public_id)
         ->and($alerts['ppe_due_soon']['total'])->toBe(1)
         ->and($alerts['ppe_due_soon']['items'][0]['label'])->toBe('Dashboard shoes');
-})->with(['ppe.view', 'ppe.issue']);
+})->with(['ppe.reports.view', 'ppe.reports.export']);
 
 it('gives ID expiries to whoever sees ID numbers or edits the documents', function (string $permission) {
     [$figures, $alerts] = dashboardOf(userWith([...EMPLOYEES_VIEW, $permission], $this->p1));
@@ -106,7 +106,7 @@ it('gives nothing but headcounts to someone with employees.list.view only', func
 
 it('counts each part only on the projects where the user holds its permission', function () {
     $user = userWith([...EMPLOYEES_VIEW, ...SAFETY_VIEW, 'employees.documents.reveal'], $this->p1);
-    assignRole($user, makeRole([...EMPLOYEES_VIEW, ...MEDICAL_VIEW, 'ppe.view'], 'Other site'), $this->p2);
+    assignRole($user, makeRole([...EMPLOYEES_VIEW, ...MEDICAL_VIEW, ...PPE_VIEW], 'Other site'), $this->p2);
 
     [$figures, $alerts] = dashboardOf($user);
     expect($figures['induction'])->toBe(['valid' => 0, 'due_soon' => 0, 'overdue' => 1, 'missing' => 1])

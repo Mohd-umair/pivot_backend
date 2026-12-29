@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->white = PpeItemVariant::query()->create(['ppe_item_id' => $this->helmet->id, 'colour' => 'White', 'erp_item_code' => 'MH-W']);
     $this->shoes = PpeItem::query()->create(['name' => 'Monthly shoes', 'unit' => 'PAIR', 'validity_days' => 180, 'sort_order' => 2]);
 
-    $this->officer = userWith([...EMPLOYEES_VIEW, 'ppe.issue'], $this->p1);
+    $this->officer = userWith([...EMPLOYEES_VIEW, ...PPE_GIVE], $this->p1);
     $this->admin = superAdmin();
 });
 
@@ -117,7 +117,7 @@ it('lists the month\'s deductions with who pays and what was given', function ()
     expect($this->getJson('/api/v1/ppe/monthly/deductions?month=2026-12&workers=employees')->json('totals.count'))->toBe(1);
 });
 
-it('needs ppe.view on the project; the HSE permissions do not open it', function () {
+it('needs its own permission on the project; the HSE permissions do not open it', function () {
     $this->actingAs(userWith([...EMPLOYEES_VIEW, ...SAFETY_EDIT], $this->p1))->getJson('/api/v1/ppe/monthly')->assertForbidden();
     $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))->getJson('/api/v1/ppe/monthly')->assertForbidden();
     $this->actingAs(userWith(EMPLOYEES_VIEW, $this->p1))->getJson('/api/v1/ppe/monthly/deductions')->assertForbidden();

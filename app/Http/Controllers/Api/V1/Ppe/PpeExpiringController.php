@@ -30,9 +30,9 @@ final class PpeExpiringController extends Controller
         $today = $this->today();
 
         return PpeExpiringLineResource::collection(
-            $this->expiring->query($user, $filters, $today)->paginate($request->perPage())->withQueryString()
+            $this->expiring->query($user, $request->permission(), $filters, $today)->paginate($request->perPage())->withQueryString()
         )->additional([
-            'totals' => $this->expiring->totals($user, $filters, $today),
+            'totals' => $this->expiring->totals($user, $request->permission(), $filters, $today),
             'meta' => ['days' => $filters['days'] ?? $this->expiring->defaultDays()],
         ]);
     }
@@ -43,7 +43,7 @@ final class PpeExpiringController extends Controller
         $user = $request->user();
         $filters = $request->filters();
         $today = $this->today();
-        $totals = $this->expiring->totals($user, $filters, $today);
+        $totals = $this->expiring->totals($user, $request->permission(), $filters, $today);
 
         $log->record(SensitiveAction::Export, $user, null, $request, [
             'export' => 'ppe_expiring',
@@ -52,7 +52,7 @@ final class PpeExpiringController extends Controller
         ]);
 
         return Excel::download(
-            new PpeExpiringExport($this->expiring->query($user, $filters, $today)),
+            new PpeExpiringExport($this->expiring->query($user, $request->permission(), $filters, $today)),
             'expiring-ppe-'.$today->format('Y-m-d').'.xlsx',
         );
     }

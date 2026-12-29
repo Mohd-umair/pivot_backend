@@ -13,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
-/** PPE settings: standard kits that fill the Issue PPE form. Route group can:ppe.settings. */
+/** PPE settings: standard kits that fill the Issue PPE form. Each route has its own ppe.kits.* permission. */
 final class PpeKitController extends Controller
 {
     private const array WITH = ['items.item', 'items.variant'];

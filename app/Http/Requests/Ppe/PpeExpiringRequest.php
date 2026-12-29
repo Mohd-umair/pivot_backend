@@ -8,12 +8,11 @@ use App\Models\PpeItem;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\Ppe\PpeExpiring;
-use App\Services\Ppe\PpeRegister;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Filters of the Expiring PPE page and its Excel file. The user needs
- * ppe.view somewhere, and on the project when one is picked.
+ * the permission somewhere, and on the project when one is picked.
  *
  * @phpstan-import-type ExpiringFilters from PpeExpiring
  */
@@ -33,7 +32,13 @@ final class PpeExpiringRequest extends FormRequest
             return false; // unknown project
         }
 
-        return app(PpeRegister::class)->canRead($user, $project?->id);
+        return $user->can($this->permission(), $project);
+    }
+
+    /** View for the page, Export for the Excel file. */
+    public function permission(): string
+    {
+        return $this->routeIs('*.export') ? 'ppe.reports.export' : 'ppe.reports.view';
     }
 
     /** @return array<string, mixed> */

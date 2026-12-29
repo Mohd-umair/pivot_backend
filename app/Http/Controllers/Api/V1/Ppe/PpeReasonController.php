@@ -12,7 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
-/** PPE settings: why PPE is given and whether the worker pays. Route group can:ppe.settings. */
+/** PPE settings: why PPE is given and whether the worker pays. Each route has its own ppe.reasons.* permission. */
 final class PpeReasonController extends Controller
 {
     public function index(): AnonymousResourceCollection

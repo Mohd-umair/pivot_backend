@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Ppe;
 
+use App\Contracts\Auth\PermissionResolver;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ppe\PpeAllotmentListRequest;
 use App\Http\Requests\Ppe\PpeAllotmentRequest;
@@ -13,7 +14,6 @@ use App\Models\PpeAllotment;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\Ppe\PpeAllotmentService;
-use App\Services\Ppe\PpeRegister;
 use App\Services\Ppe\PpeStock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -21,8 +21,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
 /**
- * PPE the central store sends to projects (writing: ppe.allot) and each
- * project's stock (reading: ppe.view on the project).
+ * PPE the central store sends to projects (writing: ppe.stock.add / edit / delete) and each
+ * project's stock (reading: ppe.stock.view on the project).
  */
 final class PpeAllotmentController extends Controller
 {
@@ -30,14 +30,14 @@ final class PpeAllotmentController extends Controller
 
     public function __construct(
         private readonly PpeAllotmentService $allotments,
-        private readonly PpeRegister $access,
+        private readonly PermissionResolver $permissions,
     ) {}
 
     public function index(PpeAllotmentListRequest $request): AnonymousResourceCollection
     {
         /** @var User $user */
         $user = $request->user();
-        $projectIds = $this->access->projectIds($user);
+        $projectIds = $this->permissions->for($user)->projectIdsWith('ppe.stock.view');
 
         return PpeAllotmentResource::collection(
             PpeAllotment::query()

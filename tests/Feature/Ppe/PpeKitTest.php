@@ -7,7 +7,7 @@ use App\Models\PpeKit;
 use App\Models\Project;
 
 beforeEach(function () {
-    $this->admin = userWith(['ppe.settings']);
+    $this->admin = userWith([...PPE_SETUP]);
     $this->helmet = PpeItem::query()->create(['name' => 'Kit helmet', 'unit' => 'NOS', 'sort_order' => 1]);
     $this->yellow = $this->helmet->variants()->create(['colour' => 'Yellow', 'category' => 'labour']);
     $this->vest = PpeItem::query()->create(['name' => 'Kit vest', 'unit' => 'NOS', 'validity_days' => 180, 'sort_order' => 2]);
@@ -25,11 +25,11 @@ function newWorkerKit(array $extra = []): array
     ], ...$extra];
 }
 
-it('needs ppe.settings company-wide to manage kits', function () {
+it('needs its permission company-wide to manage kits', function () {
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
 
-    $this->actingAs(userWith(['ppe.settings'], $project))->getJson('/api/v1/ppe/kits')->assertForbidden();
-    $this->actingAs(userWith(['ppe.issue']))->postJson('/api/v1/ppe/kits', newWorkerKit())->assertForbidden();
+    $this->actingAs(userWith([...PPE_SETUP], $project))->getJson('/api/v1/ppe/kits')->assertForbidden();
+    $this->actingAs(userWith([...PPE_GIVE]))->postJson('/api/v1/ppe/kits', newWorkerKit())->assertForbidden();
 });
 
 it('makes a kit, merging the same item twice, in the order sent', function () {
@@ -105,7 +105,7 @@ it('offers active kits in the Issue PPE form, without lines that can no longer b
     $this->yellow->update(['is_active' => false]);
 
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
-    $kits = $this->actingAs(userWith([...EMPLOYEES_VIEW, 'ppe.issue'], $project))
+    $kits = $this->actingAs(userWith([...EMPLOYEES_VIEW, ...PPE_GIVE], $project))
         ->getJson('/api/v1/hse/options')->assertOk()->json('data.ppe_kits');
 
     expect(array_column($kits, 'name'))->toBe(['New worker'])

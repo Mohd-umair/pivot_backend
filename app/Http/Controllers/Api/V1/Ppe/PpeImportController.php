@@ -16,7 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * PPE item list import with column mapping. Route group can:ppe.settings.
+ * PPE item list import with column mapping. Route group can:ppe.items.import.
  * Only PPE imports of the user's own company resolve here; anything else is 404.
  */
 final class PpeImportController extends Controller

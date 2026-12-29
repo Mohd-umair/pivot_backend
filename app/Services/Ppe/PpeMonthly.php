@@ -20,8 +20,8 @@ use Illuminate\Support\Facades\DB;
  * size, per reason, per project) and the deductions, like the sites' monthly
  * issuance sheets ("YELLOW HELMET ISSUED QTY." ...).
  *
- * It reads the same lines as the PPE register, so the same people see the
- * same projects and workers. PPE a worker brought from another project
+ * It reads the same lines as the PPE register, on the projects where the user
+ * holds the given permission (PPE reports: View or Export). PPE a worker brought from another project
  * ("transferred") was not given here, so the counts leave it out; a deduction
  * on such an issue still shows in the deductions list.
  *
@@ -41,9 +41,9 @@ final readonly class PpeMonthly
      * @param  MonthFilters  $filters
      * @return list<ItemRow>
      */
-    public function items(User $user, array $filters): array
+    public function items(User $user, string $permission, array $filters): array
     {
-        $sums = $this->given($user, $filters)
+        $sums = $this->given($user, $permission, $filters)
             ->groupBy('ppe_issue_items.ppe_item_id', 'ppe_issue_items.ppe_item_variant_id')
             ->selectRaw('ppe_issue_items.ppe_item_id as item_id, ppe_issue_items.ppe_item_variant_id as variant_id')
             ->selectRaw('sum(case when ppe_issues.employee_id is not null then ppe_issue_items.qty else 0 end) as employees')
@@ -82,9 +82,9 @@ final readonly class PpeMonthly
      * @param  MonthFilters  $filters
      * @return list<ReasonRow>
      */
-    public function reasons(User $user, array $filters): array
+    public function reasons(User $user, string $permission, array $filters): array
     {
-        $rows = $this->grouped($user, $filters, 'ppe_reason_id');
+        $rows = $this->grouped($user, $permission, $filters, 'ppe_reason_id');
         $reasons = PpeReason::withTrashed()->whereIn('id', array_filter(array_keys($rows)))->get()->keyBy('id');
 
         $out = [];
@@ -103,9 +103,9 @@ final readonly class PpeMonthly
      * @param  MonthFilters  $filters
      * @return list<ProjectRow>
      */
-    public function projects(User $user, array $filters): array
+    public function projects(User $user, string $permission, array $filters): array
     {
-        $rows = $this->grouped($user, $filters, 'project_id');
+        $rows = $this->grouped($user, $permission, $filters, 'project_id');
         $projects = Project::query()->withoutGlobalScopes()->whereIn('id', array_keys($rows))->get()->keyBy('id');
 
         $out = [];
@@ -126,10 +126,10 @@ final readonly class PpeMonthly
      * @param  MonthFilters  $filters
      * @return Totals
      */
-    public function totals(User $user, array $filters): array
+    public function totals(User $user, string $permission, array $filters): array
     {
-        $given = $this->given($user, $filters);
-        $deductions = $this->deducted($user, $filters);
+        $given = $this->given($user, $permission, $filters);
+        $deductions = $this->deducted($user, $permission, $filters);
 
         return [
             'issues' => (int) (clone $given)->distinct()->count('ppe_issues.id'),
@@ -151,9 +151,9 @@ final readonly class PpeMonthly
      * @param  MonthFilters  $filters
      * @return Builder<PpeIssue>
      */
-    public function deductions(User $user, array $filters): Builder
+    public function deductions(User $user, string $permission, array $filters): Builder
     {
-        return $this->deducted($user, $filters)
+        return $this->deducted($user, $permission, $filters)
             ->with([
                 'project',
                 'reason',
@@ -173,9 +173,9 @@ final readonly class PpeMonthly
      * @param  MonthFilters  $filters
      * @return Builder<PpeIssue>
      */
-    private function deducted(User $user, array $filters): Builder
+    private function deducted(User $user, string $permission, array $filters): Builder
     {
-        $lines = $this->register->lines($user, [...$filters, 'deductions_only' => true])->select('ppe_issue_items.ppe_issue_id');
+        $lines = $this->register->lines($user, $permission, [...$filters, 'deductions_only' => true])->select('ppe_issue_items.ppe_issue_id');
 
         return PpeIssue::query()->whereIn('ppe_issues.id', $lines);
     }
@@ -186,9 +186,9 @@ final readonly class PpeMonthly
      * @param  MonthFilters  $filters
      * @return Builder<PpeIssueItem>
      */
-    private function given(User $user, array $filters): Builder
+    private function given(User $user, string $permission, array $filters): Builder
     {
-        return $this->register->lines($user, $filters)
+        return $this->register->lines($user, $permission, $filters)
             ->where('ppe_issues.issue_type', '!=', PpeIssueType::Transferred->value);
     }
 
@@ -198,9 +198,9 @@ final readonly class PpeMonthly
      * @param  MonthFilters  $filters
      * @return array<int, array{issues: int, qty: int, deductions: float}>
      */
-    private function grouped(User $user, array $filters, string $column): array
+    private function grouped(User $user, string $permission, array $filters, string $column): array
     {
-        $given = $this->given($user, $filters);
+        $given = $this->given($user, $permission, $filters);
 
         $pieces = (clone $given)
             ->groupBy("ppe_issues.{$column}")

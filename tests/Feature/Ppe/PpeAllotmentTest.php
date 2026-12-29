@@ -18,8 +18,8 @@ beforeEach(function () {
     $this->shoe44 = $this->shoes->variants()->create(['size' => '44', 'category' => 'labour']);
     $this->vest = PpeItem::query()->create(['name' => 'Stock vest', 'unit' => 'NOS', 'validity_days' => 100, 'sort_order' => 2]);
 
-    $this->store = userWith([...EMPLOYEES_VIEW, 'ppe.allot']); // company-wide
-    $this->officer = userWith([...EMPLOYEES_VIEW, 'ppe.issue'], $this->p1);
+    $this->store = userWith([...EMPLOYEES_VIEW, ...PPE_STORE]); // company-wide
+    $this->officer = userWith([...EMPLOYEES_VIEW, ...PPE_GIVE], $this->p1);
 });
 
 function allot(array $extra = []): array
@@ -49,10 +49,10 @@ it('lets the store send PPE to a project, merging repeated lines', function () {
         ->assertJsonCount(3, 'data.items');
 });
 
-it('needs ppe.allot company-wide to send PPE', function () {
+it('needs ppe.stock.add company-wide to send PPE', function () {
     $this->actingAs($this->officer)->postJson('/api/v1/ppe/allotments', allot())->assertForbidden();
     // A project-level grant of a company-wide-only permission does not count.
-    $this->actingAs(userWith(['ppe.allot'], $this->p1))->postJson('/api/v1/ppe/allotments', allot())->assertForbidden();
+    $this->actingAs(userWith([...PPE_STORE], $this->p1))->postJson('/api/v1/ppe/allotments', allot())->assertForbidden();
 });
 
 it('refuses a colour or size of another item', function () {

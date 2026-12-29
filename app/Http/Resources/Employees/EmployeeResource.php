@@ -54,7 +54,6 @@ final class EmployeeResource extends JsonResource
                 'update' => $user?->can('employees.list.edit', $e) ?? false,
                 'delete' => $user?->can('employees.list.delete', $e) ?? false,
                 'ppe_view' => $user?->can('viewPpe', $e) ?? false,
-                'ppe_issue' => $user?->can('issuePpe', $e) ?? false,
                 'qr_add' => $user?->can('issueQr', $e) ?? false,
                 'qr_delete' => $user?->can('revokeQr', $e) ?? false,
                 'qr_print' => $user?->can('printQr', $e) ?? false,

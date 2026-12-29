@@ -13,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
-/** PPE settings: the item list with its variants. Route group can:ppe.settings. */
+/** PPE settings: the item list with its variants. Each route has its own ppe.items.* permission. */
 final class PpeItemController extends Controller
 {
     public function index(): AnonymousResourceCollection

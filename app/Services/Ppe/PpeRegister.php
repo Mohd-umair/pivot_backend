@@ -16,7 +16,9 @@ use Illuminate\Database\Eloquent\Builder;
  * The PPE register: one row per item given (a line of an issue), newest first,
  * like the sites' "Site PPE Register Summary" (PR-029-01-F02).
  *
- * Rows are limited to issues on projects where the user holds ppe.view,
+ * Rows are limited to issues on projects where the user holds the permission
+ * the caller asks for (View on screen, Export for the Excel file, one of PPE
+ * reports for the monthly report),
  * and to workers the user may see (ProjectScope: employees.list.view).
  *
  * Subcontractor workers' PPE (no employee) is listed too, on the same project rules.
@@ -25,59 +27,18 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class PpeRegister
 {
-    /**
-     * Reads a project's PPE on the PPE pages. The HSE permissions do not open
-     * these pages (same rule as the sidebar menu); they show a worker's own PPE
-     * on the employee profile (EmployeePolicy::viewPpe).
-     */
-    public const string PERMISSION = 'ppe.view';
-
-    /** Gives PPE on a project from the PPE pages (includes ppe.view). */
-    public const string ISSUE_PERMISSION = 'ppe.issue';
-
     public function __construct(private PermissionResolver $permissions) {}
-
-    /** May the user read PPE on this project, or on any project when null? */
-    public function canRead(User $user, ?int $projectId = null): bool
-    {
-        return $this->permissions->for($user)->has(self::PERMISSION, $projectId);
-    }
-
-    /** May the user give PPE on this project (ppe.issue), or on any project when null? */
-    public function canIssue(User $user, ?int $projectId = null): bool
-    {
-        return $this->permissions->for($user)->has(self::ISSUE_PERMISSION, $projectId);
-    }
-
-    /**
-     * Projects whose PPE the user may read; null means all of them.
-     *
-     * @return list<int>|null
-     */
-    public function projectIds(User $user): ?array
-    {
-        return $this->permissions->for($user)->projectIdsWith(self::PERMISSION);
-    }
-
-    /**
-     * Projects where the user may give PPE; null means all of them.
-     *
-     * @return list<int>|null
-     */
-    public function issueProjectIds(User $user): ?array
-    {
-        return $this->permissions->for($user)->projectIdsWith(self::ISSUE_PERMISSION);
-    }
 
     /**
      * The rows, sorted and with everything the list and the Excel file show.
      *
+     * @param  string  $permission  the rows are of the projects where the user holds it
      * @param  RegisterFilters  $filters
      * @return Builder<PpeIssueItem>
      */
-    public function query(User $user, array $filters): Builder
+    public function query(User $user, string $permission, array $filters): Builder
     {
-        return $this->lines($user, $filters)
+        return $this->lines($user, $permission, $filters)
             ->select('ppe_issue_items.*')
             // The deduction belongs to the issue: show it on its first line only, so totals add up.
             ->selectRaw('case when ppe_issue_items.id = (select min(f.id) from ppe_issue_items f where f.ppe_issue_id = ppe_issue_items.ppe_issue_id and f.deleted_at is null) then 1 else 0 end as first_of_issue')
@@ -101,9 +62,9 @@ final readonly class PpeRegister
      * @param  list<string>  $issueIds  public ids; those the user may not see are left out
      * @return Builder<PpeIssueItem>
      */
-    public function ofIssues(User $user, array $issueIds): Builder
+    public function ofIssues(User $user, string $permission, array $issueIds): Builder
     {
-        return $this->query($user, [])
+        return $this->query($user, $permission, [])
             ->whereIn('ppe_issues.public_id', $issueIds)
             ->reorder('ppe_issues.id')
             ->orderBy('ppe_issue_items.id');
@@ -115,9 +76,9 @@ final readonly class PpeRegister
      * @param  RegisterFilters  $filters
      * @return array{lines: int, qty: int, deductions: float}
      */
-    public function totals(User $user, array $filters): array
+    public function totals(User $user, string $permission, array $filters): array
     {
-        $base = $this->lines($user, $filters);
+        $base = $this->lines($user, $permission, $filters);
 
         return [
             'lines' => (clone $base)->count(),
@@ -135,9 +96,9 @@ final readonly class PpeRegister
      * @param  RegisterFilters  $filters
      * @return Builder<PpeIssueItem>
      */
-    public function lines(User $user, array $filters): Builder
+    public function lines(User $user, string $permission, array $filters): Builder
     {
-        $projectIds = $this->projectIds($user);
+        $projectIds = $this->permissions->for($user)->projectIdsWith($permission);
         $search = trim((string) ($filters['search'] ?? ''));
         $like = $search === '' ? null : '%'.addcslashes($search, '\\%_').'%';
 

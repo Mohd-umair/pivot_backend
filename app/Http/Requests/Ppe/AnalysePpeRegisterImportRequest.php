@@ -10,12 +10,11 @@ use App\Models\PpeItem;
 use App\Models\PpeReason;
 use App\Models\Project;
 use App\Models\User;
-use App\Services\Ppe\PpeRegister;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Options of an old PPE register import: the project the PPE was given on
- * (ppe.issue there), sheet, header row, columns, and what the
+ * (ppe.given.import there), sheet, header row, columns, and what the
  * file's PPE descriptions and reasons mean.
  *
  * @phpstan-import-type Choices from PpeRegisterAnalyzer
@@ -30,7 +29,7 @@ final class AnalysePpeRegisterImportRequest extends FormRequest
         $project = $this->project();
 
         // An unknown project fails validation (422) rather than authorization.
-        return $user instanceof User && ($project === null || app(PpeRegister::class)->canIssue($user, $project->id));
+        return $user instanceof User && ($project === null || $user->can('ppe.given.import', $project));
     }
 
     /** @return array<string, mixed> */

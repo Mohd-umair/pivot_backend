@@ -12,7 +12,7 @@ use App\Services\Ppe\PpeRegister;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Filters of the PPE register and its Excel file. The user needs ppe.view
+ * Filters of the PPE register and its Excel file. The user needs the permission
  * somewhere, and on the project when one is picked.
  *
  * @phpstan-import-type RegisterFilters from PpeRegister
@@ -33,7 +33,13 @@ final class PpeRegisterRequest extends FormRequest
             return false; // unknown project
         }
 
-        return app(PpeRegister::class)->canRead($user, $project?->id);
+        return $user->can($this->permission(), $project);
+    }
+
+    /** View for the page, Export for the Excel file. */
+    public function permission(): string
+    {
+        return $this->routeIs('*.export') ? 'ppe.given.export' : 'ppe.given.view';
     }
 
     /** @return array<string, mixed> */

@@ -73,6 +73,27 @@ const MEDICAL_EDIT = [
     'medical.register.edit',
 ];
 
+const PPE_VIEW = [
+    'ppe.given.view', 'ppe.given.export',
+    'ppe.reports.view', 'ppe.reports.export',
+    'ppe.subcontractors.view',
+    'ppe.stock.view',
+];
+const PPE_GIVE = [
+    ...PPE_VIEW,
+    'ppe.given.add', 'ppe.given.edit', 'ppe.given.delete', 'ppe.given.import',
+    'ppe.subcontractors.add', 'ppe.subcontractors.edit', 'ppe.subcontractors.delete',
+];
+const PPE_STORE = [
+    ...PPE_VIEW,
+    'ppe.stock.add', 'ppe.stock.edit', 'ppe.stock.delete',
+];
+const PPE_SETUP = [
+    'ppe.items.view', 'ppe.items.add', 'ppe.items.edit', 'ppe.items.delete', 'ppe.items.import',
+    'ppe.reasons.view', 'ppe.reasons.add', 'ppe.reasons.edit', 'ppe.reasons.delete',
+    'ppe.kits.view', 'ppe.kits.add', 'ppe.kits.edit', 'ppe.kits.delete',
+];
+
 /** @param list<string> $permissions */
 function makeRole(array $permissions, string $name = 'Test Role', bool $system = false): Role
 {

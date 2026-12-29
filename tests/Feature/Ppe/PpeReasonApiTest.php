@@ -6,13 +6,13 @@ use App\Models\PpeReason;
 use App\Models\Project;
 
 beforeEach(function () {
-    $this->admin = userWith(['ppe.settings']);
+    $this->admin = userWith([...PPE_SETUP]);
 });
 
-it('needs ppe.settings company-wide', function () {
+it('needs its permission company-wide', function () {
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
 
-    $this->actingAs(userWith(['ppe.settings'], $project))->getJson('/api/v1/ppe/reasons')->assertForbidden();
+    $this->actingAs(userWith([...PPE_SETUP], $project))->getJson('/api/v1/ppe/reasons')->assertForbidden();
     $this->actingAs(userWith(SAFETY_EDIT))->postJson('/api/v1/ppe/reasons', ['name' => 'X', 'deducts' => false])->assertForbidden();
 });
 

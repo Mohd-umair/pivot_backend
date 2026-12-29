@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Ppe;
 
+use App\Contracts\Auth\PermissionResolver;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ppe\PpeAllotmentListRequest;
 use App\Http\Requests\Ppe\SubcontractorPpeIssueRequest;
@@ -13,7 +14,6 @@ use App\Models\Project;
 use App\Models\Subcontractor;
 use App\Models\User;
 use App\Services\Hse\PpeIssueService;
-use App\Services\Ppe\PpeRegister;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * PPE given to subcontractor workers (not in the employee list). Reading:
- * ppe.view on the project; giving, changing, deleting: ppe.issue on the project.
+ * ppe.subcontractors.view on the project; giving, changing, deleting: .add, .edit, .delete there.
  */
 final class SubcontractorPpeIssueController extends Controller
 {
@@ -30,14 +30,14 @@ final class SubcontractorPpeIssueController extends Controller
 
     public function __construct(
         private readonly PpeIssueService $ppe,
-        private readonly PpeRegister $access,
+        private readonly PermissionResolver $permissions,
     ) {}
 
     public function index(PpeAllotmentListRequest $request): AnonymousResourceCollection
     {
         /** @var User $user */
         $user = $request->user();
-        $projectIds = $this->access->projectIds($user);
+        $projectIds = $this->permissions->for($user)->projectIdsWith('ppe.subcontractors.view');
         $like = $request->likePattern();
 
         return SubcontractorPpeIssueResource::collection(
@@ -60,7 +60,7 @@ final class SubcontractorPpeIssueController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($this->access->canRead($user), 403);
+        abort_unless($user->can('ppe.subcontractors.view'), 403);
 
         return response()->json(['data' => Subcontractor::query()
             ->where('is_active', true)->orderBy('name')
@@ -90,7 +90,7 @@ final class SubcontractorPpeIssueController extends Controller
         abort_unless($ppeIssue->employee_id === null, 404);
         /** @var User $user */
         $user = $request->user();
-        abort_unless($this->access->canIssue($user, $ppeIssue->project_id), 403);
+        abort_unless($user->can('ppe.subcontractors.delete', $ppeIssue->project_id), 403);
         $this->ppe->delete($ppeIssue);
 
         return response()->noContent();
