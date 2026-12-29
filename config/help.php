@@ -516,7 +516,7 @@ return [
                     'steps' => [
                         'Choose the day in the Date box. It opens on today.',
                         'Choose the project in the project list at the top of the app, or leave it on all projects.',
-                        'Each row is one person. In is their first punch, Out is their last punch, and Hours is the time between them. No break is taken off.',
+                        'Each row is one person. In is their first punch and Out is their last punch. When the ERP has a different out, the ERP out is used. Hours is the time between In and Out. No break is taken off.',
                         'Still in means the day is not over and there is no out punch yet.',
                     ],
                     'result' => 'The number cards at the top show how many people were present, and how many of them are labour, staff, on night shift or not in the employee list.',
@@ -537,7 +537,7 @@ return [
                     'steps' => [
                         'Under Show, choose Filled from ERP.',
                         'From ERP is written under the time that the timekeeper entered. The other time is the person\'s own punch.',
-                        'Only a missing time is filled. When a person has both punches, the punches are used.',
+                        'This list has only the people with a missing punch. For people with both punches, choose Different out in ERP.',
                     ],
                     'permission' => 'manpower.view',
                 ],
@@ -546,9 +546,9 @@ return [
                     'steps' => [
                         'Under Show, choose Different out in ERP.',
                         'These people have an out in the ERP that is more than one hour from their last punch.',
-                        'The Out column shows the last punch first. The ERP time is written under it, after ERP.',
-                        'The Hours column also shows both. The first number is by the punches, and the number after ERP is with the ERP out.',
-                        'The app counts the punches. Ask the timekeeper why the two times are different.',
+                        'The Out column shows the ERP time first, with From ERP under it. Their own time on the machine is written after Last punch.',
+                        'The Hours column also shows both. The first number is with the ERP out, and the number after By punch is with the last punch.',
+                        'The app counts the ERP out. If it looks wrong, ask the timekeeper to correct it in the ERP. The row follows on the next update.',
                     ],
                     'result' => 'The Different out in ERP card shows how many people this is on the chosen day.',
                     'permission' => 'manpower.view',
@@ -571,11 +571,120 @@ return [
                     'permission' => 'manpower.view',
                 ],
                 [
+                    'text' => 'Give a punch number its supplier worker.',
+                    'steps' => [
+                        'Under People, choose Not in the employee list.',
+                        'Click Add supplier worker under the punch number. The Supplier workers page opens with the number filled in.',
+                        'Type the name and the supplier, then click Add worker.',
+                    ],
+                    'result' => 'The name and the supplier show on every day this number punched.',
+                    'permission' => 'manpower.manage',
+                ],
+                [
+                    'text' => 'See only the supplier workers of a day.',
+                    'steps' => [
+                        'Under People, choose Supplier workers. The supplier is written under each name.',
+                    ],
+                    'permission' => 'manpower.view',
+                ],
+                [
                     'text' => 'Find one person.',
                     'steps' => [
                         'Type a name or employee number in the search box.',
                     ],
                     'permission' => 'manpower.view',
+                ],
+            ],
+        ],
+
+        'manpower.supplier-workers' => [
+            'title' => 'Supplier workers',
+            'route' => '/manpower/supplier-workers',
+            'intro' => 'The workers of labour suppliers, with the number they punch with. The app uses this list to show their names in Daily attendance. Open it with Attendance, then Supplier workers, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'Add one supplier worker.',
+                    'steps' => [
+                        'Click Add worker at the top.',
+                        'Choose the project and type the punch number. This is the number the punch machine knows the worker by.',
+                        'Type the name and the supplier. Pick the supplier from the list if it is there, or type a new one.',
+                        'Type the trade if you know it, for example Carpenter.',
+                        'Click Add worker.',
+                    ],
+                    'result' => 'The worker is in the list. Days this number already punched get the name too.',
+                    'permission' => 'manpower.manage',
+                ],
+                [
+                    'text' => 'Add many workers from Excel.',
+                    'steps' => [
+                        'Click Upload Excel at the top, then Download the empty file.',
+                        'Fill one row for each worker: Punch number, Name, Supplier and Trade. Trade can stay empty. Save the file.',
+                        'Choose the project, drop the file in the box and click Check file.',
+                        'Read the numbers. Rows with a problem are listed with their row number and are not saved. Fix them in the file and choose it again, or go on without them.',
+                        'Click Save workers.',
+                    ],
+                    'result' => 'New workers are added. A worker whose punch number is already in the list is updated, not added twice.',
+                    'permission' => 'manpower.manage',
+                ],
+                [
+                    'text' => 'Change a worker, or mark that a worker left.',
+                    'steps' => [
+                        'Find the worker with the search box, or choose the supplier.',
+                        'Click the pencil at the end of the row and change what is wrong.',
+                        'If the worker left, choose Left under Status.',
+                        'Click Save.',
+                    ],
+                    'result' => 'Old attendance keeps the name of the worker.',
+                    'permission' => 'manpower.manage',
+                ],
+                [
+                    'text' => 'Delete a worker added by mistake.',
+                    'steps' => [
+                        'Click the bin at the end of the row, then click Delete.',
+                        'Do this only for a mistake. For someone who left, change the status to Left.',
+                    ],
+                    'result' => 'The punch number shows as Not in the employee list again.',
+                    'permission' => 'manpower.manage',
+                ],
+            ],
+        ],
+
+        'manpower.zones' => [
+            'title' => 'Project zones',
+            'route' => '/manpower/zones',
+            'intro' => 'The zones (parts) of each project, for the daily manpower records. Open it with Attendance, then Project zones, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'Add a zone.',
+                    'steps' => [
+                        'Click Add zone at the top.',
+                        'Choose the project and type the name of the zone, as the site calls it.',
+                        'Click Add zone.',
+                    ],
+                    'permission' => 'manpower.manage',
+                ],
+                [
+                    'text' => 'Rename a zone, or stop using it.',
+                    'steps' => [
+                        'Click the pencil at the end of the row.',
+                        'Change the name, or choose Not in use under Status when the work there is finished.',
+                        'Click Save.',
+                    ],
+                    'permission' => 'manpower.manage',
+                ],
+                [
+                    'text' => 'Delete a zone added by mistake.',
+                    'steps' => [
+                        'Click the bin at the end of the row, then click Delete.',
+                    ],
+                    'permission' => 'manpower.manage',
+                ],
+                [
+                    'text' => 'See the zones of one project.',
+                    'steps' => [
+                        'Choose the project in the project list at the top of the app.',
+                    ],
+                    'permission' => 'manpower.manage',
                 ],
             ],
         ],

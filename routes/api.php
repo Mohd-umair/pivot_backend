@@ -41,6 +41,8 @@ use App\Http\Controllers\Api\V1\Hse\IncidentController;
 use App\Http\Controllers\Api\V1\Hse\InductionFiltersController;
 use App\Http\Controllers\Api\V1\Hse\InductionRegisterController;
 use App\Http\Controllers\Api\V1\Imports\ImportController;
+use App\Http\Controllers\Api\V1\Manpower\SupplierWorkerController;
+use App\Http\Controllers\Api\V1\Manpower\ZoneController;
 use App\Http\Controllers\Api\V1\Me\NotificationController;
 use App\Http\Controllers\Api\V1\Medical\EmployeeDiseaseController;
 use App\Http\Controllers\Api\V1\Medical\EmployeeScreeningController;
@@ -354,6 +356,15 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         // Who worked on a day: in, out and hours from the punches (view only).
         Route::get('attendance/daily', DailyAttendanceController::class)->middleware('can:manpower.view')->name('attendance.daily');
+
+        // Zones of a project, and the workers of labour suppliers (per project).
+        Route::middleware('can:manpower.manage')->prefix('manpower')->name('manpower.')->group(function (): void {
+            Route::get('options', [SupplierWorkerController::class, 'options'])->name('options');
+            Route::apiResource('zones', ZoneController::class)->except('show');
+            Route::get('supplier-workers/template.xlsx', [SupplierWorkerController::class, 'template'])->name('supplier-workers.template');
+            Route::post('supplier-workers/import', [SupplierWorkerController::class, 'import'])->middleware('throttle:uploads')->name('supplier-workers.import');
+            Route::apiResource('supplier-workers', SupplierWorkerController::class)->except('show')->parameters(['supplier-workers' => 'supplierWorker']);
+        });
 
         // Workers punching at another site than their current project (view only).
         Route::middleware('can:attendance.view')->group(function (): void {

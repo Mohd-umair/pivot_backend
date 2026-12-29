@@ -8,6 +8,7 @@ use App\Enums\WorkShift;
 use App\Models\AttendanceDevice;
 use App\Models\Employee;
 use App\Models\Project;
+use App\Models\SupplierWorker;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,7 +21,7 @@ use Illuminate\Support\Str;
  * shift from noon to noon, so a night counts on the day it started.
  *
  * The project is where the machine stands. If the machine serves several
- * projects, or none is set, it is the employee's own project.
+ * projects, or none is set, it is the person's own project.
  *
  * Running it again for the same days gives the same rows (and keeps their ids).
  *
@@ -64,6 +65,13 @@ final readonly class WorkDayBuilder
                 $employees['#'.mb_strtoupper(trim($e->employee_no))] = ['id' => $e->id, 'project' => $e->current_project_id];
             });
 
+        /** @var array<string, array{id: int, project: int}> $suppliers */
+        $suppliers = [];
+        SupplierWorker::query()->where('company_id', $companyId)->whereIn('punch_no', $numbers)->get(['id', 'punch_no', 'project_id'])
+            ->each(static function (SupplierWorker $w) use (&$suppliers): void {
+                $suppliers['#'.$w->punch_no] = ['id' => $w->id, 'project' => $w->project_id];
+            });
+
         /** @var array<string, list<Punch>> $punches */
         $punches = [];
         DB::table('attendance_punches')->where('company_id', $companyId)->whereIn('punch_no', $numbers)
@@ -87,12 +95,14 @@ final readonly class WorkDayBuilder
                     continue;
                 }
                 $employee = $employees[$key] ?? null;
+                $supplier = $employee === null ? $suppliers[$key] ?? null : null;
                 $rows[] = [
                     'public_id' => (string) Str::ulid(),
                     'company_id' => $companyId,
                     'punch_no' => substr($key, 1),
                     'employee_id' => $employee['id'] ?? null,
-                    'project_id' => $this->project($projects[$day[0]['device']] ?? [], $employee['project'] ?? null),
+                    'supplier_worker_id' => $supplier['id'] ?? null,
+                    'project_id' => $this->project($projects[$day[0]['device']] ?? [], $employee['project'] ?? $supplier['project'] ?? null),
                     'work_date' => $date,
                     'shift' => $shift->value,
                     ...$this->hours($day, CarbonImmutable::parse($date, $this->timezone())->addDay()->addHours($this->startHour($shift))),
@@ -108,7 +118,7 @@ final readonly class WorkDayBuilder
             foreach (array_chunk($rows, 500) as $chunk) {
                 // Everything but the public id and created_at follows the punches.
                 DB::table('attendance_work_days')->upsert($chunk, ['company_id', 'punch_no', 'work_date'], [
-                    'employee_id', 'project_id', 'shift', 'in_at', 'out_at', 'minutes', 'punches',
+                    'employee_id', 'supplier_worker_id', 'project_id', 'shift', 'in_at', 'out_at', 'minutes', 'punches',
                     'in_device_id', 'out_device_id', 'is_incomplete', 'updated_at',
                 ]);
             }
