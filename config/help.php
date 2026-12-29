@@ -437,14 +437,29 @@ return [
                     'permission' => 'ppe.issue',
                 ],
                 [
-                    'text' => 'Issue, replace or print the helmet QR tag.',
+                    'text' => 'Issue or replace the helmet QR tag.',
                     'steps' => [
                         'Find the Helmet tag card.',
                         'No tag yet: click Issue tag.',
-                        'To print: click Print tag.',
-                        'Helmet lost: click the three dots on the card, then "New code (helmet lost)". To stop a tag working, choose Revoke tag.',
+                        'Helmet lost: click the three dots on the card, then "New code (helmet lost)".',
                     ],
-                    'permission' => 'qr.manage',
+                    'permission' => 'qr.tags.add',
+                ],
+                [
+                    'text' => 'Print the helmet QR tag.',
+                    'steps' => [
+                        'Find the Helmet tag card.',
+                        'Click Print tag.',
+                    ],
+                    'permission' => 'qr.tags.print',
+                ],
+                [
+                    'text' => 'Stop a helmet QR tag from working.',
+                    'steps' => [
+                        'Find the Helmet tag card.',
+                        'Click the three dots on the card, then Revoke tag.',
+                    ],
+                    'permission' => 'qr.tags.delete',
                 ],
                 [
                     'text' => 'See whether the employee is fit to work.',
@@ -1282,7 +1297,7 @@ return [
                         'Click a Tag state at the top: No tag, Not printed or Printed.',
                         'If a bar says some tags are not printed yet, click Show them.',
                     ],
-                    'permission' => 'qr.manage',
+                    'permission' => 'qr.tags.view',
                 ],
                 [
                     'text' => 'Find a worker.',
@@ -1290,7 +1305,7 @@ return [
                         'Type a name, employee number or tag code in the search box.',
                         'Tick "Include workers who left" to see them too.',
                     ],
-                    'permission' => 'qr.manage',
+                    'permission' => 'qr.tags.view',
                 ],
                 [
                     'text' => 'Choose whose stickers to print.',
@@ -1299,7 +1314,7 @@ return [
                         'Or click "Select all" above the list to tick every matching worker (up to 180 at a time).',
                         'The line above the list shows how many are ticked and how many A4 sheets that makes (18 stickers per sheet).',
                     ],
-                    'permission' => 'qr.manage',
+                    'permission' => 'qr.tags.print',
                 ],
                 [
                     'text' => 'Print the sticker sheet.',
@@ -1308,16 +1323,23 @@ return [
                         'Click Download PDF and print the file on A4 sticker paper.',
                     ],
                     'result' => 'Those tags are marked as printed.',
-                    'permission' => 'qr.manage',
+                    'permission' => 'qr.tags.print',
                 ],
                 [
-                    'text' => 'Issue, replace or revoke a tag.',
+                    'text' => 'Issue or replace a tag.',
                     'steps' => [
-                        'Worker with no tag: click Issue tag on their row.',
+                        'Worker with no tag: click the three dots on their row, then Issue tag.',
                         'Helmet lost: click the three dots on the row, then "New code (helmet lost)".',
-                        'To stop a tag working, click the three dots, then Revoke tag.',
                     ],
-                    'permission' => 'qr.manage',
+                    'permission' => 'qr.tags.add',
+                ],
+                [
+                    'text' => 'Revoke a tag.',
+                    'steps' => [
+                        'Click the three dots on the worker\'s row, then Revoke tag.',
+                    ],
+                    'result' => 'Scanning that sticker no longer works.',
+                    'permission' => 'qr.tags.delete',
                 ],
             ],
         ],
@@ -1335,7 +1357,7 @@ return [
                         'If the camera does not work, type the tag code under "Or type the tag code" and click Open.',
                     ],
                     'result' => 'The emergency card opens: blood group, medical alert, who to call (tap to call), induction and certificates.',
-                    'permission' => 'qr.scan',
+                    'permission' => 'qr.tags.scan',
                 ],
             ],
         ],
@@ -1454,6 +1476,8 @@ return [
                         'Click New role, or click the three dots on a role and choose Edit (or Clone to start from a copy).',
                         'Type the role name and a short description.',
                         'Tick the permissions the role should have. Use the search box to find one.',
+                        'Some modules show a table: each row is one part of the app and each column is what the user may do there, such as View, Add or Delete. Tick a box, or tick the name of a row to choose the whole row. View is ticked for you when another box needs it.',
+                        'If a yellow note says a page also needs another permission, tick that one too.',
                         'Click Create role (or Save changes).',
                     ],
                     'permission' => 'roles.manage',

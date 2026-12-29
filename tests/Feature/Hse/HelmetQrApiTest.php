@@ -44,7 +44,7 @@ it('issues random 20-character url-safe codes', function () {
 });
 
 it('reissues a tag: new code, the old one becomes lost, one active per worker', function () {
-    $manager = userWith(['employees.view', 'qr.manage'], $this->p1);
+    $manager = userWith(['employees.view', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], $this->p1);
 
     $code = $this->actingAs($manager)
         ->postJson("/api/v1/employees/{$this->worker->public_id}/helmet-tag")
@@ -61,7 +61,7 @@ it('reissues a tag: new code, the old one becomes lost, one active per worker', 
 });
 
 it('reissues with the old tag marked revoked when asked', function () {
-    $manager = userWith(['employees.view', 'qr.manage'], $this->p1);
+    $manager = userWith(['employees.view', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], $this->p1);
 
     $this->actingAs($manager)
         ->postJson("/api/v1/employees/{$this->worker->public_id}/helmet-tag", ['old_tag' => 'revoked'])
@@ -71,7 +71,7 @@ it('reissues with the old tag marked revoked when asked', function () {
 });
 
 it('revokes a tag, after which a scan answers invalid', function () {
-    $manager = userWith(['employees.view', 'qr.manage'], $this->p1);
+    $manager = userWith(['employees.view', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], $this->p1);
 
     $this->actingAs($manager)->deleteJson("/api/v1/employees/{$this->worker->public_id}/helmet-tag")->assertNoContent();
     $this->actingAs($manager)->deleteJson("/api/v1/employees/{$this->worker->public_id}/helmet-tag")->assertUnprocessable();
@@ -84,29 +84,31 @@ it('revokes a tag, after which a scan answers invalid', function () {
         ->assertJsonMissingPath('data');
 });
 
-it('needs qr.manage on the worker project to issue or revoke', function () {
-    $viewer = userWith(['employees.view', 'qr.scan'], $this->p1);
+it('needs the permission on the worker project to issue or revoke', function () {
+    $viewer = userWith(['employees.view', 'qr.tags.scan'], $this->p1);
     $this->actingAs($viewer)->postJson("/api/v1/employees/{$this->worker->public_id}/helmet-tag")->assertForbidden();
     $this->actingAs($viewer)->deleteJson("/api/v1/employees/{$this->worker->public_id}/helmet-tag")->assertForbidden();
 
-    // qr.manage on another project only: the worker is out of reach.
-    $other = userWith(['employees.view', 'qr.manage'], $this->p2);
+    // The permission on another project only: the worker is out of reach.
+    $other = userWith(['employees.view', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], $this->p2);
     $this->actingAs($other)->postJson("/api/v1/employees/{$this->worker->public_id}/helmet-tag")->assertNotFound();
 });
 
-it('shows the tag and qr_manage ability on the profile', function () {
-    $manager = userWith(['employees.view', 'qr.manage'], $this->p1);
+it('shows the tag and what the user may do with it on the profile', function () {
+    $manager = userWith(['employees.view', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], $this->p1);
 
     $this->actingAs($manager)->getJson("/api/v1/employees/{$this->worker->public_id}")
         ->assertOk()
         ->assertJsonPath('data.helmet_tag.code', $this->tag->tag_code)
         ->assertJsonPath('data.helmet_tag.scan_url', 'https://hse.example.test/s/'.$this->tag->tag_code)
-        ->assertJsonPath('data.abilities.qr_manage', true);
+        ->assertJsonPath('data.abilities.qr_add', true)
+        ->assertJsonPath('data.abilities.qr_delete', true)
+        ->assertJsonPath('data.abilities.qr_print', true);
 });
 
 it('filters the employee list by tag state', function () {
     $noTag = Employee::factory()->onProject($this->p1)->create();
-    $manager = userWith(['employees.view', 'qr.manage'], $this->p1);
+    $manager = userWith(['employees.view', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], $this->p1);
 
     $this->actingAs($manager)->getJson('/api/v1/employees?tag=none')
         ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $noTag->public_id);
@@ -133,7 +135,7 @@ it('gives an anonymous scanner only name, photo, project and a message', functio
         ->and($response->json('data.message'))->toContain('Sign in');
 });
 
-it('gives a qr.scan holder the full emergency card', function () {
+it('gives a qr.tags.scan holder the full emergency card', function () {
     EmployeeEmergencyContact::factory()->create([
         'employee_id' => $this->worker->id, 'contact_name' => 'Anita', 'phone' => '+971500000001', 'is_primary' => true,
     ]);
@@ -142,7 +144,7 @@ it('gives a qr.scan holder the full emergency card', function () {
     $expired = CertificateType::query()->whereKeyNot($type->id)->firstOrFail();
     EmployeeCertificate::factory()->create(['employee_id' => $this->worker->id, 'certificate_type_id' => $expired->id, 'expires_on' => '2026-01-01']);
 
-    $scanner = userWith(['qr.scan'], $this->p1);
+    $scanner = userWith(['qr.tags.scan'], $this->p1);
 
     $this->actingAs($scanner)->getJson(scanUrl($this->tag->tag_code))
         ->assertOk()
@@ -164,19 +166,19 @@ it('shows the medical-alert flag only to medical.view holders, never the diagnos
         'notes' => 'Secret diagnosis note',
     ]);
 
-    $medic = userWith(['qr.scan', 'medical.view'], $this->p1);
+    $medic = userWith(['qr.tags.scan', 'medical.view'], $this->p1);
     $response = $this->actingAs($medic)->getJson(scanUrl($this->tag->tag_code))
         ->assertOk()
         ->assertJsonPath('data.employee.medical_alert', true);
     expect($response->getContent())->not->toContain('Secret diagnosis');
 
-    $plain = userWith(['qr.scan'], $this->p1);
+    $plain = userWith(['qr.tags.scan'], $this->p1);
     auth()->forgetGuards(); // the sanctum guard caches its user between requests of one test
     $this->actingAs($plain)->getJson(scanUrl($this->tag->tag_code))->assertJsonPath('data.employee.medical_alert', null);
 });
 
-it('gives the limited view to a signed-in user without qr.scan on that project', function () {
-    $elsewhere = userWith(['employees.view', 'qr.scan'], $this->p2);
+it('gives the limited view to a signed-in user without qr.tags.scan on that project', function () {
+    $elsewhere = userWith(['employees.view', 'qr.tags.scan'], $this->p2);
 
     $this->actingAs($elsewhere)->getJson(scanUrl($this->tag->tag_code))
         ->assertOk()
@@ -185,7 +187,7 @@ it('gives the limited view to a signed-in user without qr.scan on that project',
 });
 
 it('treats an inactive account as anonymous', function () {
-    $scanner = userWith(['qr.scan'], $this->p1);
+    $scanner = userWith(['qr.tags.scan'], $this->p1);
     $scanner->forceFill(['is_active' => false])->save();
 
     $this->actingAs($scanner)->getJson(scanUrl($this->tag->tag_code))->assertJsonPath('data.access', 'limited');
@@ -193,7 +195,7 @@ it('treats an inactive account as anonymous', function () {
 
 it('logs every scan, valid or not, and fires TagScanned', function () {
     Event::fake([TagScanned::class]);
-    $scanner = userWith(['qr.scan'], $this->p1);
+    $scanner = userWith(['qr.tags.scan'], $this->p1);
 
     $this->getJson(scanUrl($this->tag->tag_code))->assertOk();
     $this->actingAs($scanner)->getJson(scanUrl($this->tag->tag_code))->assertOk();
@@ -231,7 +233,7 @@ it('rate limits scanning', function () {
 
 it('prints an A4 sticker pdf, issuing missing tags and stamping printed_at', function () {
     $noTag = Employee::factory()->onProject($this->p1)->create();
-    $manager = userWith(['employees.view', 'qr.manage'], $this->p1);
+    $manager = userWith(['employees.view', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], $this->p1);
 
     $response = $this->actingAs($manager)->post('/api/v1/helmet-tags/print', [
         'employee_ids' => [$this->worker->public_id, $noTag->public_id],
@@ -247,7 +249,7 @@ it('prints an A4 sticker pdf, issuing missing tags and stamping printed_at', fun
 });
 
 it('does not stamp printed_at on a preview', function () {
-    $manager = userWith(['employees.view', 'qr.manage'], $this->p1);
+    $manager = userWith(['employees.view', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], $this->p1);
 
     $this->actingAs($manager)->postJson('/api/v1/helmet-tags/print', [
         'employee_ids' => [$this->worker->public_id], 'mode' => 'preview',
@@ -256,12 +258,12 @@ it('does not stamp printed_at on a preview', function () {
     expect($this->tag->fresh()->printed_at)->toBeNull();
 });
 
-it('refuses to print workers outside the user qr.manage projects', function () {
+it('refuses to print workers outside the projects where the user may print', function () {
     $other = Employee::factory()->onProject($this->p2)->create();
-    // employees.view on both projects, qr.manage only on p1.
+    // employees.view on both projects, printing only on p1.
     $user = activeUser();
     assignRole($user, makeRole(['employees.view'], 'Viewer'));
-    assignRole($user, makeRole(['qr.manage'], 'Qr'), $this->p1);
+    assignRole($user, makeRole(['qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], 'Qr'), $this->p1);
 
     $this->actingAs($user)->postJson('/api/v1/helmet-tags/print', [
         'employee_ids' => [$this->worker->public_id, $other->public_id], 'mode' => 'print',
@@ -271,18 +273,18 @@ it('refuses to print workers outside the user qr.manage projects', function () {
         'employee_ids' => [$this->worker->public_id], 'mode' => 'print',
     ])->assertForbidden();
 
-    $this->actingAs(userWith(['employees.view', 'qr.manage'], $this->p1))->postJson('/api/v1/helmet-tags/print', [
+    $this->actingAs(userWith(['employees.view', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], $this->p1))->postJson('/api/v1/helmet-tags/print', [
         'employee_ids' => ['01ARZ3NDEKTSV4RRFFQ69G5FAV'], 'mode' => 'print',
     ])->assertUnprocessable()->assertJsonValidationErrors('employee_ids');
 });
 
 /* ---------- QR & Stickers page ---------- */
 
-it('lists only workers on the user qr.manage projects, each with the active tag', function () {
+it('lists only workers on projects where the user may see tags, each with the active tag', function () {
     Employee::factory()->onProject($this->p2)->create();
     $user = activeUser();
     assignRole($user, makeRole(['employees.view'], 'Viewer'));
-    assignRole($user, makeRole(['qr.manage'], 'Qr'), $this->p1);
+    assignRole($user, makeRole(['qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], 'Qr'), $this->p1);
 
     $this->actingAs($user)->getJson('/api/v1/helmet-tags')
         ->assertOk()
@@ -298,7 +300,7 @@ it('counts workers per tag state, ignoring the tag filter', function () {
     $printed = Employee::factory()->onProject($this->p1)->create();
     app(HelmetTagIssuer::class)->ensureActiveTag($printed)->update(['printed_at' => CarbonImmutable::now()]);
     Employee::factory()->onProject($this->p1)->create(['status' => 'left']); // no tag, left
-    $manager = userWith(['employees.view', 'qr.manage'], $this->p1);
+    $manager = userWith(['employees.view', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], $this->p1);
 
     $this->actingAs($manager)->getJson('/api/v1/helmet-tags/summary?tag=printed')
         ->assertOk()
@@ -313,7 +315,7 @@ it('counts workers per tag state, ignoring the tag filter', function () {
 it('gives the ids of every matching worker for select all, capped at one print run', function () {
     $this->worker->update(['joining_date' => '2024-01-01']);
     $noTag = Employee::factory()->onProject($this->p1)->create(['employee_no' => 'PE-1002', 'joining_date' => '2026-12-01']);
-    $manager = userWith(['employees.view', 'qr.manage'], $this->p1);
+    $manager = userWith(['employees.view', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print'], $this->p1);
 
     $this->actingAs($manager)->getJson('/api/v1/helmet-tags/ids?tag=none')
         ->assertOk()
@@ -324,4 +326,42 @@ it('gives the ids of every matching worker for select all, capped at one print r
         ->assertJsonPath('data.ids', [$noTag->public_id, $this->worker->public_id]);
 
     $this->actingAs($manager)->getJson('/api/v1/helmet-tags/ids?tag=lost')->assertUnprocessable();
+});
+
+/* ---------- one permission per action ---------- */
+
+it('lets each permission do its own action and no other', function (string $permission, array $allowed) {
+    $user = userWith(['employees.view', $permission], $this->p1);
+    $tag = "/api/v1/employees/{$this->worker->public_id}/helmet-tag";
+    $status = [
+        'list' => $this->actingAs($user)->getJson('/api/v1/helmet-tags')->status(),
+        'select all' => $this->getJson('/api/v1/helmet-tags/ids')->status(),
+        // An empty body is refused as invalid (422) only once the permission is there.
+        'print' => $this->postJson('/api/v1/helmet-tags/print')->status(),
+        'issue' => $this->postJson($tag)->status(),
+        'revoke' => $this->deleteJson($tag)->status(),
+    ];
+
+    expect(array_keys(array_filter($status, fn (int $code): bool => $code !== 403)))->toBe($allowed);
+})->with([
+    'view' => ['qr.tags.view', ['list']],
+    'add' => ['qr.tags.add', ['list', 'issue']],
+    'delete' => ['qr.tags.delete', ['list', 'revoke']],
+    'print' => ['qr.tags.print', ['list', 'select all', 'print']],
+    'scan' => ['qr.tags.scan', []],
+]);
+
+it('tells per worker what the user may do, and selects only workers whose sticker they may print', function () {
+    $elsewhere = Employee::factory()->onProject($this->p2)->create();
+    $user = activeUser();
+    assignRole($user, makeRole(['employees.view', 'qr.tags.view'], 'Sees tags'));
+    assignRole($user, makeRole(['qr.tags.print'], 'Prints'), $this->p1);
+
+    $rows = collect($this->actingAs($user)->getJson('/api/v1/helmet-tags')->assertOk()->json('data'))->keyBy('id');
+    expect($rows)->toHaveCount(2)
+        ->and($rows[$this->worker->public_id]['abilities'])->toMatchArray(['qr_print' => true, 'qr_add' => false, 'qr_delete' => false])
+        ->and($rows[$elsewhere->public_id]['abilities']['qr_print'])->toBeFalse();
+
+    $this->getJson('/api/v1/helmet-tags/ids')->assertOk()
+        ->assertExactJson(['data' => ['ids' => [$this->worker->public_id], 'total' => 1, 'limit' => 180]]);
 });

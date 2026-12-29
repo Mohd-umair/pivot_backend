@@ -26,7 +26,7 @@ return [
         'colour' => '#1A4F8B',
         'permissions' => [
             'employees.view', 'hr.edit', 'sensitive.view', 'hse.edit', 'medical.view', 'medical.edit',
-            'qr.manage', 'qr.scan', 'import.run', 'reports.export', 'audit.view',
+            'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan', 'import.run', 'reports.export', 'audit.view',
         ],
     ],
     [
@@ -39,19 +39,19 @@ return [
         'name' => 'HSE Admin',
         'description' => 'Project HSE: induction, training, violations, incidents and helmet QR. Sees the PPE given to a worker.',
         'colour' => '#F5A400',
-        'permissions' => ['employees.view', 'sensitive.view', 'hse.edit', 'qr.manage', 'qr.scan'],
+        'permissions' => ['employees.view', 'sensitive.view', 'hse.edit', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan'],
     ],
     [
         'name' => 'HSE Manager',
         'description' => 'Approves the HSE part and sees project alerts.',
         'colour' => '#E65100',
-        'permissions' => ['employees.view', 'sensitive.view', 'hse.edit', 'medical.summary', 'qr.manage', 'qr.scan', 'reports.export'],
+        'permissions' => ['employees.view', 'sensitive.view', 'hse.edit', 'medical.summary', 'qr.tags.view', 'qr.tags.add', 'qr.tags.delete', 'qr.tags.print', 'qr.tags.scan', 'reports.export'],
     ],
     [
         'name' => 'PPE Officer',
         'description' => 'Site storekeeper: gives PPE to workers and sees their PPE history.',
         'colour' => '#00897B',
-        'permissions' => ['employees.view', 'ppe.issue', 'qr.scan'],
+        'permissions' => ['employees.view', 'ppe.issue', 'qr.tags.scan'],
     ],
     [
         'name' => 'PPE Store Keeper',
@@ -63,12 +63,12 @@ return [
         'name' => 'Nurse',
         'description' => 'Male Nurse / Medical: maintains the Medical part.',
         'colour' => '#1E8E3E',
-        'permissions' => ['employees.view', 'medical.view', 'medical.edit', 'qr.scan'],
+        'permissions' => ['employees.view', 'medical.view', 'medical.edit', 'qr.tags.scan'],
     ],
     [
         'name' => 'Viewer',
         'description' => 'Read-only; sees the emergency card when scanning a helmet.',
         'colour' => '#80868B',
-        'permissions' => ['employees.view', 'qr.scan'],
+        'permissions' => ['employees.view', 'qr.tags.scan'],
     ],
 ];

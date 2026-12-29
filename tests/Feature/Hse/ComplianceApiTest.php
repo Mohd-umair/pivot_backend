@@ -140,5 +140,5 @@ it('gives the HSE form options with the current settings', function () {
 });
 
 it('needs employees.view for the registers', function (string $url) {
-    $this->actingAs(userWith(['qr.scan'], $this->p1))->getJson($url)->assertForbidden();
+    $this->actingAs(userWith(['qr.tags.scan'], $this->p1))->getJson($url)->assertForbidden();
 })->with(['/api/v1/inductions/register', '/api/v1/certificates', '/api/v1/hse/options', '/api/v1/incidents']);

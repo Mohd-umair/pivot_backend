@@ -10,12 +10,12 @@ use Laravel\Sanctum\Sanctum;
 
 it('gives a role created at runtime exactly its ticked permissions', function () {
     $user = activeUser();
-    assignRole($user, makeRole(['employees.view', 'qr.scan'], 'Camp Boss'));
+    assignRole($user, makeRole(['employees.view', 'qr.tags.scan'], 'Camp Boss'));
 
     $permissions = app(PermissionResolver::class)->for($user);
 
-    expect($permissions->all())->toBe(['employees.view', 'qr.scan'])
-        ->and($user->can('qr.scan'))->toBeTrue()
+    expect($permissions->all())->toBe(['employees.view', 'qr.tags.scan'])
+        ->and($user->can('qr.tags.scan'))->toBeTrue()
         ->and($user->can('hr.edit'))->toBeFalse();
 });
 

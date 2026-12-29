@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * GET /scan/{code}: public, rate limited. Without a session it answers the
- * limited view; with one (and qr.scan on the worker's project) the emergency
+ * limited view; with one (and qr.tags.scan on the worker's project) the emergency
  * card. An inactive, locked or not-yet-onboarded account counts as anonymous.
  */
 final class ScanController extends Controller

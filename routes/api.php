@@ -90,7 +90,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->name('auth.login');
 
     // Helmet scan: public (a finder without an account sees name, photo, project);
-    // a signed-in user with qr.scan sees the emergency card. Every scan is logged.
+    // a signed-in user with qr.tags.scan sees the emergency card. Every scan is logged.
     Route::get('scan/{code}', ScanController::class)
         ->where('code', '[A-Za-z0-9]{8,40}')
         ->middleware('throttle:scan')
@@ -217,16 +217,16 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::apiResource('incidents', IncidentController::class);
 
             /*
-            | Helmet QR (Phase 5). qr.manage on some project opens the door;
-            | each worker is checked against their own project (manageQr).
+            | Helmet QR (Phase 5). The permission on some project opens the door;
+            | each worker is checked against their own project (EmployeePolicy).
             */
-            Route::middleware('can:qr.manage')->group(function (): void {
+            Route::middleware('can:qr.tags.view')->group(function (): void {
                 Route::get('helmet-tags', [HelmetTagController::class, 'index'])->name('helmet-tags.index');
                 Route::get('helmet-tags/summary', [HelmetTagController::class, 'summary'])->name('helmet-tags.summary');
-                Route::get('helmet-tags/ids', [HelmetTagController::class, 'ids'])->name('helmet-tags.ids');
-                Route::post('employees/{employee}/helmet-tag', [HelmetTagController::class, 'issue'])->name('employees.helmet-tag.issue');
-                Route::delete('employees/{employee}/helmet-tag', [HelmetTagController::class, 'revoke'])->name('employees.helmet-tag.revoke');
-                Route::post('helmet-tags/print', [HelmetTagController::class, 'print'])->name('helmet-tags.print');
+                Route::get('helmet-tags/ids', [HelmetTagController::class, 'ids'])->middleware('can:qr.tags.print')->name('helmet-tags.ids');
+                Route::post('employees/{employee}/helmet-tag', [HelmetTagController::class, 'issue'])->middleware('can:qr.tags.add')->name('employees.helmet-tag.issue');
+                Route::delete('employees/{employee}/helmet-tag', [HelmetTagController::class, 'revoke'])->middleware('can:qr.tags.delete')->name('employees.helmet-tag.revoke');
+                Route::post('helmet-tags/print', [HelmetTagController::class, 'print'])->middleware('can:qr.tags.print')->name('helmet-tags.print');
             });
 
             /*

@@ -78,16 +78,26 @@ final readonly class EmployeePolicy
         return $this->holds($user, 'sensitive.view', $employee->current_project_id);
     }
 
-    /** Helmet QR: issue, reissue, revoke and print stickers. */
-    public function manageQr(User $user, Employee $employee): bool
+    /** Helmet QR: issue a tag, or a new code for a lost helmet. */
+    public function issueQr(User $user, Employee $employee): bool
     {
-        return $this->holds($user, 'qr.manage', $employee->current_project_id);
+        return $this->holds($user, 'qr.tags.add', $employee->current_project_id);
+    }
+
+    public function revokeQr(User $user, Employee $employee): bool
+    {
+        return $this->holds($user, 'qr.tags.delete', $employee->current_project_id);
+    }
+
+    public function printQr(User $user, Employee $employee): bool
+    {
+        return $this->holds($user, 'qr.tags.print', $employee->current_project_id);
     }
 
     /** Full emergency card after a helmet scan. */
     public function scanCard(User $user, Employee $employee): bool
     {
-        return $this->holds($user, 'qr.scan', $employee->current_project_id);
+        return $this->holds($user, 'qr.tags.scan', $employee->current_project_id);
     }
 
     /** Medical data, and the "medical alert" flag on the scan card. */

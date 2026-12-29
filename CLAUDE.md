@@ -31,6 +31,11 @@ Tests: `tests/Feature/Help/HelpApiTest.php`.
 
 - Roles are data (created in the Admin UI). Code never checks a role name; it
   checks permissions only. The permission catalog lives in `config/permissions.php`.
+- Permissions are module > feature > action, key `module.feature.action` (e.g.
+  `qr.tags.print`); "edit" covers update. How to add one is written at the top of
+  `config/permissions.php`. After any catalog change run `php artisan permissions:typescript
+  <frontend>/src/app/core/auth/permissions.generated.ts`. To split or rename a permission,
+  move the roles in a migration with `PermissionReplacer`, so nobody gains or loses access.
 - Permissions can be granted per project; admin permissions count only company-wide.
 - Services are grouped by domain: `app/Services/<Domain>/`. Interfaces in
   `app/Contracts/<Domain>/` are bound in `App\Providers\DomainServiceProvider`.

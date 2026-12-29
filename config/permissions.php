@@ -11,6 +11,41 @@ declare(strict_types=1);
 | `php artisan permissions:sync` on deploy to push new ones to the database.
 |
 | Roles are NOT defined here: they are data, created in the Admin UI.
+|
+| HOW A MODULE IS WRITTEN: module > feature > actions. The key of a permission
+| is `module.feature.action`, e.g. qr.tags.add:
+|
+|   'qr' => ['label' => 'Helmet QR', 'features' => [
+|       'tags' => ['label' => 'Helmet tags', 'needs' => ['employees.view'], 'actions' => [
+|           'view' => ['description' => '...'],
+|           'add' => ['description' => '...'],
+|           'print' => ['description' => '...'],
+|       ]],
+|   ]]
+|
+| - Actions: view, add, edit, delete, import, export have their own column in
+|   the role editor. Any other name (print, approve, ...) is allowed too and
+|   shows under "Other". "edit" covers update: there is no separate update.
+| - Every action brings the feature's `view` with it. An action that works
+|   without the page says 'standalone' => true.
+| - 'includes' => [keys] on an action: holding it grants those too.
+| - 'needs' => [keys] on a feature (or an action): the page does not work
+|   without them. The role editor warns when they are missing; it grants nothing.
+| - 'company_wide_only' => true on a module, a feature or an action: a grant on
+|   one project is ignored, only a grant on all projects counts.
+| - 'label' on an action only when its name is not plain English.
+|
+| A NEW PERMISSION ON ANY PAGE, all in one change:
+|   1. one action line here, then `php artisan permissions:sync`
+|   2. guard the API with it: `can:` on the route, or a policy method
+|   3. name it in config/help.php
+|   4. `php artisan permissions:typescript`, put the output in the frontend and
+|      hide the button with *appHasPermission or the record's `abilities`
+| Tests fail when a permission is used nowhere, or when code names one that is
+| not here.
+|
+| Modules that still have a flat `permissions` list are the old way. They move
+| to features one by one; do not add new ones like that.
 */
 
 return [
@@ -32,8 +67,23 @@ return [
                 'hse.view' => ['label' => 'View HSE part', 'description' => 'See induction, training, violations and incidents, and the PPE given to a worker on their profile (read only). Without it the profile and the menu leave out induction, training, violations and incidents.'],
                 // `includes`: holding this permission also grants those (you cannot edit what you cannot see).
                 'hse.edit' => ['label' => 'Edit HSE part', 'description' => 'Record induction, training, violations and incidents. Includes View HSE part. Giving PPE needs Give PPE.', 'includes' => ['hse.view']],
-                'qr.manage' => ['label' => 'Manage helmet QR', 'description' => 'Issue, revoke and print helmet tags.'],
-                'qr.scan' => ['label' => 'Scan helmet QR', 'description' => 'See the full emergency card after a scan.'],
+            ],
+        ],
+        'qr' => [
+            'label' => 'Helmet QR',
+            'features' => [
+                'tags' => [
+                    'label' => 'Helmet tags',
+                    'needs' => ['employees.view'],
+                    'actions' => [
+                        'view' => ['description' => 'Open QR & Stickers: the workers with their helmet tag, and who still needs one.'],
+                        'add' => ['description' => 'Issue a tag, or a new code when a helmet is lost.'],
+                        'delete' => ['description' => 'Revoke a tag, so scanning it no longer works.'],
+                        'print' => ['description' => 'Preview and download the sticker sheet.'],
+                        // Works from a phone camera without the page or the employee list, so it brings no View.
+                        'scan' => ['description' => 'See the full emergency card after scanning a helmet.', 'standalone' => true, 'needs' => []],
+                    ],
+                ],
             ],
         ],
         'medical' => [

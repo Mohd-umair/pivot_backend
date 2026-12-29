@@ -10,7 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Filters of the QR & Stickers page (GET /helmet-tags, /helmet-tags/summary,
  * /helmet-tags/ids). Same meaning as the employee list's filters; the route
- * already requires qr.manage on some project.
+ * already requires qr.tags.view on some project.
  */
 final class HelmetTagListRequest extends FormRequest
 {
