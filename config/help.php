@@ -794,6 +794,16 @@ return [
                     'permission' => 'org-chart.chart.view',
                 ],
                 [
+                    'text' => 'See only some positions, only people on leave, or only labour or staff.',
+                    'steps' => [
+                        'At the top, open Position, Status or Contract and tick what you want to see. You can tick more than one, and use the three together.',
+                        'The chart shows only the people who match. The managers above them stay in a pale box with a dashed line, so that you see who they work under.',
+                        'Click Clear filters to see everybody again.',
+                    ],
+                    'result' => 'The number of people above the chart counts only those who match.',
+                    'permission' => 'org-chart.chart.view',
+                ],
+                [
                     'text' => 'Find a person on the chart.',
                     'steps' => [
                         'Type a name or employee number in the Find a person box.',
@@ -813,6 +823,7 @@ return [
                     'text' => 'Put people on the chart.',
                     'steps' => [
                         'Look at the Not placed yet list on the right. It has the people of this project who have no place yet. The Not placed yet button at the top hides the list or shows it again.',
+                        'If the list is long, use Position, Status or Contract at the top. They make this list shorter too.',
                         'Tick one or more people who work under the same person, then click Place.',
                         'Under Works under, choose their manager. For the head of the project choose Top of the chart (head of the project).',
                         'Choose the tower, the section and the shift if you use them, then click Save.',
