@@ -120,6 +120,12 @@ const OTHER_SITE = ['attendance.other-site.view', 'attendance.other-site.export'
 const PUNCH_DEVICES = [...OTHER_SITE, 'attendance.devices.view', 'attendance.devices.edit', 'attendance.devices.sync'];
 const TRANSFER_REQUESTS = ['attendance.transfer-requests.view', 'attendance.transfer-requests.approve'];
 
+const ORG_CHART = [
+    'employees.list.view',
+    'org-chart.chart.view', 'org-chart.chart.edit', 'org-chart.chart.import',
+    'org-chart.towers.view', 'org-chart.towers.add', 'org-chart.towers.edit', 'org-chart.towers.delete',
+];
+
 const ADMIN_USERS = [
     'admin.users.view', 'admin.users.add', 'admin.users.edit',
     'admin.users.status', 'admin.users.reset-password', 'admin.users.unlock', 'admin.users.assign',

@@ -58,6 +58,9 @@ use App\Http\Controllers\Api\V1\Medical\MedicalSummaryController;
 use App\Http\Controllers\Api\V1\Medical\MedicalWorklistController;
 use App\Http\Controllers\Api\V1\Medical\MedicalWorklistFiltersController;
 use App\Http\Controllers\Api\V1\MenuController;
+use App\Http\Controllers\Api\V1\OrgChart\ChartDesignationController;
+use App\Http\Controllers\Api\V1\OrgChart\ChartSetupController;
+use App\Http\Controllers\Api\V1\OrgChart\OrgChartController;
 use App\Http\Controllers\Api\V1\Ppe\EmployeePpeStatusController;
 use App\Http\Controllers\Api\V1\Ppe\PpeAllotmentController;
 use App\Http\Controllers\Api\V1\Ppe\PpeBulkIssueController;
@@ -428,6 +431,30 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::post('supplier-workers', [SupplierWorkerController::class, 'store'])->middleware('can:manpower.supplier-workers.add')->name('supplier-workers.store');
             Route::match(['put', 'patch'], 'supplier-workers/{supplierWorker}', [SupplierWorkerController::class, 'update'])->middleware('can:manpower.supplier-workers.edit')->name('supplier-workers.update');
             Route::delete('supplier-workers/{supplierWorker}', [SupplierWorkerController::class, 'destroy'])->middleware('can:manpower.supplier-workers.delete')->name('supplier-workers.destroy');
+        });
+
+        // The organisation chart of a project, and its towers and sections (per project).
+        Route::prefix('org-chart')->name('org-chart.')->group(function (): void {
+            Route::middleware('can:org-chart.chart.view')->group(function (): void {
+                Route::get('/', [OrgChartController::class, 'show'])->name('show');
+                Route::get('projects', [OrgChartController::class, 'projects'])->name('projects');
+                Route::get('photos', [OrgChartController::class, 'photos'])->name('photos');
+                Route::get('people', [OrgChartController::class, 'people'])->middleware('can:org-chart.chart.edit')->name('people');
+                Route::post('members', [OrgChartController::class, 'place'])->middleware('can:org-chart.chart.edit')->name('members.place');
+                Route::delete('members/{member}', [OrgChartController::class, 'remove'])->middleware('can:org-chart.chart.edit')->name('members.remove');
+                Route::get('list.xlsx', [OrgChartController::class, 'template'])->middleware(['can:org-chart.chart.import', 'throttle:exports'])->name('list');
+                Route::post('import', [OrgChartController::class, 'import'])->middleware(['can:org-chart.chart.import', 'throttle:uploads'])->name('import');
+            });
+            Route::middleware('can:org-chart.towers.view')->group(function (): void {
+                Route::get('setup', [ChartSetupController::class, 'index'])->name('setup');
+                foreach (['tower' => 'Tower', 'section' => 'Section'] as $part => $name) {
+                    Route::post("{$part}s", [ChartSetupController::class, "store{$name}"])->middleware('can:org-chart.towers.add')->name("{$part}s.store");
+                    Route::match(['put', 'patch'], "{$part}s/{{$part}}", [ChartSetupController::class, "update{$name}"])->middleware('can:org-chart.towers.edit')->name("{$part}s.update");
+                    Route::delete("{$part}s/{{$part}}", [ChartSetupController::class, "destroy{$name}"])->middleware('can:org-chart.towers.delete')->name("{$part}s.destroy");
+                }
+            });
+            Route::get('designations', [ChartDesignationController::class, 'index'])->middleware('can:org-chart.designations.view')->name('designations.index');
+            Route::put('designations/{position}', [ChartDesignationController::class, 'update'])->middleware('can:org-chart.designations.edit')->name('designations.update');
         });
 
         // Workers punching at another site than their current project (view only).

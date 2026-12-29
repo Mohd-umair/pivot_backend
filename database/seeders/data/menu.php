@@ -16,6 +16,11 @@ return [
 
     ['type' => 'link', 'label' => 'Employees', 'icon' => 'badge', 'route' => '/employees', 'permission' => 'employees.list.view'],
 
+    ['type' => 'group', 'label' => 'Organisation', 'icon' => 'account_tree', 'children' => [
+        ['type' => 'link', 'label' => 'Organisation chart', 'icon' => 'account_tree', 'route' => '/org-chart', 'permission' => 'org-chart.chart.view'],
+        ['type' => 'link', 'label' => 'Chart setup', 'icon' => 'domain', 'route' => '/org-chart/setup', 'permission' => 'org-chart.towers.view'],
+    ]],
+
     ['type' => 'group', 'label' => 'Attendance', 'icon' => 'schedule', 'children' => [
         ['type' => 'link', 'label' => 'Daily attendance', 'icon' => 'event_available', 'route' => '/attendance/daily', 'permission' => 'attendance.daily.view'],
         ['type' => 'link', 'label' => 'At another site', 'icon' => 'wrong_location', 'route' => '/attendance/other-site', 'permission' => 'attendance.other-site.view', 'active' => false],
