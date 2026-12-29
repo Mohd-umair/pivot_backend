@@ -311,7 +311,8 @@ it('counts workers per tag state, ignoring the tag filter', function () {
 });
 
 it('gives the ids of every matching worker for select all, capped at one print run', function () {
-    $noTag = Employee::factory()->onProject($this->p1)->create(['employee_no' => 'PE-1002']);
+    $this->worker->update(['joining_date' => '2024-01-01']);
+    $noTag = Employee::factory()->onProject($this->p1)->create(['employee_no' => 'PE-1002', 'joining_date' => '2026-12-01']);
     $manager = userWith(['employees.view', 'qr.manage'], $this->p1);
 
     $this->actingAs($manager)->getJson('/api/v1/helmet-tags/ids?tag=none')

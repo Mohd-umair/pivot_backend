@@ -49,9 +49,10 @@ final class InductionRegisterController extends Controller
 
         $page = $query
             ->with(['employee:id,public_id,employee_no,full_name,contract_type,position_id,current_project_id', 'employee.position:id,title', 'employee.currentProject:id,public_id,code,name'])
-            // Latest induction first; workers without one come last, newest employee first.
+            // Latest induction first; workers without one come last, latest joiner first.
             ->orderByRaw('CASE WHEN last_induction_on IS NULL THEN 1 ELSE 0 END')
             ->orderByDesc('last_induction_on')
+            ->orderByDesc(Employee::query()->withoutGlobalScopes()->select('joining_date')->whereColumn('employees.id', 'v_employee_compliance.employee_id'))
             ->orderByDesc('employee_id')
             ->paginate($request->perPage())
             ->withQueryString();

@@ -108,9 +108,9 @@ final readonly class EmployeeListQuery
             'position' => $query->orderBy(Position::query()->select('title')->whereColumn('positions.id', 'employees.position_id'), $direction),
             'project' => $query->orderBy(Project::query()->select('code')->whereColumn('projects.id', 'employees.current_project_id'), $direction),
             'full_name', 'contract_type', 'status', 'joining_date', 'employee_no' => $query->orderBy($sort, $direction),
-            default => null, // no sort picked: the newest employee first
+            default => $query->orderByDesc('joining_date'), // no sort picked: latest joiner first, no date last
         };
 
-        $query->orderByDesc('employees.id'); // newest first; also keeps paging stable
+        $query->orderByDesc('employees.id'); // then newest added; also keeps paging stable
     }
 }
