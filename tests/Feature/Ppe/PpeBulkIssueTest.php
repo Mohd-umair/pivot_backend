@@ -15,7 +15,7 @@ beforeEach(function () {
     $this->project = Project::factory()->create(['company_id' => pivotCompany()->id]);
     $this->other = Project::factory()->create(['company_id' => pivotCompany()->id]);
     $on = fn (string $no, string $type = 'LABOUR', ?Project $p = null, string $status = 'active') => Employee::factory()
-        ->onProject($p ?? $this->project)->create(['employee_no' => $no, 'contract_type' => $type, 'status' => $status]);
+        ->onProject($p ?? $this->project)->create(['employee_no' => $no, 'contract_type' => $type, 'status' => $status, 'joining_date' => '2026-01-01']);
     $this->a = $on('70001');
     $this->b = $on('70002');
     $this->staff = $on('70003', 'STAFF');
@@ -35,7 +35,7 @@ function bulk(array $workers, array $items, array $extra = []): array
 it('lists only the workers the user may give PPE to, with filters', function () {
     $numbers = fn (string $query) => $this->getJson("/api/v1/ppe/workers{$query}")->assertOk()->json('data.*.employee_no');
 
-    expect($numbers(''))->toBe(['70003', '70002', '70001']) // newest employee first
+    expect($numbers(''))->toBe(['70003', '70002', '70001']) // latest joiner first
         ->and($numbers('?contract_type=STAFF'))->toBe(['70003'])
         ->and($numbers('?employee_no=0002'))->toBe(['70002'])
         ->and($numbers('?name='.urlencode($this->a->full_name)))->toContain('70001')

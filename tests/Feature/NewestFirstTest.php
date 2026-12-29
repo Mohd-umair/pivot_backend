@@ -28,9 +28,22 @@ beforeEach(function () {
     $this->actingAs(superAdmin(['name' => 'Aaa First']));
 });
 
+it('lists the latest joiners first, whatever order they were added in', function () {
+    $make = fn (string $no, ?string $joined) => Employee::factory()->onProject($this->project)
+        ->create(['employee_no' => $no, 'joining_date' => $joined])->public_id;
+    $latest = $make('10001', '2026-12-01');
+    $old = $make('10002', '2024-02-27');
+    $none = $make('10003', null);
+
+    foreach (['employees', 'helmet-tags', 'ppe/workers'] as $url) {
+        $this->getJson("/api/v1/{$url}")->assertOk()->assertJsonPath('data.*.id', [$latest, $old, $none]);
+    }
+    $this->getJson('/api/v1/inductions/register')->assertOk()->assertJsonPath('data.*.employee.id', [$latest, $old, $none]);
+});
+
 it('lists employees newest first until a column is picked', function () {
-    $older = Employee::factory()->onProject($this->project)->create(['employee_no' => '10001', 'full_name' => 'Aaa']);
-    $newer = Employee::factory()->onProject($this->project)->create(['employee_no' => '10002', 'full_name' => 'Bbb']);
+    $older = Employee::factory()->onProject($this->project)->create(['employee_no' => '10001', 'full_name' => 'Aaa', 'joining_date' => '2026-12-01']);
+    $newer = Employee::factory()->onProject($this->project)->create(['employee_no' => '10002', 'full_name' => 'Bbb', 'joining_date' => '2026-12-01']);
 
     $this->getJson('/api/v1/employees')->assertOk()->assertJsonPath('data.*.id', [$newer->public_id, $older->public_id]);
     $this->getJson('/api/v1/helmet-tags')->assertOk()->assertJsonPath('data.*.id', [$newer->public_id, $older->public_id]);
