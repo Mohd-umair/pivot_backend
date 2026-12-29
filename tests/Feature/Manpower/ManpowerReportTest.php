@@ -24,9 +24,9 @@ beforeEach(function () {
     $company = pivotCompany()->id;
     $this->site = Project::factory()->create(['company_id' => $company, 'code' => 'P164']);
     $this->other = Project::factory()->create(['company_id' => $company, 'code' => 'P165']);
-    $this->foreman = userWith(['manpower.team'], $this->site);
-    $this->timekeeper = userWith(['manpower.view'], $this->site);
-    $this->head = userWith(['manpower.absent'], $this->site);
+    $this->foreman = userWith([...MANPOWER_TEAM], $this->site);
+    $this->timekeeper = userWith([...MANPOWER_VIEW], $this->site);
+    $this->head = userWith([...MANPOWER_ABSENT], $this->site);
     $this->zone = ProjectZone::query()->create(['project_id' => $this->site->id, 'name' => 'Zone A']);
     $this->supplier = LabourSupplier::query()->create(['company_id' => $company, 'name' => '=Demo Supplier']);
 
@@ -138,11 +138,10 @@ it('lists who was absent and keeps the list that was confirmed', function () {
 });
 
 it('keeps the report and the confirmation to the right people and projects', function () {
-    askReport('GET', '', userWith(['manpower.team'], $this->site))->assertForbidden();
+    askReport('GET', '', userWith([...MANPOWER_TEAM], $this->site))->assertForbidden();
     askReport('GET', '', $this->timekeeper, ['project' => $this->other->public_id])->assertJsonValidationErrors('project');
     askReport('POST', '/absent', $this->timekeeper, ['people' => 5])->assertForbidden();
-    askReport('GET', '/options', $this->head)->assertJsonPath('data.confirm', [$this->site->public_id]);
-    askReport('GET', '/options', $this->timekeeper)->assertJsonPath('data.confirm', [])->assertJsonCount(1, 'data.projects');
+    askReport('GET', '/options', $this->timekeeper)->assertJsonCount(1, 'data.projects');
 });
 
 it('gives the report as Excel with the trade columns of the form', function () {
@@ -168,3 +167,15 @@ it('finds the trade column from a position or trade', function (string $title, L
     ['WELDER (SCAFFOLDING)-A', LabourTrade::Other], ['CHARGE HAND (CARPENTER)', LabourTrade::Other], ['CHARGE HAND (LABOUR)', LabourTrade::Other],
     ['HSE HELPER', LabourTrade::Helper], ['LABOUR', LabourTrade::Helper], ['ELECTRICIAN-B', LabourTrade::Other], ['', LabourTrade::Other],
 ]);
+
+it('leaves the absent list out of the Excel file of someone who may not see it', function () {
+    reportDay($this->r101);
+    $sheets = function (array $permissions): array {
+        $file = askReport('GET', '/export.xlsx', userWith($permissions, $this->site))->assertOk()->baseResponse->getFile();
+
+        return IOFactory::load($file->getPathname())->getSheetNames();
+    };
+
+    expect($sheets(['manpower.report.export']))->toHaveCount(4)->not->toContain('Absent')
+        ->and($sheets(['manpower.report.export', 'manpower.absent.view']))->toHaveCount(5)->toContain('Absent');
+});

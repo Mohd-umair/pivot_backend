@@ -22,7 +22,7 @@ final class ProjectRequest extends FormRequest
         $project = $this->project();
 
         return $user instanceof User
-            && $user->can('settings.manage')
+            && $user->can($project === null ? 'admin.projects.add' : 'admin.projects.edit')
             && ($project === null || $project->company_id === $user->company_id);
     }
 

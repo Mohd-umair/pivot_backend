@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * Pick-lists for the user admin screens (role and project selectors), so
- * someone with users.manage does not also need roles.manage to assign roles.
+ * someone with admin.users.assign does not also need admin.roles.view to assign roles.
  */
 final class AccessOptionsController extends Controller
 {
@@ -35,8 +35,6 @@ final class AccessOptionsController extends Controller
                 'is_active' => $r->is_active,
                 'permissions_count' => (int) $r->getAttribute('permissions_count'),
             ]);
-
-            
 
         $projects = Project::query()
             ->where('company_id', $actor->company_id)

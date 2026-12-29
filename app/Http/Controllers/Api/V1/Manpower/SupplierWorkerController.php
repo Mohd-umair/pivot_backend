@@ -22,10 +22,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-/** Workers of labour suppliers, on the projects the user may set up (manpower.manage). */
+/** Workers of labour suppliers, on the projects where the user holds manpower.supplier-workers. */
 final class SupplierWorkerController extends Controller
 {
     public function __construct(private readonly ManpowerAccess $access, private readonly SupplierWorkers $workers) {}
@@ -36,7 +37,7 @@ final class SupplierWorkerController extends Controller
         $user = $request->user();
         $like = $request->likePattern();
         $query = SupplierWorker::query()
-            ->whereIn('project_id', $this->access->projects($user)
+            ->whereIn('project_id', $this->access->projects($user, 'manpower.supplier-workers.view')
                 ->when($request->validated('project'), static fn (Builder $q, string $id) => $q->where('public_id', $id))->select('id'))
             ->when($request->validated('supplier'), static fn (Builder $q, string $id) => $q
                 ->whereIn('labour_supplier_id', LabourSupplier::withTrashed()->where('public_id', $id)->select('id')))
@@ -58,14 +59,16 @@ final class SupplierWorkerController extends Controller
             ]]);
     }
 
-    /** What the forms offer: projects the user may set up, supplier names and trades already used. */
+    /** What the zone and supplier worker forms offer: projects the user sees on either page, supplier names and trades already used. */
     public function options(Request $request): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
+        $permissions = ['manpower.zones.view', 'manpower.supplier-workers.view'];
+        abort_unless(Gate::any($permissions), 403);
 
         return response()->json(['data' => [
-            'projects' => ProjectResource::collection($this->access->projects($user)->orderByDesc('is_head_office')->orderBy('code')->get()),
+            'projects' => ProjectResource::collection($this->access->projects($user, ...$permissions)->orderByDesc('is_head_office')->orderBy('code')->get()),
             'suppliers' => LabourSupplier::query()->where('company_id', $user->company_id)->orderBy('name')->get(['public_id', 'name'])
                 ->map(static fn (LabourSupplier $s): array => ['id' => $s->public_id, 'name' => $s->name]),
             'trades' => SupplierWorker::query()->where('company_id', $user->company_id)->whereNotNull('trade')
@@ -91,7 +94,7 @@ final class SupplierWorkerController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($supplierWorker->company_id === $user->company_id && $this->access->canManage($user, $supplierWorker->project_id), 403);
+        abort_unless($supplierWorker->company_id === $user->company_id && $this->access->can($user, 'manpower.supplier-workers.delete', $supplierWorker->project_id), 403);
         $this->workers->delete($supplierWorker);
 
         return response()->noContent();

@@ -9,15 +9,15 @@ use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
     $this->admin = activeUser();
-    assignRole($this->admin, makeRole(['roles.manage', 'employees.list.view', 'qr.tags.scan', 'safety.inductions.edit'], 'Role Admin'));
+    assignRole($this->admin, makeRole([...ADMIN_ROLES, 'employees.list.view', 'qr.tags.scan', 'safety.inductions.edit'], 'Role Admin'));
 });
 
 it('blocks escalation: a role admin cannot add permissions they do not hold', function () {
     $role = makeRole(['employees.list.view'], 'Gatekeeper');
     Sanctum::actingAs($this->admin);
 
-    $this->postJson('/api/v1/admin/roles', ['name' => 'Backdoor', 'permissions' => ['users.manage']])
-        ->assertStatus(422)->assertJsonPath('message', fn (string $m) => str_contains($m, 'users.manage'));
+    $this->postJson('/api/v1/admin/roles', ['name' => 'Backdoor', 'permissions' => ['admin.users.view']])
+        ->assertStatus(422)->assertJsonPath('message', fn (string $m) => str_contains($m, 'admin.users.view'));
     $this->patchJson("/api/v1/admin/roles/{$role->public_id}", ['permissions' => ['employees.list.view', 'medical.screenings.view']])
         ->assertStatus(422);
     expect(Role::query()->where('name', 'Backdoor')->exists())->toBeFalse();
@@ -75,7 +75,7 @@ it('rejects permissions that are not in the catalog', function () {
         ->assertStatus(422)->assertJsonValidationErrors('permissions.0');
 });
 
-it('forbids role management without roles.manage', function () {
+it('forbids role management without admin.roles.view', function () {
     $user = activeUser();
     assignRole($user, makeRole(['employees.list.view'], 'Viewer'));
     Sanctum::actingAs($user);
@@ -83,10 +83,10 @@ it('forbids role management without roles.manage', function () {
     $this->getJson('/api/v1/admin/roles')->assertForbidden();
 });
 
-it('forbids role management when roles.manage is held only on one project', function () {
+it('forbids role management when admin.roles.view is held only on one project', function () {
     $user = activeUser();
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
-    assignRole($user, makeRole(['roles.manage'], 'Project Admin'), $project);
+    assignRole($user, makeRole([...ADMIN_ROLES], 'Project Admin'), $project);
     Sanctum::actingAs($user);
 
     $this->getJson('/api/v1/admin/roles')->assertForbidden();

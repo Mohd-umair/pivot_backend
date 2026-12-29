@@ -10,7 +10,7 @@ final class EmployeeLookupRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('users.manage') ?? false;
+        return $this->user()?->can('admin.users.add') ?? false;
     }
 
     /** @return array<string, mixed> */

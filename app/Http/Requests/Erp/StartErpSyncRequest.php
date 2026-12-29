@@ -6,7 +6,7 @@ namespace App\Http\Requests\Erp;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** POST erp-sync/runs (route group: can:erp.sync). */
+/** POST erp-sync/runs (route: can:admin.erp.sync). */
 final class StartErpSyncRequest extends FormRequest
 {
     /** @return array<string, list<string>> */

@@ -18,7 +18,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
 /**
- * Dynamic roles. Route group is protected by can:roles.manage.
+ * Dynamic roles. Route group is protected by admin.roles.*.
  */
 final class RoleController extends Controller
 {

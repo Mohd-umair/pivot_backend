@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Manpower;
 
-use App\Services\Manpower\ManpowerAccess;
 use App\Support\BusinessDate;
 
 /** The manpower record of a month (GET), its confirmation (POST confirm) or opening it again (POST reopen). */
 final class MonthRequest extends MonthlyRequest
 {
-    protected function permissionToChange(): string
+    protected function permission(): string
     {
-        return ManpowerAccess::MONTH;
+        return match (true) {
+            $this->routeIs('*.export') => 'manpower.month.export',
+            $this->routeIs('*.confirm') => 'manpower.month.confirm',
+            $this->routeIs('*.reopen') => 'manpower.month.reopen',
+            default => 'manpower.month.view',
+        };
     }
 
     /** @return array<string, mixed> */

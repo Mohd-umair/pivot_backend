@@ -32,21 +32,21 @@ final readonly class ManpowerReportExport implements Export, WithMultipleSheets
     /**
      * @param  Report  $report
      * @param  list<Day>  $month
-     * @param  list<Absent>  $absent
+     * @param  list<Absent>|null  $absent  null = the user may not see the absent list, so that sheet is left out
      */
     public function __construct(
         private Project $project,
         private string $date,
         private array $report,
         private array $month,
-        private array $absent,
+        private ?array $absent,
         private ?AbsentConfirmation $confirmed,
     ) {}
 
     /** @return list<ManpowerSheet> */
     public function sheets(): array
     {
-        return [$this->allocation(), $this->categories(), $this->running(), $this->people(), $this->absentList()];
+        return [$this->allocation(), $this->categories(), $this->running(), $this->people(), ...($this->absent === null ? [] : [$this->absentList($this->absent)])];
     }
 
     private function allocation(): ManpowerSheet
@@ -129,7 +129,8 @@ final readonly class ManpowerReportExport implements Export, WithMultipleSheets
         );
     }
 
-    private function absentList(): ManpowerSheet
+    /** @param list<Absent> $absent */
+    private function absentList(array $absent): ManpowerSheet
     {
         $c = $this->confirmed;
         $at = $c?->created_at->copy()->setTimezone((string) config('induction.timezone'))->format('d-M-Y H:i');
@@ -142,7 +143,7 @@ final readonly class ManpowerReportExport implements Export, WithMultipleSheets
             ],
             [['S.No', 'Punch number', 'Name', 'Labour', 'Position / trade', 'Reason']],
             [6, 14, 32, 24, 26, 34],
-            array_map(static fn (array $p, int $i): array => [$i + 1, $p['punch_no'], $p['name'], $p['supplier'] ?? self::OWN, $p['trade'], $p['reason']], $this->absent, array_keys($this->absent)),
+            array_map(static fn (array $p, int $i): array => [$i + 1, $p['punch_no'], $p['name'], $p['supplier'] ?? self::OWN, $p['trade'], $p['reason']], $absent, array_keys($absent)),
         );
     }
 

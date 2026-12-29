@@ -16,21 +16,21 @@ use Spatie\Activitylog\Models\Activity;
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-15 10:00', 'Asia/Dubai'));
     $this->seed(SettingsSeeder::class);
-    $this->admin = userWith(['settings.manage']);
+    $this->admin = userWith([...ADMIN_SETTINGS]);
     $this->hseRole = makeRole([...EMPLOYEES_VIEW, ...SAFETY_VIEW], 'HSE Admin');
     $this->officeRole = makeRole([...EMPLOYEES_VIEW, ...SAFETY_VIEW], 'HO Database Manager');
 });
 
 /* ---------- access ---------- */
 
-it('requires settings.manage company-wide', function () {
+it('requires admin.settings.view company-wide', function () {
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
 
     // Admin permissions granted on one project only are ignored.
-    $this->actingAs(userWith(['settings.manage'], $project))->getJson('/api/v1/admin/settings')->assertForbidden();
+    $this->actingAs(userWith([...ADMIN_SETTINGS], $project))->getJson('/api/v1/admin/settings')->assertForbidden();
     $this->getJson('/api/v1/admin/alert-rules')->assertForbidden();
 
-    $this->actingAs(userWith(['users.manage']))->putJson('/api/v1/admin/settings', ['due_soon_days' => 10])->assertForbidden();
+    $this->actingAs(userWith([...ADMIN_USERS]))->putJson('/api/v1/admin/settings', ['due_soon_days' => 10])->assertForbidden();
     $this->postJson('/api/v1/admin/alert-rules', [])->assertForbidden();
 });
 

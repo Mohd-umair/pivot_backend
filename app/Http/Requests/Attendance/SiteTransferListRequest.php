@@ -8,7 +8,7 @@ use App\Models\Project;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Filters of the "Transfer requests" page (route group: can:transfers.approve). */
+/** Filters of the "Transfer requests" page (route group: can:attendance.transfer-requests.view). */
 final class SiteTransferListRequest extends FormRequest
 {
     /** @return array<string, mixed> */

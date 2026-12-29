@@ -222,9 +222,9 @@ it('saves nothing on a dry run', function () {
         ->and(Project::query()->where('code', 'P300')->exists())->toBeFalse();
 });
 
-it('lists runs and their problems for erp.sync holders only, and starts a sync', function () {
+it('lists runs and their problems for admin.erp holders only, and starts a sync', function () {
     fakeErp([erpRow('70001', ['contract_type' => 'Temporary'])]);
-    $admin = userWith(['erp.sync']);
+    $admin = userWith([...ADMIN_ERP]);
 
     $this->actingAs(userWith(EMPLOYEES_VIEW))->getJson('/api/v1/admin/erp-sync/runs')->assertForbidden();
 
@@ -245,12 +245,12 @@ it('lists runs and their problems for erp.sync holders only, and starts a sync',
 it('refuses a second sync while one is running', function () {
     ErpSyncRun::query()->create(['company_id' => pivotCompany()->id, 'trigger' => 'manual', 'status' => 'running']);
 
-    $this->actingAs(userWith(['erp.sync']))->postJson('/api/v1/admin/erp-sync/runs')
+    $this->actingAs(userWith([...ADMIN_ERP]))->postJson('/api/v1/admin/erp-sync/runs')
         ->assertUnprocessable()
         ->assertJsonPath('message', 'An ERP sync is already running. Wait for it to finish.');
 });
 
-it('exports every problem matching the search to Excel, for erp.sync holders only', function () {
+it('exports every problem matching the search to Excel, for admin.erp holders only', function () {
     $run = ErpSyncRun::query()->create([
         'company_id' => pivotCompany()->id, 'trigger' => 'manual', 'status' => 'completed',
         'started_at' => '2026-12-22 10:00:00',
@@ -264,7 +264,7 @@ it('exports every problem matching the search to Excel, for erp.sync holders onl
     $this->actingAs(userWith(EMPLOYEES_VIEW))->get("/api/v1/admin/erp-sync/runs/{$run->public_id}/errors.xlsx")->assertForbidden();
 
     Excel::fake();
-    $this->actingAs(userWith(['erp.sync']))->get("/api/v1/admin/erp-sync/runs/{$run->public_id}/errors.xlsx?search=nationality")->assertOk();
+    $this->actingAs(userWith([...ADMIN_ERP]))->get("/api/v1/admin/erp-sync/runs/{$run->public_id}/errors.xlsx?search=nationality")->assertOk();
 
     Excel::assertDownloaded('erp-sync-problems-2026-12-22.xlsx', fn (ErpSyncErrorsExport $export) => iterator_to_array($export->generator(), false) === [
         ['70001', 'nationality', 'Unknown nationality "X".', 'Saved without this value'],

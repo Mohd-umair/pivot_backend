@@ -22,8 +22,8 @@ beforeEach(function () {
         ['P164', 'P165'],
     );
     $this->zone = ProjectZone::query()->create(['project_id' => $this->p164->id, 'name' => 'Zone A']);
-    $this->ali = userWith(['manpower.team'], $this->p164);
-    $this->omar = userWith(['manpower.team'], $this->p164);
+    $this->ali = userWith([...MANPOWER_TEAM], $this->p164);
+    $this->omar = userWith([...MANPOWER_TEAM], $this->p164);
     foreach (['101' => ContractType::Labour, '102' => ContractType::Labour, '900' => ContractType::Staff] as $no => $type) {
         $e = Employee::factory()->create(['company_id' => pivotCompany()->id, 'employee_no' => (string) $no, 'full_name' => "Worker {$no}", 'contract_type' => $type, 'current_project_id' => $this->p164->id]);
         punchedDay((string) $no, $this->p164, ['employee_id' => $e->id]);
@@ -130,5 +130,5 @@ it('refuses other days, zones, projects and people', function () {
     expect(ManpowerAllocation::query()->count())->toBe(0)
         ->and(team($this->ali, '2026-12-20')['can_change'])->toBeFalse();
 
-    $this->actingAs(userWith(['manpower.manage']))->getJson('/api/v1/manpower/team/options')->assertForbidden();
+    $this->actingAs(userWith([...MANPOWER_SETUP]))->getJson('/api/v1/manpower/team/options')->assertForbidden();
 });

@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
-/** PATCH admin/attendance/devices/{device} (route group: can:attendance.devices). */
+/** PATCH admin/attendance/devices/{device} (route group: can:attendance.devices.edit). */
 final class UpdateAttendanceDeviceRequest extends FormRequest
 {
     /** @var list<int> */

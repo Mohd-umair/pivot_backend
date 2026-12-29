@@ -76,13 +76,13 @@ function fakePunches(array $punches, ?array $devices = null): FakePunchSource
 function syncAndMap(): void
 {
     test()->artisan('attendance:sync')->assertSuccessful();
-    test()->actingAs(userWith(['attendance.devices']))->postJson('/api/v1/admin/attendance/devices/suggestions')->assertOk();
+    test()->actingAs(userWith([...PUNCH_DEVICES]))->postJson('/api/v1/admin/attendance/devices/suggestions')->assertOk();
 }
 
 /** @return array<string, array<string, mixed>> report rows by employee number */
 function awayRows(string $query = ''): array
 {
-    return collect(test()->actingAs(userWith(['attendance.view', ...EMPLOYEES_VIEW]))
+    return collect(test()->actingAs(userWith([...OTHER_SITE, ...EMPLOYEES_VIEW]))
         ->getJson("/api/v1/attendance/other-site{$query}")->assertOk()->json('data'))
         ->keyBy('employee.employee_no')->all();
 }
@@ -189,7 +189,7 @@ it('shows only workers the user may see', function () {
     fakePunches([['1', 'B', '2026-12-23'], ['2', 'B', '2026-12-23']]);
     syncAndMap();
 
-    $user = userWith(['attendance.view']);
+    $user = userWith([...OTHER_SITE]);
     assignRole($user, makeRole(EMPLOYEES_VIEW, 'Site'), $this->p166);
 
     expect($this->actingAs($user)->getJson('/api/v1/attendance/other-site')->assertOk()->json('data.*.employee.employee_no'))->toBe(['2']);
@@ -222,7 +222,7 @@ it('hides server details when BioTime cannot be read', function () {
 
     $this->artisan('attendance:sync')->assertFailed();
 
-    $sync = $this->actingAs(userWith(['attendance.devices']))->getJson('/api/v1/admin/attendance/devices')->assertOk()->json('sync');
+    $sync = $this->actingAs(userWith([...PUNCH_DEVICES]))->getJson('/api/v1/admin/attendance/devices')->assertOk()->json('sync');
     expect($sync['failed_message'])->toContain('could not be read')->not->toContain('secret_login')
         ->and($sync['running'])->toBeFalse();
 });
@@ -230,7 +230,7 @@ it('hides server details when BioTime cannot be read', function () {
 it('suggests projects, sets them, and keeps what an admin chose', function () {
     fakePunches([]);
     $this->artisan('attendance:sync')->assertSuccessful();
-    $admin = userWith(['attendance.devices']);
+    $admin = userWith([...PUNCH_DEVICES]);
 
     $devices = collect($this->actingAs($admin)->getJson('/api/v1/admin/attendance/devices')->assertOk()->json('data'))->keyBy('serial');
     expect($devices['A']['suggested'])->toBe([$this->p165->public_id])
@@ -254,7 +254,7 @@ it('flags a device renamed after its project was set, and one with a wrong clock
     fakePunches([], [punchDevice('A', 'P-172 - Face L9', clockWrong: true)]);
     $this->artisan('attendance:sync')->assertSuccessful();
 
-    $device = $this->actingAs(userWith(['attendance.devices']))->getJson('/api/v1/admin/attendance/devices')->json('data.0');
+    $device = $this->actingAs(userWith([...PUNCH_DEVICES]))->getJson('/api/v1/admin/attendance/devices')->json('data.0');
 
     expect($device['name_changed'])->toBeTrue()->and($device['clock_wrong'])->toBeTrue()
         ->and($device['projects'][0]['code'])->toBe('P165');
@@ -265,14 +265,14 @@ it('refuses a project of another company', function () {
     $this->artisan('attendance:sync')->assertSuccessful();
     $device = AttendanceDevice::query()->firstOrFail();
 
-    $this->actingAs(userWith(['attendance.devices']))->patchJson("/api/v1/admin/attendance/devices/{$device->public_id}", [
+    $this->actingAs(userWith([...PUNCH_DEVICES]))->patchJson("/api/v1/admin/attendance/devices/{$device->public_id}", [
         'counted' => true, 'projects' => [Project::factory()->create()->public_id],
     ])->assertUnprocessable()->assertJsonValidationErrors('projects');
 });
 
 it('checks permissions, company-wide only', function () {
-    $viewer = userWith(['attendance.view', ...EMPLOYEES_VIEW]);
-    $siteOnly = userWith(['attendance.devices'], $this->p165);
+    $viewer = userWith([...OTHER_SITE, ...EMPLOYEES_VIEW]);
+    $siteOnly = userWith([...PUNCH_DEVICES], $this->p165);
 
     $this->actingAs($viewer)->getJson('/api/v1/attendance/other-site')->assertOk();
     $this->actingAs($viewer)->getJson('/api/v1/admin/attendance/devices')->assertForbidden();
@@ -283,7 +283,7 @@ it('checks permissions, company-wide only', function () {
 
 it('updates from the app and refuses a second update while one runs', function () {
     fakePunches([]);
-    $admin = userWith(['attendance.devices']);
+    $admin = userWith([...PUNCH_DEVICES]);
 
     $this->actingAs($admin)->postJson('/api/v1/admin/attendance/sync')->assertAccepted();
     expect(AttendanceSync::query()->sole()->status->value)->toBe('completed');
@@ -301,7 +301,7 @@ it('exports the same rows to Excel', function () {
     syncAndMap();
     Excel::fake();
 
-    $this->actingAs(userWith(['attendance.view', ...EMPLOYEES_VIEW]))->get('/api/v1/attendance/other-site.xlsx?min_days=2')->assertOk();
+    $this->actingAs(userWith([...OTHER_SITE, ...EMPLOYEES_VIEW]))->get('/api/v1/attendance/other-site.xlsx?min_days=2')->assertOk();
 
     Excel::assertDownloaded('at-another-site-2026-12-23.xlsx', function (OtherSiteExport $export): bool {
         $rows = iterator_to_array($export->generator(), false);

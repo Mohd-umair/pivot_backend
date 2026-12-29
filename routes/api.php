@@ -361,103 +361,112 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         });
 
         // Who worked on a day: in, out and hours from the punches (view only).
-        Route::get('attendance/daily', DailyAttendanceController::class)->middleware('can:manpower.view')->name('attendance.daily');
+        Route::get('attendance/daily', DailyAttendanceController::class)->middleware('can:attendance.daily.view')->name('attendance.daily');
 
         // A foreman's own team (per project).
-        Route::middleware('can:manpower.team')->prefix('manpower/team')->name('manpower.team.')->group(function (): void {
+        Route::middleware('can:manpower.team.view')->prefix('manpower/team')->name('manpower.team.')->group(function (): void {
             Route::get('options', [TeamController::class, 'options'])->name('options');
             Route::get('', [TeamController::class, 'show'])->name('show');
-            Route::post('', [TeamController::class, 'store'])->name('store');
-            Route::delete('', [TeamController::class, 'destroy'])->name('destroy');
-            Route::post('send', [TeamController::class, 'send'])->name('send');
+            Route::post('', [TeamController::class, 'store'])->middleware('can:manpower.team.edit')->name('store');
+            Route::delete('', [TeamController::class, 'destroy'])->middleware('can:manpower.team.edit')->name('destroy');
+            Route::post('send', [TeamController::class, 'send'])->middleware('can:manpower.team.send')->name('send');
         });
 
         // The engineer's check of the days foremen sent (per project).
-        Route::middleware('can:manpower.approve')->prefix('manpower/approvals')->name('manpower.approvals.')->group(function (): void {
+        Route::middleware('can:manpower.approvals.view')->prefix('manpower/approvals')->name('manpower.approvals.')->group(function (): void {
             Route::get('options', [TeamApprovalController::class, 'options'])->name('options');
             Route::get('', [TeamApprovalController::class, 'index'])->name('index');
             Route::get('{teamDay}', [TeamApprovalController::class, 'show'])->name('show');
-            Route::post('{teamDay}', [TeamApprovalController::class, 'decide'])->name('decide');
+            Route::post('{teamDay}', [TeamApprovalController::class, 'decide'])->middleware('can:manpower.approvals.approve')->name('decide');
         });
 
         // The timekeeper's list of attendance problems (per project).
-        Route::middleware('can:manpower.correct')->prefix('manpower/problems')->name('manpower.problems.')->group(function (): void {
+        Route::middleware('can:manpower.issues.view')->prefix('manpower/problems')->name('manpower.problems.')->group(function (): void {
             Route::get('options', [AttendanceProblemController::class, 'options'])->name('options');
             Route::get('', [AttendanceProblemController::class, 'index'])->name('index');
-            Route::post('', [AttendanceProblemController::class, 'store'])->name('store');
-            Route::delete('{correction}', [AttendanceProblemController::class, 'destroy'])->name('destroy');
+            Route::post('', [AttendanceProblemController::class, 'store'])->middleware('can:manpower.issues.add')->name('store');
+            Route::delete('{correction}', [AttendanceProblemController::class, 'destroy'])->middleware('can:manpower.issues.delete')->name('destroy');
         });
 
         // The Daily Manpower Report of a project, and its absent list (per project).
-        Route::middleware('can:manpower.view')->prefix('manpower/report')->name('manpower.report.')->group(function (): void {
+        Route::middleware('can:manpower.report.view')->prefix('manpower/report')->name('manpower.report.')->group(function (): void {
             Route::get('options', [ManpowerReportController::class, 'options'])->name('options');
             Route::get('/', [ManpowerReportController::class, 'show'])->name('show');
-            Route::get('export.xlsx', [ManpowerReportController::class, 'export'])->name('export');
-            Route::get('absent', [ManpowerReportController::class, 'absent'])->name('absent');
-            Route::post('absent', [ManpowerReportController::class, 'confirm'])->middleware('can:manpower.absent')->name('confirm');
+            Route::get('export.xlsx', [ManpowerReportController::class, 'export'])->middleware('can:manpower.report.export')->name('export');
+            Route::get('absent', [ManpowerReportController::class, 'absent'])->middleware('can:manpower.absent.view')->name('absent');
+            Route::post('absent', [ManpowerReportController::class, 'confirm'])->middleware('can:manpower.absent.confirm')->name('confirm');
         });
 
         // Monthly timesheets of labour suppliers against our attendance (per project).
-        Route::middleware('can:manpower.view')->prefix('manpower/timesheets')->name('manpower.timesheets.')->group(function (): void {
+        Route::middleware('can:manpower.timesheets.view')->prefix('manpower/timesheets')->name('manpower.timesheets.')->group(function (): void {
             Route::get('options', [SupplierTimesheetController::class, 'options'])->name('options');
             Route::get('/', [SupplierTimesheetController::class, 'index'])->name('index');
             Route::get('template.xlsx', [SupplierTimesheetController::class, 'template'])->name('template');
-            Route::middleware('can:manpower.correct')->group(function (): void {
-                Route::post('/', [SupplierTimesheetController::class, 'store'])->middleware('throttle:uploads')->name('store');
-                Route::post('settle', [SupplierTimesheetController::class, 'settle'])->name('settle');
-            });
+            Route::post('/', [SupplierTimesheetController::class, 'store'])->middleware(['can:manpower.timesheets.import', 'throttle:uploads'])->name('store');
+            Route::post('settle', [SupplierTimesheetController::class, 'settle'])->middleware('can:manpower.timesheets.settle')->name('settle');
         });
 
         // The manpower record of a month, confirmed by the site (per project).
-        Route::middleware('can:manpower.view')->prefix('manpower/month')->name('manpower.month.')->group(function (): void {
+        Route::middleware('can:manpower.month.view')->prefix('manpower/month')->name('manpower.month.')->group(function (): void {
             Route::get('options', [ManpowerMonthController::class, 'options'])->name('options');
             Route::get('/', [ManpowerMonthController::class, 'show'])->name('show');
-            Route::get('export.xlsx', [ManpowerMonthController::class, 'export'])->middleware('throttle:exports')->name('export');
-            Route::middleware('can:manpower.month')->group(function (): void {
-                Route::post('confirm', [ManpowerMonthController::class, 'confirm'])->name('confirm');
-                Route::post('reopen', [ManpowerMonthController::class, 'reopen'])->name('reopen');
-            });
+            Route::get('export.xlsx', [ManpowerMonthController::class, 'export'])->middleware(['can:manpower.month.export', 'throttle:exports'])->name('export');
+            Route::post('confirm', [ManpowerMonthController::class, 'confirm'])->middleware('can:manpower.month.confirm')->name('confirm');
+            Route::post('reopen', [ManpowerMonthController::class, 'reopen'])->middleware('can:manpower.month.reopen')->name('reopen');
         });
 
         // Zones of a project, and the workers of labour suppliers (per project).
-        Route::middleware('can:manpower.manage')->prefix('manpower')->name('manpower.')->group(function (): void {
-            Route::get('options', [SupplierWorkerController::class, 'options'])->name('options');
-            Route::apiResource('zones', ZoneController::class)->except('show');
-            Route::get('supplier-workers/template.xlsx', [SupplierWorkerController::class, 'template'])->name('supplier-workers.template');
-            Route::post('supplier-workers/import', [SupplierWorkerController::class, 'import'])->middleware('throttle:uploads')->name('supplier-workers.import');
-            Route::apiResource('supplier-workers', SupplierWorkerController::class)->except('show')->parameters(['supplier-workers' => 'supplierWorker']);
+        Route::prefix('manpower')->name('manpower.')->group(function (): void {
+            Route::get('options', [SupplierWorkerController::class, 'options'])->name('options'); // for either page, checked inside
+            Route::get('zones', [ZoneController::class, 'index'])->middleware('can:manpower.zones.view')->name('zones.index');
+            Route::post('zones', [ZoneController::class, 'store'])->middleware('can:manpower.zones.add')->name('zones.store');
+            Route::match(['put', 'patch'], 'zones/{zone}', [ZoneController::class, 'update'])->middleware('can:manpower.zones.edit')->name('zones.update');
+            Route::delete('zones/{zone}', [ZoneController::class, 'destroy'])->middleware('can:manpower.zones.delete')->name('zones.destroy');
+            Route::get('supplier-workers/template.xlsx', [SupplierWorkerController::class, 'template'])->middleware('can:manpower.supplier-workers.import')->name('supplier-workers.template');
+            Route::post('supplier-workers/import', [SupplierWorkerController::class, 'import'])->middleware(['can:manpower.supplier-workers.import', 'throttle:uploads'])->name('supplier-workers.import');
+            Route::get('supplier-workers', [SupplierWorkerController::class, 'index'])->middleware('can:manpower.supplier-workers.view')->name('supplier-workers.index');
+            Route::post('supplier-workers', [SupplierWorkerController::class, 'store'])->middleware('can:manpower.supplier-workers.add')->name('supplier-workers.store');
+            Route::match(['put', 'patch'], 'supplier-workers/{supplierWorker}', [SupplierWorkerController::class, 'update'])->middleware('can:manpower.supplier-workers.edit')->name('supplier-workers.update');
+            Route::delete('supplier-workers/{supplierWorker}', [SupplierWorkerController::class, 'destroy'])->middleware('can:manpower.supplier-workers.delete')->name('supplier-workers.destroy');
         });
 
         // Workers punching at another site than their current project (view only).
-        Route::middleware('can:attendance.view')->group(function (): void {
+        Route::middleware('can:attendance.other-site.view')->group(function (): void {
             Route::get('attendance/other-site', [OtherSiteController::class, 'index'])->name('attendance.other-site.index');
-            Route::get('attendance/other-site.xlsx', [OtherSiteController::class, 'export'])->middleware('throttle:exports')->name('attendance.other-site.export');
+            Route::get('attendance/other-site.xlsx', [OtherSiteController::class, 'export'])->middleware(['can:attendance.other-site.export', 'throttle:exports'])->name('attendance.other-site.export');
         });
 
         // Workers punching at another site: OK (transfers them) or Reject, by the new site's approver.
-        Route::middleware('can:transfers.approve')->prefix('attendance/transfer-requests')->name('attendance.transfer-requests.')->group(function (): void {
+        Route::middleware('can:attendance.transfer-requests.view')->prefix('attendance/transfer-requests')->name('attendance.transfer-requests.')->group(function (): void {
             Route::get('/', [SiteTransferRequestController::class, 'index'])->name('index');
-            Route::post('{id}/approve', [SiteTransferRequestController::class, 'approve'])->whereUlid('id')->name('approve');
-            Route::post('{id}/reject', [SiteTransferRequestController::class, 'reject'])->whereUlid('id')->name('reject');
+            Route::post('{id}/approve', [SiteTransferRequestController::class, 'approve'])->middleware('can:attendance.transfer-requests.approve')->whereUlid('id')->name('approve');
+            Route::post('{id}/reject', [SiteTransferRequestController::class, 'reject'])->middleware('can:attendance.transfer-requests.approve')->whereUlid('id')->name('reject');
         });
 
         Route::prefix('admin')->name('admin.')->group(function (): void {
-            Route::middleware('can:roles.manage')->group(function (): void {
+            Route::middleware('can:admin.roles.view')->group(function (): void {
                 Route::get('permissions', PermissionController::class)->name('permissions.index');
-                Route::post('roles/{role}/clone', [RoleController::class, 'clone'])->name('roles.clone');
-                Route::post('roles/{deletedRole}/restore', [RoleController::class, 'restore'])->whereUlid('deletedRole')->name('roles.restore');
-                Route::apiResource('roles', RoleController::class);
+                Route::post('roles/{role}/clone', [RoleController::class, 'clone'])->middleware('can:admin.roles.add')->name('roles.clone');
+                Route::post('roles/{deletedRole}/restore', [RoleController::class, 'restore'])->middleware('can:admin.roles.add')->whereUlid('deletedRole')->name('roles.restore');
+                Route::get('roles', [RoleController::class, 'index'])->middleware('can:admin.roles.view')->name('roles.index');
+                Route::post('roles', [RoleController::class, 'store'])->middleware('can:admin.roles.add')->name('roles.store');
+                Route::match(['put', 'patch'], 'roles/{role}', [RoleController::class, 'update'])->middleware('can:admin.roles.edit')->name('roles.update');
+                Route::delete('roles/{role}', [RoleController::class, 'destroy'])->middleware('can:admin.roles.delete')->name('roles.destroy');
+                Route::get('roles/{role}', [RoleController::class, 'show'])->name('roles.show');
             });
 
-            Route::middleware('can:users.manage')->group(function (): void {
+            Route::middleware('can:admin.users.view')->group(function (): void {
                 Route::get('access-options', AccessOptionsController::class)->name('access-options');
-                Route::get('employee-lookup', EmployeeLookupController::class)->name('employee-lookup');
-                Route::apiResource('users', UserController::class)->except('destroy');
-                Route::post('users/{user}/status', [UserController::class, 'status'])->name('users.status');
-                Route::post('users/{user}/password-reset', [UserController::class, 'resetPassword'])->name('users.password-reset');
-                Route::post('users/{user}/unlock', [UserController::class, 'unlock'])->name('users.unlock');
+                Route::get('employee-lookup', EmployeeLookupController::class)->middleware('can:admin.users.add')->name('employee-lookup');
+                Route::get('users', [UserController::class, 'index'])->middleware('can:admin.users.view')->name('users.index');
+                Route::post('users', [UserController::class, 'store'])->middleware('can:admin.users.add')->name('users.store');
+                Route::match(['put', 'patch'], 'users/{user}', [UserController::class, 'update'])->middleware('can:admin.users.edit')->name('users.update');
+                Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
+                Route::post('users/{user}/status', [UserController::class, 'status'])->middleware('can:admin.users.status')->name('users.status');
+                Route::post('users/{user}/password-reset', [UserController::class, 'resetPassword'])->middleware('can:admin.users.reset-password')->name('users.password-reset');
+                Route::post('users/{user}/unlock', [UserController::class, 'unlock'])->middleware('can:admin.users.unlock')->name('users.unlock');
 
-                Route::scopeBindings()->group(function (): void {
+                Route::scopeBindings()->middleware('can:admin.users.assign')->group(function (): void {
                     Route::post('users/{user}/assignments', [UserAssignmentController::class, 'store'])->name('users.assignments.store');
                     Route::patch('users/{user}/assignments/{roleAssignment}', [UserAssignmentController::class, 'update'])->name('users.assignments.update');
                     Route::delete('users/{user}/assignments/{roleAssignment}', [UserAssignmentController::class, 'destroy'])->name('users.assignments.destroy');
@@ -465,49 +474,50 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             });
 
             // Business settings and alert rules (Phase 6).
-            Route::middleware('can:settings.manage')->group(function (): void {
-                Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
-                Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
-                Route::get('alert-rules/preview', [AlertRuleController::class, 'preview'])->name('alert-rules.preview');
-                Route::apiResource('alert-rules', AlertRuleController::class)->except('show');
-            });
+            Route::get('settings', [SettingController::class, 'index'])->middleware('can:admin.settings.view')->name('settings.index');
+            Route::put('settings', [SettingController::class, 'update'])->middleware('can:admin.settings.edit')->name('settings.update');
+            Route::get('alert-rules/preview', [AlertRuleController::class, 'preview'])->middleware('can:admin.alert-rules.view')->name('alert-rules.preview');
+            Route::get('alert-rules', [AlertRuleController::class, 'index'])->middleware('can:admin.alert-rules.view')->name('alert-rules.index');
+            Route::post('alert-rules', [AlertRuleController::class, 'store'])->middleware('can:admin.alert-rules.add')->name('alert-rules.store');
+            Route::match(['put', 'patch'], 'alert-rules/{alertRule}', [AlertRuleController::class, 'update'])->middleware('can:admin.alert-rules.edit')->name('alert-rules.update');
+            Route::delete('alert-rules/{alertRule}', [AlertRuleController::class, 'destroy'])->middleware('can:admin.alert-rules.delete')->name('alert-rules.destroy');
 
             // Projects and departments (Admin > Projects). No delete: a finished project is closed.
-            Route::middleware('can:settings.manage')->group(function (): void {
-                Route::apiResource('projects', AdminProjectController::class)->only(['index', 'store', 'update']);
-            });
+            Route::get('projects', [AdminProjectController::class, 'index'])->middleware('can:admin.projects.view')->name('projects.index');
+            Route::post('projects', [AdminProjectController::class, 'store'])->middleware('can:admin.projects.add')->name('projects.store');
+            Route::match(['put', 'patch'], 'projects/{project}', [AdminProjectController::class, 'update'])->middleware('can:admin.projects.edit')->name('projects.update');
 
             // Menu Manager (Admin > Settings > Menu): edits menu_items rows.
-            Route::middleware('can:menu.manage')->group(function (): void {
+            Route::middleware('can:admin.menu.view')->group(function (): void {
                 Route::get('menu-items', [MenuItemController::class, 'index'])->name('menu-items.index');
                 Route::get('menu-items/options', [MenuItemController::class, 'options'])->name('menu-items.options');
                 Route::get('menu-items/trashed', [MenuItemController::class, 'trashed'])->name('menu-items.trashed');
-                Route::put('menu-items/reorder', [MenuItemController::class, 'reorder'])->name('menu-items.reorder');
-                Route::post('menu-items', [MenuItemController::class, 'store'])->name('menu-items.store');
-                Route::put('menu-items/{menuItem}', [MenuItemController::class, 'update'])->whereNumber('menuItem')->name('menu-items.update');
-                Route::delete('menu-items/{menuItem}', [MenuItemController::class, 'destroy'])->whereNumber('menuItem')->name('menu-items.destroy');
-                Route::post('menu-items/{menuItem}/restore', [MenuItemController::class, 'restore'])->whereNumber('menuItem')->name('menu-items.restore');
+                Route::put('menu-items/reorder', [MenuItemController::class, 'reorder'])->middleware('can:admin.menu.edit')->name('menu-items.reorder');
+                Route::post('menu-items', [MenuItemController::class, 'store'])->middleware('can:admin.menu.add')->name('menu-items.store');
+                Route::put('menu-items/{menuItem}', [MenuItemController::class, 'update'])->middleware('can:admin.menu.edit')->whereNumber('menuItem')->name('menu-items.update');
+                Route::delete('menu-items/{menuItem}', [MenuItemController::class, 'destroy'])->middleware('can:admin.menu.delete')->whereNumber('menuItem')->name('menu-items.destroy');
+                Route::post('menu-items/{menuItem}/restore', [MenuItemController::class, 'restore'])->middleware('can:admin.menu.add')->whereNumber('menuItem')->name('menu-items.restore');
             });
 
             // ERP employee sync (Admin > ERP sync): runs, their problems, "Sync now".
-            Route::middleware('can:erp.sync')->group(function (): void {
+            Route::middleware('can:admin.erp.view')->group(function (): void {
                 Route::get('erp-sync/runs', [ErpSyncController::class, 'index'])->name('erp-sync.runs.index');
-                Route::post('erp-sync/runs', [ErpSyncController::class, 'store'])->middleware('throttle:6,1')->name('erp-sync.runs.store');
+                Route::post('erp-sync/runs', [ErpSyncController::class, 'store'])->middleware(['can:admin.erp.sync', 'throttle:6,1'])->name('erp-sync.runs.store');
                 Route::get('erp-sync/runs/{erpSyncRun}', [ErpSyncController::class, 'show'])->name('erp-sync.runs.show');
                 Route::get('erp-sync/runs/{erpSyncRun}/errors', [ErpSyncController::class, 'errors'])->name('erp-sync.runs.errors');
-                Route::get('erp-sync/runs/{erpSyncRun}/errors.xlsx', [ErpSyncController::class, 'export'])->middleware('throttle:exports')->name('erp-sync.runs.errors.export');
+                Route::get('erp-sync/runs/{erpSyncRun}/errors.xlsx', [ErpSyncController::class, 'export'])->middleware(['can:admin.erp.export', 'throttle:exports'])->name('erp-sync.runs.errors.export');
             });
 
             // Punch devices (Admin > Punch devices): the project(s) each stands on, "Update now".
-            Route::middleware('can:attendance.devices')->prefix('attendance')->name('attendance.')->group(function (): void {
+            Route::middleware('can:attendance.devices.view')->prefix('attendance')->name('attendance.')->group(function (): void {
                 Route::get('devices', [AttendanceDeviceController::class, 'index'])->name('devices.index');
-                Route::post('devices/suggestions', [AttendanceDeviceController::class, 'suggestions'])->name('devices.suggestions');
-                Route::patch('devices/{attendanceDevice}', [AttendanceDeviceController::class, 'update'])->name('devices.update');
-                Route::post('sync', [AttendanceDeviceController::class, 'sync'])->middleware('throttle:6,1')->name('sync');
+                Route::post('devices/suggestions', [AttendanceDeviceController::class, 'suggestions'])->middleware('can:attendance.devices.edit')->name('devices.suggestions');
+                Route::patch('devices/{attendanceDevice}', [AttendanceDeviceController::class, 'update'])->middleware('can:attendance.devices.edit')->name('devices.update');
+                Route::post('sync', [AttendanceDeviceController::class, 'sync'])->middleware(['can:attendance.devices.sync', 'throttle:6,1'])->name('sync');
             });
 
             // Audit viewer (Phase 6): changes and sensitive access.
-            Route::middleware('can:audit.view')->group(function (): void {
+            Route::middleware('can:admin.audit.view')->group(function (): void {
                 Route::get('audit-logs/options', [AuditLogController::class, 'options'])->name('audit-logs.options');
                 Route::get('audit-logs/activity', [AuditLogController::class, 'activity'])->name('audit-logs.activity');
                 Route::get('audit-logs/access', [AuditLogController::class, 'access'])->name('audit-logs.access');

@@ -15,7 +15,7 @@ final class UpdateRoleRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user()?->can('roles.manage') ?? false;
+        return $this->user()?->can('admin.roles.edit') ?? false;
     }
 
     /** @return array<string, mixed> */

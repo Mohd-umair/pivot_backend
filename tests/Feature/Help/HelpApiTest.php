@@ -155,7 +155,7 @@ it('rejects an unknown project', function () {
 
 it('counts admin and import rights only when granted on all projects', function () {
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
-    $user = userWith([...EMPLOYEES_VIEW, 'users.manage', 'employees.list.import'], $project);
+    $user = userWith([...EMPLOYEES_VIEW, ...ADMIN_USERS, 'employees.list.import'], $project);
 
     $data = $this->actingAs($user)->getJson('/api/v1/me/help')->assertOk()->json('data');
     $keys = array_column($data['pages'], 'key');
@@ -185,7 +185,7 @@ it('gives a super admin every page and every action', function () {
 
 it('leaves a page out of the global help while its menu link is hidden', function () {
     $this->seed(MenuSeeder::class);
-    $user = userWith(['transfers.approve']);
+    $user = userWith([...TRANSFER_REQUESTS]);
     $keys = fn (): array => array_column($this->actingAs($user)->getJson('/api/v1/me/help')->json('data.pages'), 'key');
 
     expect($keys())->not->toContain('attendance.transfers');

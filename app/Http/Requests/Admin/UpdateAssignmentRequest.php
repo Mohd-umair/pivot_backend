@@ -11,7 +11,7 @@ final class UpdateAssignmentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('users.manage') ?? false;
+        return $this->user()?->can('admin.users.assign') ?? false;
     }
 
     /** @return array<string, mixed> */

@@ -9,7 +9,7 @@ use App\Services\Attendance\OtherSiteReport;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Filters of the "At another site" page and its Excel file (route group: can:attendance.view).
+ * Filters of the "At another site" page and its Excel file (route group: can:attendance.other-site.view).
  *
  * @phpstan-import-type Filters from OtherSiteReport
  */

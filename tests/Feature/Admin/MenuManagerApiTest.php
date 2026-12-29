@@ -10,7 +10,7 @@ use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
     $this->seed(MenuSeeder::class);
-    $this->admin = userWith(['menu.manage']);
+    $this->admin = userWith([...ADMIN_MENU]);
 });
 
 function menuId(string $label): int
@@ -20,17 +20,17 @@ function menuId(string $label): int
 
 /* ---------- access ---------- */
 
-it('requires menu.manage company-wide', function () {
+it('requires admin.menu.view company-wide', function () {
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
 
     $this->getJson('/api/v1/admin/menu-items')->assertUnauthorized();
-    $this->actingAs(userWith(['menu.manage'], $project))->getJson('/api/v1/admin/menu-items')->assertForbidden();
-    $this->actingAs(userWith(['settings.manage']))->getJson('/api/v1/admin/menu-items')->assertForbidden();
+    $this->actingAs(userWith([...ADMIN_MENU], $project))->getJson('/api/v1/admin/menu-items')->assertForbidden();
+    $this->actingAs(userWith([...ADMIN_SETTINGS]))->getJson('/api/v1/admin/menu-items')->assertForbidden();
     $this->postJson('/api/v1/admin/menu-items', ['type' => 'link', 'label' => 'X', 'route' => '/x'])->assertForbidden();
     $this->putJson('/api/v1/admin/menu-items/reorder', ['items' => []])->assertForbidden();
 });
 
-it('gives the super admin menu.manage', function () {
+it('gives the super admin admin.menu.view', function () {
     $this->actingAs(superAdmin())->getJson('/api/v1/admin/menu-items')->assertOk();
 });
 
@@ -45,14 +45,14 @@ it('lists the whole tree, inactive items included', function () {
         ->and($response->json('data.5.is_active'))->toBeFalse()
         ->and($response->json('data.5.children'))->toHaveCount(4)
         ->and($response->json('data.6.children.3.children.0.label'))->toBe('Menu')
-        ->and($response->json('data.6.children.3.children.0.permission_key'))->toBe('menu.manage');
+        ->and($response->json('data.6.children.3.children.0.permission_key'))->toBe('admin.menu.view');
 });
 
 it('offers the form pick-lists', function () {
     $response = $this->actingAs($this->admin)->getJson('/api/v1/admin/menu-items/options')->assertOk();
 
     expect(collect($response->json('data.types'))->pluck('value')->all())->toBe(['section', 'group', 'link'])
-        ->and(collect($response->json('data.permissions'))->flatMap(fn ($m) => collect($m['permissions'])->pluck('key'))->all())->toContain('menu.manage', 'employees.list.view')
+        ->and(collect($response->json('data.permissions'))->flatMap(fn ($m) => collect($m['permissions'])->pluck('key'))->all())->toContain('admin.menu.view', 'employees.list.view')
         ->and(collect($response->json('data.routes'))->pluck('path')->all())->toContain('/dashboard', '/admin/settings/menu')
         ->and($response->json('data.icons'))->toContain('dashboard');
 });
@@ -65,7 +65,7 @@ it('adds a link inside a group at the end, logs it and shows it in the sidebar a
 
     $response = $this->postJson('/api/v1/admin/menu-items', [
         'type' => 'link', 'label' => 'Lookups', 'icon' => 'list', 'route' => '/admin/lookups',
-        'permission_key' => 'settings.manage', 'parent_id' => menuId('Settings'),
+        'permission_key' => 'admin.settings.view', 'parent_id' => menuId('Settings'),
     ])->assertCreated()
         ->assertJsonPath('data.label', 'Lookups')
         ->assertJsonPath('data.sort_order', 40)

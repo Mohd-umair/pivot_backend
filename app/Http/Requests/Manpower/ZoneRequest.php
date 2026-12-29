@@ -25,9 +25,9 @@ final class ZoneRequest extends FormRequest
         if ($zone !== null) {
             $this->project = $zone->project;
 
-            return $access->canManage($user, $zone->project_id);
+            return $access->can($user, 'manpower.zones.edit', $zone->project_id);
         }
-        $this->project = $access->project($user, $this->string('project')->toString());
+        $this->project = $access->project($user, $this->string('project')->toString(), 'manpower.zones.add');
 
         return true; // an unknown project is a validation error
     }

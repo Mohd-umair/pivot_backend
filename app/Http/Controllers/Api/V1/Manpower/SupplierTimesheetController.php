@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-/** Supplier timesheets against our attendance: seen with manpower.view, uploaded and settled with manpower.correct. */
+/** Supplier timesheets against our attendance: manpower.timesheets.view, .import and .settle. */
 final class SupplierTimesheetController extends Controller
 {
     public function __construct(private readonly SupplierTimesheets $timesheets) {}
@@ -33,9 +33,7 @@ final class SupplierTimesheetController extends Controller
         $user = $request->user();
 
         return response()->json(['data' => [
-            'projects' => ProjectResource::collection($access->projects($user, ManpowerAccess::VIEW)->orderByDesc('is_head_office')->orderBy('code')->get()),
-            // Projects where the user may upload and settle.
-            'change' => $access->projects($user, ManpowerAccess::CORRECT)->pluck('public_id'),
+            'projects' => ProjectResource::collection($access->projects($user, 'manpower.timesheets.view')->orderByDesc('is_head_office')->orderBy('code')->get()),
             'suppliers' => LabourSupplier::query()->where('company_id', $user->company_id)->orderBy('name')->get(['public_id', 'name'])
                 ->map(static fn (LabourSupplier $s): array => ['id' => $s->public_id, 'name' => $s->name]),
         ]]);

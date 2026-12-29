@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 
-/** "My team": the signed-in foreman's own people (manpower.team on the project). */
+/** "My team": the signed-in foreman's own people (manpower.team.* on the project). */
 final class TeamController extends Controller
 {
     public function __construct(private readonly ForemanTeam $team, private readonly ManpowerAccess $access, private readonly TeamDays $days) {}
@@ -34,7 +34,7 @@ final class TeamController extends Controller
         $user = $request->user();
 
         return response()->json(['data' => [
-            'projects' => ProjectResource::collection($this->access->projects($user, ManpowerAccess::TEAM)->orderByDesc('is_head_office')->orderBy('code')->get()),
+            'projects' => ProjectResource::collection($this->access->projects($user, 'manpower.team.view')->orderByDesc('is_head_office')->orderBy('code')->get()),
             'categories' => array_map(static fn (LabourCategory $c): array => ['id' => $c->value, 'name' => $c->label()], LabourCategory::cases()),
         ]]);
     }

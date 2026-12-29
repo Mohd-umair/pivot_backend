@@ -21,9 +21,9 @@ beforeEach(function () {
     $this->travelTo('2026-12-29 06:00:00'); // 10:00 in Dubai
     $this->site = Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => 'P164']);
     $this->other = Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => 'P165']);
-    $this->foreman = userWith(['manpower.team'], $this->site);
-    $this->engineer = userWith(['manpower.approve'], $this->site);
-    $this->timekeeper = userWith(['manpower.correct'], $this->site);
+    $this->foreman = userWith([...MANPOWER_TEAM], $this->site);
+    $this->engineer = userWith([...MANPOWER_APPROVE], $this->site);
+    $this->timekeeper = userWith([...MANPOWER_CORRECT], $this->site);
     foreach (['101', '102', '103'] as $no) {
         $this->{"w{$no}"} = Employee::factory()->create(['company_id' => pivotCompany()->id, 'employee_no' => $no, 'full_name' => "Worker {$no}", 'contract_type' => ContractType::Labour, 'current_project_id' => $this->site->id]);
     }
@@ -105,8 +105,8 @@ it('keeps approval to engineers of the project, and never to the foreman themsel
     $id = TeamDay::query()->sole()->public_id;
 
     send('GET', "approvals/{$id}", $this->foreman)->assertForbidden();
-    send('POST', "approvals/{$id}", userWith(['manpower.approve'], $this->other), ['decision' => 'approve'])->assertForbidden();
-    assignRole($this->foreman, makeRole(['manpower.approve'], 'Both'), $this->site);
+    send('POST', "approvals/{$id}", userWith([...MANPOWER_APPROVE], $this->other), ['decision' => 'approve'])->assertForbidden();
+    assignRole($this->foreman, makeRole([...MANPOWER_APPROVE], 'Both'), $this->site);
     send('POST', "approvals/{$id}", $this->foreman->fresh(), ['decision' => 'approve'])->assertForbidden();
     expect(TeamDay::query()->sole()->status->value)->toBe('sent');
 });

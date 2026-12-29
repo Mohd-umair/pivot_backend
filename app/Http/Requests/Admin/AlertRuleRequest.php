@@ -18,7 +18,7 @@ final class AlertRuleRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('settings.manage') ?? false;
+        return $this->user()?->can($this->isMethod('POST') ? 'admin.alert-rules.add' : 'admin.alert-rules.edit') ?? false;
     }
 
     /** @return array<string, mixed> */

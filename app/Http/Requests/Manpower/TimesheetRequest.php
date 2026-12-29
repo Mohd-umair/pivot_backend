@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace App\Http\Requests\Manpower;
 
 use App\Models\LabourSupplier;
-use App\Services\Manpower\ManpowerAccess;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 
 /** The supplier timesheets of a month (GET), one from Excel (POST: save=0 only checks it), or a settled difference (POST settle). */
 final class TimesheetRequest extends MonthlyRequest
 {
-    protected function permissionToChange(): string
+    protected function permission(): string
     {
-        return ManpowerAccess::CORRECT;
+        return match (true) {
+            $this->routeIs('*.store') => 'manpower.timesheets.import',
+            $this->routeIs('*.settle') => 'manpower.timesheets.settle',
+            default => 'manpower.timesheets.view',
+        };
     }
 
     /** @return array<string, mixed> */

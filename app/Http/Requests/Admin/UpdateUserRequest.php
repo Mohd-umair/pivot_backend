@@ -12,7 +12,7 @@ final class UpdateUserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('users.manage') ?? false;
+        return $this->user()?->can('admin.users.edit') ?? false;
     }
 
     protected function prepareForValidation(): void

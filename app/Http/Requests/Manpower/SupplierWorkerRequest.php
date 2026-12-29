@@ -28,10 +28,11 @@ final class SupplierWorkerRequest extends FormRequest
     {
         /** @var User $user */
         $user = $this->user();
-        $this->project = $access->project($user, $this->string('project')->toString());
         $worker = $this->worker();
+        $permission = $worker === null ? 'manpower.supplier-workers.add' : 'manpower.supplier-workers.edit';
+        $this->project = $access->project($user, $this->string('project')->toString(), $permission);
 
-        return $worker === null || ($worker->company_id === $user->company_id && $access->canManage($user, $worker->project_id));
+        return $worker === null || ($worker->company_id === $user->company_id && $access->can($user, $permission, $worker->project_id));
     }
 
     protected function prepareForValidation(): void

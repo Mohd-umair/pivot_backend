@@ -45,9 +45,9 @@ it('never exposes password hashes or internal ids', function () {
         ->and($json['id'])->toBe($this->admin->public_id);
 });
 
-it('forbids user management without users.manage (company-wide)', function () {
+it('forbids user management without admin.users.view (company-wide)', function () {
     $user = activeUser();
-    assignRole($user, makeRole(['users.manage'], 'Project admin'), $this->project);
+    assignRole($user, makeRole([...ADMIN_USERS], 'Project admin'), $this->project);
     Sanctum::actingAs($user);
 
     $this->getJson('/api/v1/admin/users')->assertForbidden();
@@ -179,7 +179,7 @@ it('validates assignment dates', function () {
 
 it('blocks privilege escalation: you cannot grant what you do not hold', function () {
     $userAdmin = activeUser();
-    assignRole($userAdmin, makeRole(['users.manage', ...EMPLOYEES_VIEW], 'User Admin'));
+    assignRole($userAdmin, makeRole([...ADMIN_USERS, ...EMPLOYEES_VIEW], 'User Admin'));
     $target = activeUser();
     $hse = makeRole([...EMPLOYEES_VIEW, ...SAFETY_EDIT], 'HSE Admin');
     $viewer = makeRole(EMPLOYEES_VIEW, 'Viewer');
@@ -211,7 +211,7 @@ it('does not let admins change their own access', function () {
 
 it('keeps at least one active Super Admin', function () {
     $userAdmin = activeUser();
-    assignRole($userAdmin, makeRole(['users.manage'], 'User Admin'));
+    assignRole($userAdmin, makeRole([...ADMIN_USERS], 'User Admin'));
     Sanctum::actingAs($userAdmin);
     $assignment = $this->admin->roleAssignments()->firstOrFail();
 

@@ -20,7 +20,7 @@ final class MenuItemRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('menu.manage') ?? false;
+        return $this->user()?->can($this->isMethod('POST') ? 'admin.menu.add' : 'admin.menu.edit') ?? false;
     }
 
     protected function prepareForValidation(): void

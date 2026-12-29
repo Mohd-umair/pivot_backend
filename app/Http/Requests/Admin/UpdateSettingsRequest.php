@@ -14,7 +14,7 @@ final class UpdateSettingsRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('settings.manage') ?? false;
+        return $this->user()?->can('admin.settings.edit') ?? false;
     }
 
     /** @return array<string, mixed> */

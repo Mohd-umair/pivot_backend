@@ -94,6 +94,45 @@ const PPE_SETUP = [
     'ppe.kits.view', 'ppe.kits.add', 'ppe.kits.edit', 'ppe.kits.delete',
 ];
 
+const MANPOWER_VIEW = [
+    'attendance.daily.view',
+    'manpower.report.view', 'manpower.report.export',
+    'manpower.absent.view',
+    'manpower.timesheets.view',
+    'manpower.month.view', 'manpower.month.export',
+];
+const MANPOWER_SETUP = [
+    ...MANPOWER_VIEW,
+    'manpower.zones.view', 'manpower.zones.add', 'manpower.zones.edit', 'manpower.zones.delete',
+    'manpower.supplier-workers.view', 'manpower.supplier-workers.add', 'manpower.supplier-workers.edit', 'manpower.supplier-workers.delete',
+    'manpower.supplier-workers.import',
+];
+const MANPOWER_APPROVE = ['manpower.approvals.view', 'manpower.approvals.approve'];
+const MANPOWER_CORRECT = [
+    ...MANPOWER_VIEW,
+    'manpower.issues.view', 'manpower.issues.add', 'manpower.issues.delete',
+    'manpower.timesheets.import', 'manpower.timesheets.settle',
+];
+const MANPOWER_ABSENT = [...MANPOWER_VIEW, 'manpower.absent.confirm'];
+const MANPOWER_MONTH = [...MANPOWER_VIEW, 'manpower.month.confirm', 'manpower.month.reopen'];
+const MANPOWER_TEAM = ['manpower.team.view', 'manpower.team.edit', 'manpower.team.send'];
+const OTHER_SITE = ['attendance.other-site.view', 'attendance.other-site.export'];
+const PUNCH_DEVICES = [...OTHER_SITE, 'attendance.devices.view', 'attendance.devices.edit', 'attendance.devices.sync'];
+const TRANSFER_REQUESTS = ['attendance.transfer-requests.view', 'attendance.transfer-requests.approve'];
+
+const ADMIN_USERS = [
+    'admin.users.view', 'admin.users.add', 'admin.users.edit',
+    'admin.users.status', 'admin.users.reset-password', 'admin.users.unlock', 'admin.users.assign',
+];
+const ADMIN_ROLES = ['admin.roles.view', 'admin.roles.add', 'admin.roles.edit', 'admin.roles.delete'];
+const ADMIN_SETTINGS = [
+    'admin.projects.view', 'admin.projects.add', 'admin.projects.edit',
+    'admin.settings.view', 'admin.settings.edit',
+    'admin.alert-rules.view', 'admin.alert-rules.add', 'admin.alert-rules.edit', 'admin.alert-rules.delete',
+];
+const ADMIN_MENU = ['admin.menu.view', 'admin.menu.add', 'admin.menu.edit', 'admin.menu.delete'];
+const ADMIN_ERP = ['admin.erp.view', 'admin.erp.export', 'admin.erp.sync'];
+
 /** @param list<string> $permissions */
 function makeRole(array $permissions, string $name = 'Test Role', bool $system = false): Role
 {

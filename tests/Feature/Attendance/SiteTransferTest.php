@@ -101,9 +101,9 @@ beforeEach(function () {
 it('asks the new site for an OK after two days in a row, once', function () {
     ($this->worker)('1');
     ($this->worker)('2');
-    $manager = userWith(['transfers.approve'], $this->p172);
-    $other = userWith(['transfers.approve'], $this->p165);
-    $head = userWith(['transfers.approve']);
+    $manager = userWith([...TRANSFER_REQUESTS], $this->p172);
+    $other = userWith([...TRANSFER_REQUESTS], $this->p165);
+    $head = userWith([...TRANSFER_REQUESTS]);
 
     transferSync(['1', 'B', 22, 23], ['2', 'B', 23], ['2', 'A', 22]);
     transferSync(['1', 'B', 22, 23], ['2', 'B', 23], ['2', 'A', 22]);
@@ -126,8 +126,8 @@ it('asks the new site for an OK after two days in a row, once', function () {
 
 it('tells company-wide approvers when the site has nobody of its own', function () {
     ($this->worker)('1');
-    $head = userWith(['transfers.approve']);
-    $inactive = userWith(['transfers.approve'], $this->p172);
+    $head = userWith([...TRANSFER_REQUESTS]);
+    $inactive = userWith([...TRANSFER_REQUESTS], $this->p172);
     $inactive->forceFill(['is_active' => false])->save();
 
     transferSync(['1', 'B', 22, 23]);
@@ -141,7 +141,7 @@ it('uses the number of days from Settings', function () {
 
     transferSync(['1', 'B', 22, 23]);
     expect(SiteTransferRequest::query()->count())->toBe(0);
-    $this->actingAs(userWith(['attendance.view', ...EMPLOYEES_VIEW]))->getJson('/api/v1/attendance/other-site')->assertOk()
+    $this->actingAs(userWith([...OTHER_SITE, ...EMPLOYEES_VIEW]))->getJson('/api/v1/attendance/other-site')->assertOk()
         ->assertJsonPath('totals', ['away' => 1, 'request' => 0])->assertJsonPath('request_days', 3);
     app('auth')->forgetGuards();
 
@@ -152,7 +152,7 @@ it('uses the number of days from Settings', function () {
 
 it('transfers the worker when the new site presses OK, only once', function () {
     $worker = ($this->worker)('1');
-    $manager = userWith(['transfers.approve'], $this->p172);
+    $manager = userWith([...TRANSFER_REQUESTS], $this->p172);
     transferSync(['1', 'B', 22, 23]);
     $id = SiteTransferRequest::query()->sole()->public_id;
 
@@ -180,9 +180,9 @@ it('lets only an approver of the new site decide', function () {
     transferSync(['1', 'B', 22, 23]);
     $url = '/api/v1/attendance/transfer-requests/'.SiteTransferRequest::query()->sole()->public_id;
 
-    $this->actingAs(userWith(['transfers.approve'], $this->p165))->postJson("{$url}/approve")->assertNotFound();
+    $this->actingAs(userWith([...TRANSFER_REQUESTS], $this->p165))->postJson("{$url}/approve")->assertNotFound();
     $this->postJson("{$url}/reject")->assertNotFound();
-    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT, 'attendance.view']))->postJson("{$url}/approve")->assertForbidden();
+    $this->actingAs(userWith([...EMPLOYEES_VIEW, ...EMPLOYEES_EDIT, ...OTHER_SITE]))->postJson("{$url}/approve")->assertForbidden();
     $this->getJson('/api/v1/attendance/transfer-requests')->assertForbidden();
 
     expect(SiteTransferRequest::query()->sole()->status)->toBe(SiteTransferStatus::Pending);
@@ -190,7 +190,7 @@ it('lets only an approver of the new site decide', function () {
 
 it('does not ask again after Reject until the worker has been elsewhere', function () {
     ($this->worker)('1');
-    $manager = userWith(['transfers.approve'], $this->p172);
+    $manager = userWith([...TRANSFER_REQUESTS], $this->p172);
     transferSync(['1', 'B', 22, 23]);
     $id = SiteTransferRequest::query()->sole()->public_id;
     $this->actingAs($manager)->postJson("/api/v1/attendance/transfer-requests/{$id}/reject", ['note' => ' Helping for a week '])->assertOk()
@@ -237,7 +237,7 @@ it('withdraws a request when the worker goes home, is moved by hand or leaves', 
 it('makes the manager choose the project at a shared gate', function () {
     $worker = ($this->worker)('1', $this->p172);
     ($this->worker)('2', $this->p166); // belongs to the gate: no request
-    $manager = userWith(['transfers.approve'], $this->p166);
+    $manager = userWith([...TRANSFER_REQUESTS], $this->p166);
     transferSync(['1', 'AB', 22, 23], ['2', 'AB', 22, 23]);
     $url = '/api/v1/attendance/transfer-requests/'.SiteTransferRequest::query()->sole()->public_id.'/approve';
 
@@ -281,7 +281,7 @@ it('keeps an approved transfer until the ERP project changes', function () {
     $this->artisan('erp:sync')->assertSuccessful();
 
     transferSync(['1', 'B', 22, 23]);
-    $manager = userWith(['transfers.approve'], $this->p172);
+    $manager = userWith([...TRANSFER_REQUESTS], $this->p172);
     $this->actingAs($manager)->postJson('/api/v1/attendance/transfer-requests/'.SiteTransferRequest::query()->sole()->public_id.'/approve')->assertOk();
     app('auth')->forgetGuards();
 
@@ -310,7 +310,7 @@ it('lets the ERP win when it names a third project after the OK', function () {
     $worker = ($this->worker)('1');
     $hold = fn () => tap(app(ApprovedTransferHold::class))->load(pivotCompany()->id);
     transferSync(['1', 'B', 22, 23]);
-    $this->actingAs(userWith(['transfers.approve']))->postJson('/api/v1/attendance/transfer-requests/'.SiteTransferRequest::query()->sole()->public_id.'/approve')->assertOk();
+    $this->actingAs(userWith([...TRANSFER_REQUESTS]))->postJson('/api/v1/attendance/transfer-requests/'.SiteTransferRequest::query()->sole()->public_id.'/approve')->assertOk();
     $worker->refresh();
 
     expect($hold()->keeps($worker, $this->p165->id))->toBeTrue()

@@ -64,9 +64,9 @@ it('ignores deactivated roles', function () {
 it('never grants admin permissions through a project-level assignment', function () {
     $user = activeUser();
     $project = Project::factory()->create(['company_id' => pivotCompany()->id]);
-    assignRole($user, makeRole(['roles.manage', 'employees.list.view']), $project);
+    assignRole($user, makeRole([...ADMIN_ROLES, 'employees.list.view']), $project);
 
-    expect($user->can('roles.manage'))->toBeFalse()
+    expect($user->can('admin.roles.view'))->toBeFalse()
         ->and(app(PermissionResolver::class)->for($user)->all())->toBe(['employees.list.view']);
 });
 

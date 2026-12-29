@@ -20,7 +20,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
 /**
- * Alert rules (Admin > Settings), route group can:settings.manage.
+ * Alert rules (Admin > Settings), permissions admin.alert-rules.*.
  * Rules belong to the admin's company; another company's rule answers 404.
  */
 final class AlertRuleController extends Controller

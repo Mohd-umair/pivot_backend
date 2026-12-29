@@ -20,7 +20,7 @@ final class SupplierWorkerImportRequest extends FormRequest
     {
         /** @var User $user */
         $user = $this->user();
-        $this->project = $access->project($user, $this->string('project')->toString());
+        $this->project = $access->project($user, $this->string('project')->toString(), 'manpower.supplier-workers.import');
 
         return true; // an unknown project is a validation error
     }

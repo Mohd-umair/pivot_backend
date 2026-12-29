@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-/** The manpower record of a month: seen with manpower.view, confirmed and opened again with manpower.month. */
+/** The manpower record of a month: manpower.month.view, .export, .confirm and .reopen. */
 final class ManpowerMonthController extends Controller
 {
     public function __construct(private readonly MonthRecord $months) {}
@@ -33,9 +33,7 @@ final class ManpowerMonthController extends Controller
         $user = $request->user();
 
         return response()->json(['data' => [
-            'projects' => ProjectResource::collection($access->projects($user, ManpowerAccess::VIEW)->orderByDesc('is_head_office')->orderBy('code')->get()),
-            // Projects whose months the user may confirm.
-            'confirm' => $access->projects($user, ManpowerAccess::MONTH)->pluck('public_id'),
+            'projects' => ProjectResource::collection($access->projects($user, 'manpower.month.view')->orderByDesc('is_head_office')->orderBy('code')->get()),
         ]]);
     }
 

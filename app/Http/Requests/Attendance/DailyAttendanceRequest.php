@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Filters of the Daily attendance page (route: can:manpower.view).
+ * Filters of the Daily attendance page (route: can:attendance.daily.view).
  *
  * @phpstan-import-type Filters from DailyAttendance
  */

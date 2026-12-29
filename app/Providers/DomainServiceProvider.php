@@ -51,13 +51,15 @@ use RuntimeException;
  * Composition root for the domain: every interface in app/Contracts is
  * bound here (Dependency Inversion). Swapping an implementation (e.g. an
  * LDAP permission source, Redis settings) is a one-line change here.
+ *
+ * @phpstan-import-type ModuleConfig from ConfigPermissionCatalog
  */
 final class DomainServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->app->singleton(PermissionCatalog::class, static function (): ConfigPermissionCatalog {
-            /** @var array{guard?: string, modules?: array<string, array{label: string, company_wide_only?: bool, permissions: array<string, array{label: string, description: string}>}>} $config */
+            /** @var array{guard?: string, modules?: array<string, ModuleConfig>} $config */
             $config = config('permissions', []);
 
             return new ConfigPermissionCatalog($config);
@@ -145,7 +147,7 @@ final class DomainServiceProvider extends ServiceProvider
         Gate::policy(Employee::class, EmployeePolicy::class);
         Gate::policy(ImportBatch::class, ImportBatchPolicy::class);
         // Scramble's /docs/api is open in `local`; elsewhere only to signed-in company-wide admins.
-        Gate::define('viewApiDocs', fn (User $user): bool => $user->can('settings.manage'));
+        Gate::define('viewApiDocs', fn (User $user): bool => $user->can('admin.settings.edit'));
         $this->registerPermissionGate();
         $this->registerCacheInvalidation();
     }

@@ -7,12 +7,11 @@ namespace App\Contracts\Auth;
 /**
  * The code-defined list of permissions (config/permissions.php).
  *
- * `feature`, `action` and `action_label` are null for a module that still has
- * the old flat list. `needs` is a hint for whoever edits a role: the page does
- * not work without those permissions, but nothing is granted by it.
+ * `needs` is a hint for whoever edits a role: the page does not work without
+ * those permissions, but nothing is granted by it.
  *
  * @phpstan-type FeatureEntry array{key: string, label: string}
- * @phpstan-type PermissionEntry array{key: string, label: string, description: string, feature: string|null, action: string|null, action_label: string|null, includes: list<string>, needs: list<string>, company_wide_only: bool}
+ * @phpstan-type PermissionEntry array{key: string, label: string, description: string, feature: string, action: string, action_label: string, includes: list<string>, needs: list<string>, company_wide_only: bool}
  */
 interface PermissionCatalog
 {
