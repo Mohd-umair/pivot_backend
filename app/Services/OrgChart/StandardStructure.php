@@ -26,7 +26,7 @@ final class StandardStructure
      * Every line is read off the sample chart of one project (Organizational
      * Chart-PVT, sheet Chart), except the charge hand under the foreman, which
      * the company decided on 29 Dec 2026. A designation the sample does not
-     * have gets no draft. It is a draft: an admin checks each line on Chart setup.
+     * have gets no draft. It is a draft: an admin checks each line on Standard structure.
      */
     private const array UNDER = [
         'project director' => null,

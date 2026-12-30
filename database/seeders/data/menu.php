@@ -9,17 +9,25 @@ declare(strict_types=1);
 | permission: a key from config/permissions.php, or null = everyone signed in.
 | icon:       a Material Symbols name.
 | active:     false = in the menu table but hidden until an admin shows it.
-| Order in this file = sort_order.
+| Order in this file = sort_order (10, 20, ...). An entry added later between two
+| others takes 'sort' (for example 25), so the entries after it keep their number.
 */
 return [
     ['type' => 'link', 'label' => 'Dashboard', 'icon' => 'dashboard', 'route' => '/dashboard', 'permission' => 'dashboard.overview.view'],
 
     ['type' => 'link', 'label' => 'Employees', 'icon' => 'badge', 'route' => '/employees', 'permission' => 'employees.list.view'],
 
+    // What is set per project.
+    ['type' => 'group', 'label' => 'Projects', 'icon' => 'apartment', 'sort' => 25, 'children' => [
+        ['type' => 'link', 'label' => 'Projects', 'icon' => 'apartment', 'route' => '/projects', 'permission' => 'admin.projects.view'],
+        ['type' => 'link', 'label' => 'Staff requirement', 'icon' => 'groups', 'route' => '/staff-requirement', 'permission' => 'org-chart.requirement.view'],
+        ['type' => 'link', 'label' => 'Towers & sections', 'icon' => 'domain', 'route' => '/towers', 'permission' => 'org-chart.towers.view'],
+    ]],
+
+    // The chart, and what is the same for all projects.
     ['type' => 'group', 'label' => 'Organisation', 'icon' => 'account_tree', 'children' => [
         ['type' => 'link', 'label' => 'Organisation chart', 'icon' => 'account_tree', 'route' => '/org-chart', 'permission' => 'org-chart.chart.view'],
-        ['type' => 'link', 'label' => 'Staff requirement', 'icon' => 'groups', 'route' => '/staff-requirement', 'permission' => 'org-chart.requirement.view'],
-        ['type' => 'link', 'label' => 'Chart setup', 'icon' => 'domain', 'route' => '/chart-setup', 'permission' => 'org-chart.towers.view'],
+        ['type' => 'link', 'label' => 'Standard structure', 'icon' => 'schema', 'route' => '/standard-structure', 'permission' => 'org-chart.designations.view'],
     ]],
 
     ['type' => 'group', 'label' => 'Attendance', 'icon' => 'schedule', 'children' => [
@@ -65,7 +73,6 @@ return [
     ['type' => 'group', 'label' => 'Admin', 'icon' => 'admin_panel_settings', 'children' => [
         ['type' => 'link', 'label' => 'Users', 'icon' => 'group', 'route' => '/admin/users', 'permission' => 'admin.users.view'],
         ['type' => 'link', 'label' => 'Roles', 'icon' => 'shield_person', 'route' => '/admin/roles', 'permission' => 'admin.roles.view'],
-        ['type' => 'link', 'label' => 'Projects', 'icon' => 'apartment', 'route' => '/admin/projects', 'permission' => 'admin.projects.view'],
         ['type' => 'group', 'label' => 'Settings', 'icon' => 'settings', 'children' => [
             ['type' => 'link', 'label' => 'Menu', 'icon' => 'menu', 'route' => '/admin/settings/menu', 'permission' => 'admin.menu.view'],
             ['type' => 'link', 'label' => 'Document types', 'icon' => 'description', 'route' => '/admin/settings/document-types', 'permission' => 'admin.settings.view'],

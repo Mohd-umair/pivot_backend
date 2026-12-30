@@ -481,7 +481,7 @@ return [
                     'description' => 'Towers and coloured sections of a project',
                     'needs' => ['employees.list.view'],
                     'actions' => [
-                        'view' => ['description' => 'Open Chart setup: the towers and sections of a project, with how many people each has.'],
+                        'view' => ['description' => 'Open Towers & sections: the towers and sections of a project, with how many people each has.'],
                         'add' => ['description' => 'Add a tower or a section.'],
                         'edit' => ['description' => 'Change a tower or a section, or set a tower to Not in use.'],
                         'delete' => ['description' => 'Delete a tower or a section that has nobody.'],
@@ -509,12 +509,12 @@ return [
                     ],
                 ],
                 'designations' => [
-                    'label' => 'Designations on the chart',
+                    'label' => 'Standard structure',
                     'description' => 'Which designations the charts show, and under which designation each one normally works',
-                    'needs' => ['org-chart.towers.view'],
+                    'needs' => ['org-chart.chart.view'],
                     'company_wide_only' => true,
                     'actions' => [
-                        'view' => ['description' => 'See on Chart setup which designations the charts show, and under which designation each one normally works.'],
+                        'view' => ['description' => 'Open Standard structure: which designations the charts show, and under which designation each one normally works.'],
                         'edit' => ['description' => 'Show or hide a designation on the charts of all projects, and choose under which designation it normally works.'],
                     ],
                 ],

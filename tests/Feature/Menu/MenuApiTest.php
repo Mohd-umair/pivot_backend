@@ -29,7 +29,8 @@ it('shows the full tree, nested groups included, to a holder of every permission
     expect(menuLabels($response->json('data')))->toBe([
         'Dashboard',
         'Employees',
-        ['Organisation' => ['Organisation chart', 'Staff requirement', 'Chart setup']],
+        ['Projects' => ['Projects', 'Staff requirement', 'Towers & sections']],
+        ['Organisation' => ['Organisation chart', 'Standard structure']],
         ['Attendance' => ['Daily attendance', 'Supplier workers', 'Project zones', 'My team', 'Team approvals', 'Attendance issues', 'Manpower report', 'Timesheets', 'Monthly record']],
         ['Records' => ['Inductions', 'Certificates', 'Incidents', 'Medical']],
         ['PPE' => [
@@ -37,14 +38,14 @@ it('shows the full tree, nested groups included, to a holder of every permission
             'Project stock', 'PPE items', 'PPE reasons', 'Standard kits',
         ]],
         ['Tools' => ['QR & Stickers', 'Scan helmet', 'Import', 'Reports']],
-        ['Admin' => ['Users', 'Roles', 'Projects', ['Settings' => ['Menu', 'Document types', 'Alert rules']], 'Audit log', 'ERP sync']],
+        ['Admin' => ['Users', 'Roles', ['Settings' => ['Menu', 'Document types', 'Alert rules']], 'Audit log', 'ERP sync']],
     ]);
 
     $response->assertJsonPath('data.0.type', 'link')
         ->assertJsonPath('data.0.icon', 'dashboard')
         ->assertJsonPath('data.0.route', '/dashboard')
         ->assertJsonPath('data.2.type', 'group')
-        ->assertJsonPath('data.7.children.3.type', 'group');
+        ->assertJsonPath('data.8.children.2.type', 'group');
 });
 
 it('shows the hidden attendance links again when an admin switches them on', function () {
@@ -121,7 +122,7 @@ it('reflects menu changes at once (cache is cleared on save, delete and restore)
 
     MenuItem::query()->where('label', 'Tools')->sole()->update(['is_active' => false]);
     expect(collect($this->getJson('/api/v1/me/menu')->json('data'))->pluck('label')->all())
-        ->toBe(['Home', 'Employees', 'Organisation', 'Attendance', 'Records', 'PPE', 'Admin']);
+        ->toBe(['Home', 'Employees', 'Projects', 'Organisation', 'Attendance', 'Records', 'PPE', 'Admin']);
 });
 
 it('adds a company\'s own items to the shared menu, and only for that company', function () {
@@ -147,6 +148,41 @@ it('seeds idempotently and keeps admin edits', function () {
 
     $this->seed(MenuSeeder::class);
 
-    expect(MenuItem::query()->count())->toBe(49)
+    expect(MenuItem::query()->count())->toBe(51)
         ->and(MenuItem::query()->where('label', 'Employees')->sole()->icon)->toBe('person');
+});
+
+it('moves an older menu to the Projects group, and back', function () {
+    $migration = require database_path('migrations/2026_12_30_150000_add_projects_menu.php');
+    $groups = function (): array {
+        $tree = menuLabels($this->actingAs(superAdmin())->getJson('/api/v1/me/menu')->json('data'));
+
+        return collect($tree)->filter(fn (mixed $node): bool => is_array($node))->collapseWithKeys()->only(['Projects', 'Organisation', 'Admin'])->all();
+    };
+    $now = $groups();
+
+    // The menu as it was before: Projects under Admin, the rest under Organisation.
+    $migration->down();
+    expect($groups())->toBe([
+        'Organisation' => ['Organisation chart', 'Staff requirement', 'Chart setup'],
+        'Admin' => ['Users', 'Roles', 'Projects', ['Settings' => ['Menu', 'Document types', 'Alert rules']], 'Audit log', 'ERP sync'],
+    ])->and(MenuItem::query()->whereIn('route', ['/admin/projects', '/chart-setup'])->count())->toBe(2);
+
+    // An admin hid one link and deleted another: the first stays hidden, the second is not made again.
+    MenuItem::query()->where('route', '/staff-requirement')->sole()->update(['is_active' => false]);
+    MenuItem::query()->where('route', '/chart-setup')->sole()->delete();
+    $migration->up();
+    $migration->up(); // a second run changes nothing
+    expect($groups())->toBe([
+        'Projects' => ['Projects'],
+        'Organisation' => ['Organisation chart', 'Standard structure'],
+        'Admin' => ['Users', 'Roles', ['Settings' => ['Menu', 'Document types', 'Alert rules']], 'Audit log', 'ERP sync'],
+    ])->and(MenuItem::query()->where('route', '/projects')->sole()->permission_key)->toBe('admin.projects.view')
+        ->and(MenuItem::query()->where('label', 'Projects')->where('type', 'group')->count())->toBe(1);
+
+    MenuItem::query()->where('route', '/staff-requirement')->sole()->update(['is_active' => true]);
+    MenuItem::withTrashed()->where('route', '/chart-setup')->sole()->restore();
+    $migration->down();
+    $migration->up();
+    expect($groups())->toBe($now);
 });
