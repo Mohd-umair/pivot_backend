@@ -14,6 +14,6 @@ final class SectionResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        return ['id' => $this->public_id, 'name' => $this->name, 'sort_order' => $this->sort_order, 'colour' => $this->colour->value];
+        return ['id' => $this->public_id, 'name' => $this->name, 'sort_order' => $this->sort_order, 'colour' => $this->colour->value, 'row' => $this->chart_row->value];
     }
 }

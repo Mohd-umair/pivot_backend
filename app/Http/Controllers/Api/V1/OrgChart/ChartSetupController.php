@@ -29,7 +29,7 @@ final class ChartSetupController extends Controller
     public function index(SetupRequest $request): JsonResponse
     {
         $project = $request->project();
-        $people = $this->charts->state($project)->placed;
+        $people = $this->charts->state($project)->placed->reject->isVacant();
         $inTower = $people->countBy('tower_id');
         $inSection = $people->countBy('section_id');
 
@@ -82,9 +82,13 @@ final class ChartSetupController extends Controller
         /** @var User $user */
         $user = $request->user();
         abort_unless($this->access->can($user, 'org-chart.towers.delete', $part->project_id), 403);
-        $people = $this->charts->state($part->project)->people->where($column, $part->id)->count();
-        if ($people > 0) {
-            throw new DomainRuleViolation("{$part->name} still has {$people} ".($people === 1 ? 'person' : 'people').'. Move them on the chart first.');
+        [$posts, $people] = $this->charts->state($part->project)->people->where($column, $part->id)->partition->isVacant()->map->count();
+        if ($people + $posts > 0) {
+            $has = array_filter([
+                $people > 0 ? $people.($people === 1 ? ' person' : ' people') : null,
+                $posts > 0 ? $posts.($posts === 1 ? ' vacant post' : ' vacant posts') : null,
+            ]);
+            throw new DomainRuleViolation("{$part->name} still has ".implode(' and ', $has).'. Move them on the chart first.');
         }
         $part->delete();
 

@@ -62,7 +62,7 @@ final readonly class OrgChartImport
     private function apply(Project $project, array $rows, bool $save): array
     {
         $state = $this->charts->state($project);
-        $known = $state->people->keyBy('employee_id');
+        $known = $state->people->reject->isVacant()->keyBy('employee_id');
         $employees = $this->employees($project, $rows);
         $chartable = $this->people->of($project)->pluck('id')->flip();
         $towers = $this->charts->towers($project)->where('is_active', true)->keyBy(static fn ($t): string => mb_strtolower($t->name));
@@ -136,6 +136,7 @@ final readonly class OrgChartImport
                 $manager = $managers[$id];
                 $saved[$id]->update(['reports_to_id' => $manager === null ? null : $saved[$manager]->id]);
             }
+            $this->placement->tidy($project->id);
         }
 
         ksort($problems);
@@ -158,10 +159,21 @@ final readonly class OrgChartImport
      */
     private function keepWhatReachesTheTop(array &$good, array &$problems, Collection $employees, ChartState $state): array
     {
-        // The chart as it is, by employee id; false = the manager is gone.
-        $now = $state->people->mapWithKeys(static fn (OrgChartMember $m): array => [
-            $m->employee_id => $m->reports_to_id === null ? null : ($state->people->get($m->reports_to_id)->employee_id ?? false),
-        ])->all();
+        // The chart as it is, by employee id: the next person above, past vacant posts; false = the manager is gone.
+        $above = static function (OrgChartMember $member) use ($state): int|false|null {
+            for ($seen = []; $member->reports_to_id !== null; $seen[$member->id] = true) {
+                $member = $state->people->get($member->reports_to_id);
+                if ($member === null || isset($seen[$member->id])) {
+                    return false;
+                }
+                if ($member->employee_id !== null) {
+                    return $member->employee_id;
+                }
+            }
+
+            return null;
+        };
+        $now = $state->people->reject->isVacant()->mapWithKeys(static fn (OrgChartMember $m): array => [$m->employee_id => $above($m)])->all();
 
         do {
             $file = [];

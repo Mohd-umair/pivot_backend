@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Collection;
 /**
  * Reads the chart of a project. Nothing is copied from the employees: a
  * transfer, a leave or a leaver shows on the chart the next time it is opened.
+ * A vacant post has no employee and is always there.
  */
 final readonly class OrgChart
 {
@@ -24,9 +25,9 @@ final readonly class OrgChart
     {
         $members = OrgChartMember::query()->where('project_id', $project->id)
             ->with(['employee.position', 'employee.currentProject', 'tower', 'section'])->orderBy('id')->get()
-            ->filter(static fn (OrgChartMember $m): bool => $m->employee !== null
+            ->filter(static fn (OrgChartMember $m): bool => $m->isVacant() || ($m->employee !== null
                 && $m->employee->status !== EmployeeStatus::Left
-                && ($m->is_shared || $m->employee->current_project_id === $project->id));
+                && ($m->is_shared || $m->employee->current_project_id === $project->id)));
 
         return new ChartState($members->toBase()->keyBy('id'));
     }
@@ -39,7 +40,7 @@ final readonly class OrgChart
     public function newcomers(Project $project, ChartState $state): Collection
     {
         return $this->people->of($project)->with(['position', 'currentProject'])
-            ->whereNotIn('id', $state->people->pluck('employee_id'))
+            ->whereNotIn('id', $state->employeeIds())
             ->orderBy('full_name')->get();
     }
 

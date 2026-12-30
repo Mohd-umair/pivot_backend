@@ -22,6 +22,8 @@ use Maatwebsite\Excel\Concerns\WithTitle;
 /**
  * The people of a project as the import reads them back: those on the chart
  * with their manager and tower, then those without a place, to be filled in.
+ * A vacant post has no employee number, so it is not in the list; somebody who
+ * works under one has an empty "Reports to", which the import leaves as it is.
  */
 final class OrgChartExport implements FromArray, WithColumnWidths, WithCustomValueBinder, WithEvents, WithHeadings, WithStrictNullComparison, WithTitle
 {
@@ -33,7 +35,7 @@ final class OrgChartExport implements FromArray, WithColumnWidths, WithCustomVal
     public function array(): array
     {
         $state = $this->charts->state($this->project);
-        [$placed, $waiting] = $state->people->partition(static fn (OrgChartMember $m): bool => $state->isPlaced($m));
+        [$placed, $waiting] = $state->people->reject->isVacant()->partition(static fn (OrgChartMember $m): bool => $state->isPlaced($m));
 
         return [
             ...$placed->merge($waiting)->map(static function (OrgChartMember $m) use ($state): array {
