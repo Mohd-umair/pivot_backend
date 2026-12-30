@@ -54,6 +54,17 @@ it('lists only employees on the user\'s projects', function () {
         ->assertJsonMissingPath('data.0.id_internal');
 });
 
+it('says whether the project of an employee is a department or a site (the default drawing depends on it)', function () {
+    $office = Project::factory()->create(['company_id' => pivotCompany()->id, 'code' => '003', 'name' => 'Finance Department']);
+    $clerk = Employee::factory()->onProject($office)->create();
+    $this->actingAs(userWith(['employees.list.view']));
+
+    $groups = collect($this->getJson('/api/v1/employees?per_page=50')->assertOk()->json('data'))->pluck('project.group', 'id');
+    expect($groups[$clerk->public_id])->toBe('department')
+        ->and($groups[$this->mine[0]->public_id])->toBe('project');
+    $this->getJson("/api/v1/employees/{$clerk->public_id}")->assertOk()->assertJsonPath('data.project.group', 'department');
+});
+
 it('tells the grid which row actions the user may take, per project', function () {
     // HR editor on P1 only, viewer company-wide: edit/delete on P1 rows, view only on P2 rows.
     $user = activeUser();

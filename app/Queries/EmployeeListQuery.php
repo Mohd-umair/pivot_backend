@@ -38,7 +38,7 @@ final readonly class EmployeeListQuery
      */
     public function build(array $filters): Builder
     {
-        $query = Employee::query()->with(['position:id,public_id,title', 'currentProject:id,public_id,code,name', 'compliance']);
+        $query = Employee::query()->with(['position:id,public_id,title', 'currentProject:id,public_id,code,name,kind,is_head_office', 'compliance']);
 
         $this->search($query, $filters['search'] ?? null);
 
