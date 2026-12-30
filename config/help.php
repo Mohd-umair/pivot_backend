@@ -797,6 +797,7 @@ return [
                         'The page says Standard structure of the company. Every box is a designation, and the line above a box goes to the designation it normally works under.',
                         'Under the name of a designation you see how many people have it now, how many posts it has on the charts, and how many of those posts are vacant. All filled means every post has somebody in it; No posts means no chart has a post of it.',
                         'The numbers count only the projects whose chart you may open.',
+                        'Every part of the structure has a colour of its own: a designation right under the top one that has others under it, and everything below it. The colours are given by themselves; the top designation, and a designation with nobody under it, keep the plain colour.',
                         'No line yet, on the right, lists the designations for which nobody has chosen under whom they work. They are not on the drawing.',
                         'The number at the right of a box is how many designations are below. Click it to close or open that part.',
                         'Nothing can be changed here: the lines are set on the page Standard structure.',
@@ -808,7 +809,7 @@ return [
                     'text' => 'See a sample of the chart for a project that has no posts yet.',
                     'steps' => [
                         'Choose the project in the project list at the top of the app, or click its name on this page.',
-                        'When its chart has no posts, the page says This chart has no posts yet, and draws the standard structure of the company in pale boxes.',
+                        'When its chart has no posts, the page says This chart has no posts yet, and draws the standard structure of the company in pale boxes, each part in its own colour.',
                         'It is only a sample: nothing of it is saved for the project, and no post is vacant because of it.',
                         'A line such as 2 people here under a designation is how many people of this project have that designation now.',
                         'Not in the standard structure names the designations of people of this project that the sample has no box for.',
