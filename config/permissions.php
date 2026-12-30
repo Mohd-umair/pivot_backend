@@ -487,6 +487,18 @@ return [
                         'delete' => ['description' => 'Delete a tower or a section that has nobody.'],
                     ],
                 ],
+                'candidates' => [
+                    'label' => 'People of all projects',
+                    'description' => 'Whom a vacant post can be given to',
+                    'needs' => ['org-chart.chart.edit'],
+                    'actions' => [
+                        'view' => [
+                            'description' => 'When giving a vacant post to somebody: see the people of the whole company with that designation, with their project and their post now, and put one of them in the post.',
+                            'sensitive' => true,
+                            'when_off' => 'Only people of the project itself are offered for a vacant post.',
+                        ],
+                    ],
+                ],
                 'requirement' => [
                     'label' => 'Staff requirement',
                     'description' => 'How many posts of each designation a project needs',

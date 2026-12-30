@@ -918,7 +918,7 @@ return [
                     'text' => 'Give a vacant post to somebody, change it, or remove it.',
                     'steps' => [
                         'Click the striped box of the post.',
-                        'To give it to somebody: under Give the post to, choose the person, then click Save. The list has the people from Not placed yet; those with the position of the post come first.',
+                        'To give it to somebody: under Give the post to, choose the person, then click Save. The list has the people from Not placed yet; those with the position of the post come first. If you see the button Choose a person there instead, you may choose from the whole company.',
                         'To change it: change Position, Name of the post, Works under, Tower, Section or Shift, then click Save.',
                         'To remove it: click Remove the post, and confirm with Remove the post.',
                     ],
@@ -942,6 +942,18 @@ return [
                     ],
                     'result' => 'The post is gone. The person who was in it and everybody under it go back to Not placed yet. Their employee records do not change.',
                     'permission' => 'org-chart.chart.edit',
+                ],
+                [
+                    'text' => 'Give a vacant post to somebody from any project of the company.',
+                    'steps' => [
+                        'Click the striped box of the post, then click Choose a person.',
+                        'The list has everybody in the company with the position of the post. For each one you see Project now (where they work today), Status (for example On leave) and Post now (the post they hold on a chart).',
+                        'First come the people of this project who wait for a post, then the people with In no post, who are in no post on any chart, then the others. The app does not decide who is free: check, and choose.',
+                        'Type under Name or employee number to find somebody. Switch on Other positions too when somebody with another designation takes the post.',
+                        'Click Choose beside the person, then click Save.',
+                    ],
+                    'result' => 'The person is in the post on this chart. Their project is not changed here: it changes when the transfer is made in the ERP, and until then their box shows the code of their own project. Somebody who holds a post on the chart of another project stays in that post too.',
+                    'permission' => 'org-chart.candidates.view',
                 ],
                 [
                     'text' => 'Add somebody who belongs to another project.',

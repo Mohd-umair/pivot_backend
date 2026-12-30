@@ -3,10 +3,13 @@
 declare(strict_types=1);
 
 use App\Enums\ContractType;
+use App\Enums\EmployeeStatus;
 use App\Models\Employee;
 use App\Models\OrgChartMember;
 use App\Models\Position;
 use App\Models\Project;
+use App\Models\StoredFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 const STRUCTURE = ['org-chart.towers.view', 'org-chart.designations.view', 'org-chart.designations.edit'];
@@ -207,4 +210,88 @@ it('asks for the permission on that project', function () {
     $this->putJson('/api/v1/org-chart/requirement', ['project' => $this->p1->public_id, 'needs' => [['position' => (string) Str::ulid(), 'count' => 1]]])
         ->assertJsonValidationErrors('needs');
     $this->actingAs(userWith(ORG_CHART, $this->p1))->getJson('/api/v1/org-chart/requirement?project='.$this->p1->public_id)->assertForbidden();
+});
+
+it('offers the people of the whole company for a vacant post, with their project and their post now', function () {
+    ($this->position)('Site Engineer');
+    ($this->position)('Foreman', 'Site Engineer');
+    $waiting = ($this->person)('Foreman'); // of this project, in no post
+    $free = ($this->person)('Foreman', project: $this->p2); // of another project, in no post
+    $placed = ($this->person)('Foreman', project: $this->p2); // holds a post on the chart of P902
+    $left = ($this->person)('Foreman', project: $this->p2);
+    $left->update(['status' => EmployeeStatus::Left]);
+    $engineer = ($this->person)('Site Engineer', project: $this->p2);
+    ($this->person)('Mason', ContractType::Labour, $this->p2);
+
+    $all = [...REQUIREMENT, 'org-chart.candidates.view'];
+    $this->actingAs(userWith($all, $this->p2));
+    $place = fn (Project $project, Employee $person, ?string $post = null) => $this->postJson('/api/v1/org-chart/members', [
+        'project' => $project->public_id, 'people' => [$person->public_id], 'post' => $post,
+        'reports_to' => null, 'tower' => null, 'section' => null, 'shift' => 'day',
+    ]);
+    $place($this->p2, $placed)->assertNoContent();
+
+    // P901 gets two foreman posts from the numbers.
+    $this->actingAs(userWith($all, $this->p1));
+    ($this->save)(['Foreman' => 2])->assertOk();
+    [$post, $second] = OrgChartMember::query()->where('project_id', $this->p1->id)->orderBy('id')->pluck('public_id')->all();
+    $list = fn (array $more = []) => $this->getJson('/api/v1/org-chart/candidates?'.http_build_query(['project' => $this->p1->public_id, 'post' => $post, ...$more]))->assertOk();
+
+    // This project first, then those in no post, then those who hold one. Nobody who left, no other designation.
+    $found = $list()->json('data');
+    expect($found['total'])->toBe(3)
+        ->and(array_map(fn (array $p): array => [$p['id'], $p['group'], $p['project']['code'], $p['holds']], $found['people']))->toBe([
+            [$waiting->public_id, 'here', 'P901', []],
+            [$free->public_id, 'free', 'P902', []],
+            [$placed->public_id, 'placed', 'P902', [['project' => 'P902', 'post' => 'Foreman']]],
+        ])
+        ->and($list(['search' => $free->employee_no])->json('data.people.*.id'))->toBe([$free->public_id])
+        ->and($list(['others' => 1])->json('data.people.*.id'))->toContain($engineer->public_id)
+        ->and($list(['others' => 1])->json('data.total'))->toBe(4);
+
+    // Somebody of another project goes into the post: the chart shows them, their project stays.
+    $place($this->p1, $placed, $post)->assertNoContent();
+    $box = collect($this->getJson('/api/v1/org-chart?project='.$this->p1->public_id)->json('data.members'))->firstWhere('id', $post);
+    expect($box['person']['id'])->toBe($placed->public_id)
+        ->and($box['is_shared'])->toBeTrue()
+        ->and($placed->refresh()->current_project_id)->toBe($this->p2->id)
+        // Now they hold two posts, and are not offered for the other post of this chart.
+        ->and($this->getJson('/api/v1/org-chart/candidates?project='.$this->p1->public_id.'&post='.$second)->json('data.people.*.id'))
+        ->toBe([$waiting->public_id, $free->public_id]);
+
+    // A post that is filled has no candidates.
+    $this->getJson('/api/v1/org-chart/candidates?project='.$this->p1->public_id.'&post='.$post)->assertJsonValidationErrors('post');
+});
+
+it('keeps the people of other projects from somebody without that permission', function () {
+    ($this->position)('Foreman');
+    $other = ($this->person)('Foreman', project: $this->p2);
+    $this->actingAs(userWith(REQUIREMENT, $this->p1));
+    ($this->save)(['Foreman' => 1])->assertOk();
+    $post = OrgChartMember::query()->where('project_id', $this->p1->id)->value('public_id');
+    $url = '/api/v1/org-chart/candidates?project='.$this->p1->public_id.'&post='.$post;
+    $place = fn () => $this->postJson('/api/v1/org-chart/members', [
+        'project' => $this->p1->public_id, 'people' => [$other->public_id], 'post' => $post,
+        'reports_to' => null, 'tower' => null, 'section' => null, 'shift' => 'day',
+    ]);
+
+    Storage::fake('local');
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+    Storage::disk('local')->put('p.png', $png);
+    $other->forceFill(['photo_file_id' => StoredFile::factory()->create(['company_id' => pivotCompany()->id, 'disk' => 'local', 'path' => 'p.png', 'mime' => 'image/png', 'size_bytes' => strlen($png)])->id])->save();
+    $photos = "/api/v1/org-chart/photos?project={$this->p1->public_id}&people[]={$other->public_id}";
+
+    // Changing the chart alone does not show, or take, the people of a project the user cannot see.
+    $this->getJson($url)->assertForbidden();
+    $place()->assertJsonValidationErrors('people');
+    expect($this->getJson($photos)->assertOk()->json('data'))->toBe([]);
+
+    // The permission counts on the project of the chart, and needs the right to change that chart.
+    $this->actingAs(userWith([...REQUIREMENT, 'org-chart.candidates.view'], $this->p2))->getJson($url)->assertForbidden();
+    $this->actingAs(userWith(['employees.list.view', 'org-chart.chart.view', 'org-chart.candidates.view'], $this->p1))->getJson($url)->assertForbidden();
+
+    $this->actingAs(userWith([...REQUIREMENT, 'org-chart.candidates.view'], $this->p1));
+    $this->getJson($url)->assertOk()->assertJsonPath('data.people.0.id', $other->public_id);
+    expect(array_keys($this->getJson($photos)->assertOk()->json('data')))->toBe([$other->public_id]);
+    $place()->assertNoContent();
 });
