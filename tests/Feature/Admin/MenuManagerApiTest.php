@@ -41,11 +41,11 @@ it('lists the whole tree, inactive items included', function () {
 
     $response = $this->actingAs($this->admin)->getJson('/api/v1/admin/menu-items')->assertOk();
 
-    expect(collect($response->json('data'))->pluck('label')->all())->toBe(['Dashboard', 'Employees', 'Organisation', 'Attendance', 'Records', 'PPE', 'Tools', 'Admin'])
-        ->and($response->json('data.6.is_active'))->toBeFalse()
-        ->and($response->json('data.6.children'))->toHaveCount(4)
-        ->and($response->json('data.7.children.3.children.0.label'))->toBe('Menu')
-        ->and($response->json('data.7.children.3.children.0.permission_key'))->toBe('admin.menu.view');
+    expect(collect($response->json('data'))->pluck('label')->all())->toBe(['Dashboard', 'Employees', 'Projects', 'Organisation', 'Attendance', 'Records', 'PPE', 'Tools', 'Admin'])
+        ->and($response->json('data.7.is_active'))->toBeFalse()
+        ->and($response->json('data.7.children'))->toHaveCount(4)
+        ->and($response->json('data.8.children.2.children.0.label'))->toBe('Menu')
+        ->and($response->json('data.8.children.2.children.0.permission_key'))->toBe('admin.menu.view');
 });
 
 it('offers the form pick-lists', function () {
@@ -76,7 +76,7 @@ it('adds a link inside a group at the end, logs it and shows it in the sidebar a
         ->and($item->company_id)->toBe($user->company_id)
         ->and(Activity::query()->where('log_name', 'settings')->where('subject_id', $item->id)->where('event', 'created')->exists())->toBeTrue();
 
-    $this->getJson('/api/v1/me/menu')->assertJsonPath('data.7.children.3.children.3.label', 'Lookups');
+    $this->getJson('/api/v1/me/menu')->assertJsonPath('data.8.children.2.children.3.label', 'Lookups');
 });
 
 it('validates fields', function (array $payload, string $field) {
@@ -144,9 +144,9 @@ it('saves a drag and drop in one call', function () {
         ['id' => menuId('Admin'), 'parent_id' => null, 'sort_order' => 15],
     ]])->assertOk();
 
-    expect(collect($response->json('data'))->pluck('label')->all())->toBe(['Dashboard', 'Admin', 'Employees', 'Organisation', 'Attendance', 'Records', 'PPE', 'Tools'])
+    expect(collect($response->json('data'))->pluck('label')->all())->toBe(['Dashboard', 'Admin', 'Employees', 'Projects', 'Organisation', 'Attendance', 'Records', 'PPE', 'Tools'])
         ->and(MenuItem::query()->findOrFail($settings)->parent_id)->toBe($tools)
-        ->and(collect($response->json('data.7.children'))->pluck('label')->first())->toBe('Settings');
+        ->and(collect($response->json('data.8.children'))->pluck('label')->first())->toBe('Settings');
 });
 
 it('rejects a reorder that makes a loop, nests a section or uses a link as parent', function (string $moved, ?string $newParent) {

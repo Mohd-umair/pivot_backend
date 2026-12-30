@@ -970,7 +970,7 @@ return [
                     'steps' => [
                         'Click Upload Excel at the top, then Download the list of people. It has everybody of this project.',
                         'In the Reports to column write the employee number of the manager. For the head of the project write TOP.',
-                        'Tower, Section and Shift can stay empty. Towers and sections must already be on the Chart setup page.',
+                        'Tower, Section and Shift can stay empty. The towers and sections must already be on the page Towers & sections (Projects, in the left menu).',
                         'Vacant posts are not in the list. Add them on the chart itself. Somebody who works under a vacant post has an empty Reports to, and stays where they are.',
                         'Save the file, drop it in the box and click Check file. You see how many people are new or changed, and the rows with a problem.',
                         'Click Save chart.',
@@ -982,9 +982,9 @@ return [
         ],
 
         'org-chart.setup' => [
-            'title' => 'Chart setup',
-            'route' => '/chart-setup',
-            'intro' => 'The towers and coloured sections of a project, and which designations the charts show. Open it with Organisation, then Chart setup, in the left menu.',
+            'title' => 'Towers & sections',
+            'route' => '/towers',
+            'intro' => 'The towers and coloured sections of a project, for its organisation chart. Open it with Projects, then Towers & sections, in the left menu.',
             'actions' => [
                 [
                     'text' => 'See the towers and sections of a project.',
@@ -1031,11 +1031,18 @@ return [
                     ],
                     'permission' => 'org-chart.towers.delete',
                 ],
+            ],
+        ],
+
+        'org-chart.structure' => [
+            'title' => 'Standard structure',
+            'route' => '/standard-structure',
+            'intro' => 'One list for the charts of all projects: which designations the charts show, and under which designation each one normally works. Open it with Organisation, then Standard structure, in the left menu.',
+            'actions' => [
                 [
                     'text' => 'See which designations the charts show, and under which designation each one normally works.',
                     'steps' => [
-                        'Go to Designations on the chart, lower on the page.',
-                        'On the chart is how many of the people with this designation the charts show.',
+                        'People is how many people of the company have the designation. On the chart is how many of them the charts show.',
                         'Normally works under is the standard structure of the company, for example Foreman under Site Engineer. Draft beside it means the app filled it in and nobody has checked it yet.',
                     ],
                     'permission' => 'org-chart.designations.view',
@@ -1043,7 +1050,7 @@ return [
                 [
                     'text' => 'Show or hide a designation on all charts.',
                     'steps' => [
-                        'Type the designation in the search box under Designations on the chart.',
+                        'Type the designation under Search a designation.',
                         'In the Show column choose Always or Never.',
                         'Automatic shows staff, foremen and charge hands, but no labour.',
                     ],
@@ -1053,7 +1060,6 @@ return [
                 [
                     'text' => 'Set the standard structure: under which designation each one normally works.',
                     'steps' => [
-                        'Go to Designations on the chart, lower on the page.',
                         'Click Fill in a draft. The app fills in the designations that the sample chart of the company has, for example Foreman under Site Engineer, and writes Draft beside each one. What somebody chose before is not changed.',
                         'Switch on Drafts only and check each line. When it is right, click the tick at the end of the row.',
                         'When it is wrong or empty, click the pencil at the end of the row, choose the right designation under Works under, and click Save.',
@@ -1068,7 +1074,7 @@ return [
         'org-chart.requirement' => [
             'title' => 'Staff requirement',
             'route' => '/staff-requirement',
-            'intro' => 'How many posts of each designation a project needs. Type the numbers, and the app makes the chart of the project by itself. Open it with Organisation, then Staff requirement, in the left menu.',
+            'intro' => 'How many posts of each designation a project needs. Type the numbers, and the app makes the chart of the project by itself. Open it with Projects, then Staff requirement, in the left menu.',
             'actions' => [
                 [
                     'text' => 'See how many posts a project has, filled and vacant.',
@@ -1088,7 +1094,7 @@ return [
                         'The app adds a vacant post for each one and opens the chart. Each post stands under a post of the designation in the Works under column. When there are several, the posts are shared out evenly: 12 foremen under 3 site engineers are 4 each.',
                         'On the chart, drag a post onto another one when it should stand somewhere else, and click a vacant post to put a person in it.',
                     ],
-                    'result' => 'Not chosen in the Works under column means the designation has no place in the standard structure yet: its posts go to the top of the chart. It is set on Chart setup, under Designations on the chart.',
+                    'result' => 'Not chosen in the Works under column means the designation has no place in the standard structure yet: its posts go to the top of the chart. It is set on the page Standard structure (Organisation, in the left menu).',
                     'permission' => 'org-chart.requirement.edit',
                 ],
                 [
@@ -2693,8 +2699,8 @@ return [
 
         'admin.projects' => [
             'title' => 'Projects',
-            'route' => '/admin/projects',
-            'intro' => 'Every site and department employees can belong to. Most come from the ERP or the employee Excel file; here you can add one yourself. Open it with Admin, then Projects, in the left menu.',
+            'route' => '/projects',
+            'intro' => 'Every site and department employees can belong to. Most come from the ERP or the employee Excel file; here you can add one yourself. Open it with Projects, then Projects again, in the left menu.',
             'actions' => [
                 [
                     'text' => 'See every project and department.',

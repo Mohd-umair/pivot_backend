@@ -14,6 +14,7 @@ const OLD_ADMIN_KEYS = ['users.manage', 'roles.manage', 'settings.manage', 'menu
 
 beforeEach(function () {
     $this->seed(MenuSeeder::class);
+    DB::table('menu_items')->where('route', '/projects')->update(['route' => '/admin/projects']); // where the page was then
     $this->migration = require database_path('migrations/2026_12_29_233100_split_admin_permissions.php');
     $this->migration->down();
     foreach (OLD_ADMIN_KEYS as $old) {
