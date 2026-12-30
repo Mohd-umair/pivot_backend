@@ -10,9 +10,9 @@ use Illuminate\Support\Collection;
 /**
  * The boxes of one chart as they stand now.
  *
- * `people` are the rows whose person still works here, and the vacant posts. One is ON the chart when
- * every manager above them is still here too; if a manager left or moved away,
- * their team waits in "Not placed yet" until it gets a new manager.
+ * `people` are all the posts, filled or vacant. One is ON the chart when every
+ * post above it is still there too; if the post above was removed, it waits
+ * with its team in "Not placed yet" until it gets a new manager.
  */
 final readonly class ChartState
 {
@@ -31,13 +31,13 @@ final readonly class ChartState
     }
 
     /**
-     * Ids of the employees with a row here. Never a null: `whereNotIn` with a null finds nobody.
+     * Ids of the employees in a post here. Never a null: `whereNotIn` with a null finds nobody.
      *
      * @return Collection<int, int>
      */
     public function employeeIds(): Collection
     {
-        return $this->people->pluck('employee_id')->filter()->values();
+        return $this->people->reject->isVacant()->pluck('employee_id')->values();
     }
 
     /**

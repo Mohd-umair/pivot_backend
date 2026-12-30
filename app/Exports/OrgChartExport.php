@@ -39,7 +39,7 @@ final class OrgChartExport implements FromArray, WithColumnWidths, WithCustomVal
 
         return [
             ...$placed->merge($waiting)->map(static function (OrgChartMember $m) use ($state): array {
-                $manager = $m->reports_to_id === null ? OrgChartImport::TOP : $state->people->get($m->reports_to_id)?->employee?->employee_no;
+                $manager = $m->reports_to_id === null ? OrgChartImport::TOP : $state->people->get($m->reports_to_id)?->holder()?->employee_no;
 
                 return [...self::person($m->employee), $manager, $m->tower?->name, $m->section?->name, ucfirst($m->shift->value)];
             })->values()->all(),

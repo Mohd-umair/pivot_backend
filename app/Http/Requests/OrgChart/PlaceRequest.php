@@ -53,8 +53,8 @@ final class PlaceRequest extends PlacementRequest
             }
 
             if (is_string($this->input('post'))) {
-                $this->vacant = OrgChartMember::query()->where('project_id', $project->id)->whereNull('employee_id')->where('public_id', $this->input('post'))->first();
-                if ($this->vacant === null) {
+                $this->vacant = OrgChartMember::query()->where('project_id', $project->id)->where('public_id', $this->input('post'))->first();
+                if ($this->vacant?->isVacant() !== true) {
                     $validator->errors()->add('post', 'This vacant post is not here any more. Open the chart again.');
                 } elseif (count($ids) !== 1) {
                     $validator->errors()->add('people', 'Choose one person for a vacant post.');
