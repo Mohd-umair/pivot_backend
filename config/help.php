@@ -976,7 +976,7 @@ return [
                     'steps' => [
                         'Click the striped box of the post, then click Choose a person.',
                         'The list has everybody in the company with the position of the post. For each one you see Project now (where they work today), Status (for example On leave) and Post now (the post they hold on a chart).',
-                        'First come the people of this project who wait for a post, then the people with In no post, who are in no post on any chart, then the others. The app does not decide who is free: check, and choose.',
+                        'First come the people of this project who wait for a post, then the people with Not on any chart, who hold no post on the chart of any project yet, then the others. The app does not decide who is free: check, and choose.',
                         'Type under Name or employee number to find somebody. Switch on Other positions too when somebody with another designation takes the post.',
                         'Click Choose beside the person, then click Save.',
                     ],
@@ -1109,7 +1109,7 @@ return [
                     'steps' => [
                         'Choose the project in the project list at the top of the app.',
                         'Needed is how many posts of that designation the chart of the project has. Filled is how many have a person in them, Vacant how many wait for one.',
-                        'In the company is how many people with this designation work in the whole company. In no post is how many of them are in no post on any chart, so they may be free.',
+                        'People in the company is how many people have this designation now, on any project. Not on any chart is how many of them hold no post on the chart of any project yet. Most of them work on a project already, so this number does not say who is free.',
                         'The list has staff, foremen and charge hands, in the order of the standard structure. Type a name under Search a designation to find one, or switch on Only with a number.',
                     ],
                     'permission' => 'org-chart.requirement.view',
