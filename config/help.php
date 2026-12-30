@@ -194,7 +194,7 @@ return [
                         'Click the search box at the top of the list ("Name, employee no or tag code").',
                         'Type part of the name, the employee number (for example 10017) or the helmet tag code.',
                         'Wait a moment. The list updates by itself, you do not need to press Enter.',
-                        'The photo next to the name helps you to find the right person. A drawing of a person with a helmet means that nobody has added a photo yet.',
+                        'The photo next to the name helps you to find the right person. A drawing of a person means that nobody has added a photo yet: with a helmet for people on site, in a suit and tie for staff of a department.',
                     ],
                     'result' => 'Only matching employees stay in the list. Empty the box to see everyone again.',
                     'permission' => 'employees.list.view',
@@ -315,7 +315,7 @@ return [
                 [
                     'text' => 'Read the employee\'s record.',
                     'steps' => [
-                        'The top of the page shows the name, employee number, project and photo. Without a photo you see a drawing of a person with a helmet.',
+                        'The top of the page shows the name, employee number, project and photo. Without a photo you see a drawing of a person: with a helmet for people on site, in a suit and tie for staff of a department.',
                         'On the right: Compliance (what is in date and what is missing) and In an emergency (blood group).',
                         'Scroll down for Employment, Personal details and Change history.',
                     ],
@@ -778,7 +778,7 @@ return [
                         'Choose the project in the project list at the top of the app, or click its name on this page.',
                         'The left menu is hidden here, so that the chart has more room. Click the three lines at the top left to open it.',
                         'Every box is one post. A post with somebody in it shows their photo, name and designation. The line above a box goes to the post it works under.',
-                        'A drawing of a person with a helmet means that nobody has added a photo yet. Add the photo on the page of the employee.',
+                        'A drawing of a person means that nobody has added a photo yet: with a helmet for people on site, in a suit and tie for staff of a department. Add the photo on the page of the employee.',
                         'A grey box with On leave means the person is on leave now.',
                         'A striped box with a dashed edge and the word Vacant is a post that nobody holds yet.',
                         'When somebody is transferred to another project or leaves the company, their post stays on the chart as a vacant post. It says Was and their name, and everybody under it stays where they are.',

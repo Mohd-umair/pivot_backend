@@ -26,7 +26,7 @@ final class PpeWorkerController extends Controller
     {
         return EmployeeListResource::collection(
             $this->query($request)
-                ->with(['position:id,public_id,title', 'currentProject:id,public_id,code,name', 'compliance'])
+                ->with(['position:id,public_id,title', 'currentProject:id,public_id,code,name,kind,is_head_office', 'compliance'])
                 ->paginate($request->perPage())->withQueryString()
         );
     }

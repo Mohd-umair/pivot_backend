@@ -9,6 +9,7 @@ use App\Models\Employee;
 use App\Models\User;
 use App\Support\Auth\ComplianceVisibility;
 use App\Support\Auth\EffectivePermissions;
+use App\Support\ProjectGroup;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -42,6 +43,8 @@ final class EmployeeListResource extends JsonResource
                 'id' => $e->currentProject->public_id,
                 'code' => $e->currentProject->code,
                 'name' => $e->currentProject->name,
+                // A department or a site: decides the default drawing of staff (suit and tie, or helmet).
+                'group' => ProjectGroup::of($e->currentProject),
             ],
             'compliance' => ComplianceSummary::of($e->compliance, ComplianceVisibility::for($permissions)),
             'helmet_tag' => $this->when($e->relationLoaded('activeHelmetTag'), fn (): ?array => $e->activeHelmetTag === null ? null : [
