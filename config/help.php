@@ -791,6 +791,33 @@ return [
                     'permission' => 'org-chart.chart.view',
                 ],
                 [
+                    'text' => 'See the standard structure of the company as a chart.',
+                    'steps' => [
+                        'In the project list at the top of the app, choose the first line, so that no single project is chosen.',
+                        'The page says Standard structure of the company. Every box is a designation, and the line above a box goes to the designation it normally works under.',
+                        'Under the name of a designation you see how many people have it now, how many posts it has on the charts, and how many of those posts are vacant. All filled means every post has somebody in it; No posts means no chart has a post of it.',
+                        'The numbers count only the projects whose chart you may open.',
+                        'No line yet, on the right, lists the designations for which nobody has chosen under whom they work. They are not on the drawing.',
+                        'The number at the right of a box is how many designations are below. Click it to close or open that part.',
+                        'Nothing can be changed here: the lines are set on the page Standard structure.',
+                        'To open the chart of one project, click its name after Choose a project.',
+                    ],
+                    'permission' => 'org-chart.chart.view',
+                ],
+                [
+                    'text' => 'See a sample of the chart for a project that has no posts yet.',
+                    'steps' => [
+                        'Choose the project in the project list at the top of the app, or click its name on this page.',
+                        'When its chart has no posts, the page says This chart has no posts yet, and draws the standard structure of the company in pale boxes.',
+                        'It is only a sample: nothing of it is saved for the project, and no post is vacant because of it.',
+                        'A line such as 2 people here under a designation is how many people of this project have that designation now.',
+                        'Not in the standard structure names the designations of people of this project that the sample has no box for.',
+                        'To make the real chart, click Staff requirement (you see the button when you may open that page) and type how many posts of each designation the project needs.',
+                    ],
+                    'result' => 'As soon as the chart has its first post, the sample is gone and the page shows the chart of the project.',
+                    'permission' => 'org-chart.chart.view',
+                ],
+                [
                     'text' => 'See how many posts each position has, and how many are filled and vacant.',
                     'steps' => [
                         'Click Posts at the top of the page.',

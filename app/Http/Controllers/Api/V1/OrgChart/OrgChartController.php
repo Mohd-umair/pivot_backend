@@ -11,6 +11,7 @@ use App\Http\Requests\OrgChart\FindPeopleRequest;
 use App\Http\Requests\OrgChart\ImportChartRequest;
 use App\Http\Requests\OrgChart\PlaceRequest;
 use App\Http\Requests\OrgChart\PostRequest;
+use App\Http\Requests\OrgChart\StructureRequest;
 use App\Http\Requests\OrgChart\ViewChartRequest;
 use App\Http\Resources\OrgChart\PersonResource;
 use App\Http\Resources\OrgChart\SectionResource;
@@ -29,6 +30,7 @@ use App\Services\OrgChart\ChartPlacement;
 use App\Services\OrgChart\ChartState;
 use App\Services\OrgChart\OrgChart;
 use App\Services\OrgChart\OrgChartImport;
+use App\Services\OrgChart\StructureChart;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -50,6 +52,18 @@ final class OrgChartController extends Controller
         $user = $request->user();
 
         return ProjectResource::collection($this->access->projects($user, 'org-chart.chart.view')->orderBy('code')->get());
+    }
+
+    /**
+     * The standard structure as a chart of designations, for reading only. Without a project the
+     * people and posts are counted on every project whose chart the user may see; with one, on it alone.
+     */
+    public function structure(StructureRequest $request, StructureChart $structure): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return response()->json(['data' => $structure->boxes((int) $user->company_id, $request->projectIds($this->access))]);
     }
 
     public function show(ViewChartRequest $request): JsonResponse
