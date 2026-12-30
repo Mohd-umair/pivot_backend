@@ -1020,10 +1020,11 @@ return [
                     'permission' => 'org-chart.towers.delete',
                 ],
                 [
-                    'text' => 'See which designations the charts show.',
+                    'text' => 'See which designations the charts show, and under which designation each one normally works.',
                     'steps' => [
                         'Go to Designations on the chart, lower on the page.',
                         'On the chart is how many of the people with this designation the charts show.',
+                        'Normally works under is the standard structure of the company, for example Foreman under Site Engineer. Draft beside it means the app filled it in and nobody has checked it yet.',
                     ],
                     'permission' => 'org-chart.designations.view',
                 ],
@@ -1036,6 +1037,57 @@ return [
                     ],
                     'result' => 'It is saved at once, for the charts of all projects.',
                     'permission' => 'org-chart.designations.edit',
+                ],
+                [
+                    'text' => 'Set the standard structure: under which designation each one normally works.',
+                    'steps' => [
+                        'Go to Designations on the chart, lower on the page.',
+                        'Click Fill in a draft. The app fills in the designations that the sample chart of the company has, for example Foreman under Site Engineer, and writes Draft beside each one. What somebody chose before is not changed.',
+                        'Switch on Drafts only and check each line. When it is right, click the tick at the end of the row.',
+                        'When it is wrong or empty, click the pencil at the end of the row, choose the right designation under Works under, and click Save.',
+                        'For the top of the structure, for example the Project Director, choose Nobody (top of the chart).',
+                    ],
+                    'result' => 'One list for all projects. When numbers are typed on Staff requirement, each new post goes under a post of the designation it normally works under.',
+                    'permission' => 'org-chart.designations.edit',
+                ],
+            ],
+        ],
+
+        'org-chart.requirement' => [
+            'title' => 'Staff requirement',
+            'route' => '/staff-requirement',
+            'intro' => 'How many posts of each designation a project needs. Type the numbers, and the app makes the chart of the project by itself. Open it with Organisation, then Staff requirement, in the left menu.',
+            'actions' => [
+                [
+                    'text' => 'See how many posts a project has, filled and vacant.',
+                    'steps' => [
+                        'Choose the project in the project list at the top of the app.',
+                        'Needed is how many posts of that designation the chart of the project has. Filled is how many have a person in them, Vacant how many wait for one.',
+                        'In the company is how many people with this designation work in the whole company. In no post is how many of them are in no post on any chart, so they may be free.',
+                        'The list has staff, foremen and charge hands, in the order of the standard structure. Type a name under Search a designation to find one, or switch on Only with a number.',
+                    ],
+                    'permission' => 'org-chart.requirement.view',
+                ],
+                [
+                    'text' => 'Make the chart of a project from numbers.',
+                    'steps' => [
+                        'In the Needed column, type how many the project needs beside each designation, for example 1 beside Project Manager and 8 beside Foreman.',
+                        'Click Save and make the chart.',
+                        'The app adds a vacant post for each one and opens the chart. Each post stands under a post of the designation in the Works under column. When there are several, the posts are shared out evenly: 12 foremen under 3 site engineers are 4 each.',
+                        'On the chart, drag a post onto another one when it should stand somewhere else, and click a vacant post to put a person in it.',
+                    ],
+                    'result' => 'Not chosen in the Works under column means the designation has no place in the standard structure yet: its posts go to the top of the chart. It is set on Chart setup, under Designations on the chart.',
+                    'permission' => 'org-chart.requirement.edit',
+                ],
+                [
+                    'text' => 'Change the numbers later.',
+                    'steps' => [
+                        'Type the new number in the Needed column and click Save and make the chart.',
+                        'A higher number adds vacant posts. The posts that are there stay where they are.',
+                        'A lower number takes vacant posts off the chart: click Take off to confirm. Whoever stood under such a post moves to another post of the same designation, or up to the post above it when there is no other.',
+                        'A post with a person in it is never taken off. To go lower, first take the person out of the post on the chart (click the box, then Empty the post).',
+                    ],
+                    'permission' => 'org-chart.requirement.edit',
                 ],
             ],
         ],

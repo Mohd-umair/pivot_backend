@@ -487,14 +487,23 @@ return [
                         'delete' => ['description' => 'Delete a tower or a section that has nobody.'],
                     ],
                 ],
+                'requirement' => [
+                    'label' => 'Staff requirement',
+                    'description' => 'How many posts of each designation a project needs',
+                    'needs' => ['org-chart.chart.view'],
+                    'actions' => [
+                        'view' => ['description' => 'Open Staff requirement: how many posts of each designation the project has, filled and vacant.'],
+                        'edit' => ['description' => 'Type how many posts the project needs. Saving adds the vacant posts to the chart, or takes vacant posts away.'],
+                    ],
+                ],
                 'designations' => [
                     'label' => 'Designations on the chart',
-                    'description' => 'Which designations the charts of all projects show',
+                    'description' => 'Which designations the charts show, and under which designation each one normally works',
                     'needs' => ['org-chart.towers.view'],
                     'company_wide_only' => true,
                     'actions' => [
-                        'view' => ['description' => 'See on Chart setup which designations the charts show.'],
-                        'edit' => ['description' => 'Show or hide a designation on the charts of all projects.'],
+                        'view' => ['description' => 'See on Chart setup which designations the charts show, and under which designation each one normally works.'],
+                        'edit' => ['description' => 'Show or hide a designation on the charts of all projects, and choose under which designation it normally works.'],
                     ],
                 ],
             ],
