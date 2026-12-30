@@ -487,14 +487,35 @@ return [
                         'delete' => ['description' => 'Delete a tower or a section that has nobody.'],
                     ],
                 ],
+                'candidates' => [
+                    'label' => 'People of all projects',
+                    'description' => 'Whom a vacant post can be given to',
+                    'needs' => ['org-chart.chart.edit'],
+                    'actions' => [
+                        'view' => [
+                            'description' => 'When giving a vacant post to somebody: see the people of the whole company with that designation, with their project and their post now, and put one of them in the post.',
+                            'sensitive' => true,
+                            'when_off' => 'Only people of the project itself are offered for a vacant post.',
+                        ],
+                    ],
+                ],
+                'requirement' => [
+                    'label' => 'Staff requirement',
+                    'description' => 'How many posts of each designation a project needs',
+                    'needs' => ['org-chart.chart.view'],
+                    'actions' => [
+                        'view' => ['description' => 'Open Staff requirement: how many posts of each designation the project has, filled and vacant.'],
+                        'edit' => ['description' => 'Type how many posts the project needs. Saving adds the vacant posts to the chart, or takes vacant posts away.'],
+                    ],
+                ],
                 'designations' => [
                     'label' => 'Designations on the chart',
-                    'description' => 'Which designations the charts of all projects show',
+                    'description' => 'Which designations the charts show, and under which designation each one normally works',
                     'needs' => ['org-chart.towers.view'],
                     'company_wide_only' => true,
                     'actions' => [
-                        'view' => ['description' => 'See on Chart setup which designations the charts show.'],
-                        'edit' => ['description' => 'Show or hide a designation on the charts of all projects.'],
+                        'view' => ['description' => 'See on Chart setup which designations the charts show, and under which designation each one normally works.'],
+                        'edit' => ['description' => 'Show or hide a designation on the charts of all projects, and choose under which designation it normally works.'],
                     ],
                 ],
             ],

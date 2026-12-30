@@ -18,6 +18,7 @@ return [
 
     ['type' => 'group', 'label' => 'Organisation', 'icon' => 'account_tree', 'children' => [
         ['type' => 'link', 'label' => 'Organisation chart', 'icon' => 'account_tree', 'route' => '/org-chart', 'permission' => 'org-chart.chart.view'],
+        ['type' => 'link', 'label' => 'Staff requirement', 'icon' => 'groups', 'route' => '/staff-requirement', 'permission' => 'org-chart.requirement.view'],
         ['type' => 'link', 'label' => 'Chart setup', 'icon' => 'domain', 'route' => '/chart-setup', 'permission' => 'org-chart.towers.view'],
     ]],
 

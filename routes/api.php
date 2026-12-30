@@ -61,6 +61,7 @@ use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\OrgChart\ChartDesignationController;
 use App\Http\Controllers\Api\V1\OrgChart\ChartSetupController;
 use App\Http\Controllers\Api\V1\OrgChart\OrgChartController;
+use App\Http\Controllers\Api\V1\OrgChart\StaffRequirementController;
 use App\Http\Controllers\Api\V1\Ppe\EmployeePpeStatusController;
 use App\Http\Controllers\Api\V1\Ppe\PpeAllotmentController;
 use App\Http\Controllers\Api\V1\Ppe\PpeBulkIssueController;
@@ -445,6 +446,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::delete('members/{member}', [OrgChartController::class, 'remove'])->middleware('can:org-chart.chart.edit')->name('members.remove');
                 Route::delete('members/{member}/person', [OrgChartController::class, 'vacate'])->middleware('can:org-chart.chart.edit')->name('members.vacate');
                 Route::get('positions', [OrgChartController::class, 'positions'])->middleware('can:org-chart.chart.edit')->name('positions');
+                Route::get('candidates', [OrgChartController::class, 'candidates'])->middleware(['can:org-chart.chart.edit', 'can:org-chart.candidates.view'])->name('candidates');
                 Route::post('posts', [OrgChartController::class, 'storePost'])->middleware('can:org-chart.chart.edit')->name('posts.store');
                 Route::put('posts/{member}', [OrgChartController::class, 'updatePost'])->middleware('can:org-chart.chart.edit')->name('posts.update');
                 Route::get('list.xlsx', [OrgChartController::class, 'template'])->middleware(['can:org-chart.chart.import', 'throttle:exports'])->name('list');
@@ -460,6 +462,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             });
             Route::get('designations', [ChartDesignationController::class, 'index'])->middleware('can:org-chart.designations.view')->name('designations.index');
             Route::put('designations/{position}', [ChartDesignationController::class, 'update'])->middleware('can:org-chart.designations.edit')->name('designations.update');
+            Route::post('designations/draft', [ChartDesignationController::class, 'draft'])->middleware('can:org-chart.designations.edit')->name('designations.draft');
+            Route::get('requirement', [StaffRequirementController::class, 'show'])->middleware('can:org-chart.requirement.view')->name('requirement.show');
+            Route::put('requirement', [StaffRequirementController::class, 'update'])->middleware('can:org-chart.requirement.edit')->name('requirement.update');
         });
 
         // Workers punching at another site than their current project (view only).

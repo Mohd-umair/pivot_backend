@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\OrgChart;
 
 use App\Exports\OrgChartExport;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\OrgChart\CandidatesRequest;
 use App\Http\Requests\OrgChart\FindPeopleRequest;
 use App\Http\Requests\OrgChart\ImportChartRequest;
 use App\Http\Requests\OrgChart\PlaceRequest;
@@ -22,6 +23,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Services\Employees\SmallPhotos;
 use App\Services\Manpower\ManpowerAccess;
+use App\Services\OrgChart\ChartCandidates;
 use App\Services\OrgChart\ChartPeople;
 use App\Services\OrgChart\ChartPlacement;
 use App\Services\OrgChart\ChartState;
@@ -79,9 +81,13 @@ final class OrgChartController extends Controller
     public function photos(ViewChartRequest $request, ChartPeople $people, SmallPhotos $photos): JsonResponse
     {
         $project = $request->project();
+        /** @var User $user */
+        $user = $request->user();
+        // The people of this chart. Somebody who may choose from the whole company sees those faces too.
+        $everybody = $this->access->can($user, 'org-chart.candidates.view', $project->id) && $this->access->can($user, 'org-chart.chart.edit', $project->id);
         $found = $people->working($project->company_id)->with('photo')->whereIn('public_id', $request->people())
-            ->where(static fn (Builder $q) => $q->where('current_project_id', $project->id)
-                ->orWhereIn('id', OrgChartMember::query()->where('project_id', $project->id)->where('is_shared', true)->select('employee_id')))
+            ->when(! $everybody, static fn (Builder $all) => $all->where(static fn (Builder $q) => $q->where('current_project_id', $project->id)
+                ->orWhereIn('id', OrgChartMember::query()->where('project_id', $project->id)->where('is_shared', true)->select('employee_id'))))
             ->get();
 
         return response()->json(
@@ -106,6 +112,24 @@ final class OrgChartController extends Controller
                 ->where(static fn (Builder $q) => $q->where('employee_no', 'like', $like)->orWhere('full_name', 'like', $like))
                 ->with(['position', 'currentProject'])->orderBy('full_name')->limit(20)->get()
         );
+    }
+
+    /**
+     * Who could take a vacant post: people of the whole company with its designation, with the
+     * project each is on now and the post they hold on a chart. Those of this project come first.
+     */
+    public function candidates(CandidatesRequest $request, ChartCandidates $candidates): JsonResponse
+    {
+        $found = $candidates->of($request->project(), $request->vacantPost(), $request->likePattern(), $request->boolean('others'));
+
+        return response()->json(['data' => [
+            'people' => $found['people']->map(static fn (Employee $e): array => [
+                ...(new PersonResource($e))->resolve($request),
+                'group' => $found['groups'][$e->id],
+                'holds' => $found['holds'][$e->id] ?? [],
+            ]),
+            'total' => $found['total'],
+        ]]);
     }
 
     public function place(PlaceRequest $request, ChartPlacement $placement): Response
