@@ -819,6 +819,7 @@ return [
                     'text' => 'Make the chart bigger or smaller.',
                     'steps' => [
                         'Click the plus or minus above the chart. Click Fit to see the full width.',
+                        'Or put the mouse on the chart and turn the mouse wheel: away from you makes it bigger, towards you makes it smaller. The spot under the mouse stays where it is.',
                         'Hold the empty space of the chart with the mouse and pull to move it.',
                     ],
                     'permission' => 'org-chart.chart.view',
@@ -843,6 +844,19 @@ return [
                         'Everybody under them moves with them. To give the whole team the same tower, section and shift too, tick Also for everybody under them.',
                         'Click Save.',
                     ],
+                    'permission' => 'org-chart.chart.edit',
+                ],
+                [
+                    'text' => 'Move somebody with the mouse (drag and drop).',
+                    'steps' => [
+                        'Put the mouse on the name in the box of the person, hold the left mouse button down and move the mouse. A small dark label with their name follows the mouse. This works with a mouse, not with a finger on a touch screen.',
+                        'Move the mouse onto the box of the person they should work under. That box gets a blue frame. If the box is out of sight, hold the mouse near the edge of the chart and the chart moves along.',
+                        'Let the mouse button go. A popup opens, and Works under already shows the person you chose. Nothing is saved yet.',
+                        'Check Tower, Section and Shift, then click Save. Click Cancel to leave everything as it was.',
+                        'In the same way you can take a name from the Not placed yet list onto a box. If several people are ticked in the list and you take one of them, all the ticked people come along.',
+                        'A box gets no blue frame if the person works under it already, or if it is their own box or a box of their own team. To stop while the button is still down, press Esc.',
+                    ],
+                    'result' => 'After Save the person stands under the new manager, and everybody under them moves with them.',
                     'permission' => 'org-chart.chart.edit',
                 ],
                 [
