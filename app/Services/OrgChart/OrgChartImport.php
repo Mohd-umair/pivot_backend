@@ -119,7 +119,7 @@ final readonly class OrgChartImport
         $todo = [];
         foreach ($good as $id => $item) {
             $member = $known->get($id);
-            $managerNow = $member?->reports_to_id === null ? null : $state->people->get($member->reports_to_id)?->employee_id;
+            $managerNow = $member?->reports_to_id === null ? null : $state->people->get($member->reports_to_id)?->holder()?->id;
             $same = $member !== null && $state->isPlaced($member) && $managerNow === $managers[$id]
                 && (clone $member)->fill($item['values'])->isClean();
             $result[$member === null ? 'new' : ($same ? 'same' : 'changed')]++;
@@ -166,8 +166,8 @@ final readonly class OrgChartImport
                 if ($member === null || isset($seen[$member->id])) {
                     return false;
                 }
-                if ($member->employee_id !== null) {
-                    return $member->employee_id;
+                if (($holder = $member->holder()) !== null) {
+                    return $holder->id;
                 }
             }
 

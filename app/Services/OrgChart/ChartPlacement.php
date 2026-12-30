@@ -14,68 +14,71 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Puts people and vacant posts on a chart, moves them and takes them off.
+ * Adds posts to a chart, puts people in them, moves them, empties and removes them.
  *
  * @phpstan-type Place array{tower_id: int|null, section_id: int|null, shift: WorkShift}
  * @phpstan-type Lines array{reports_to: string|null, leads_with?: string|null, coordinates_with?: string|null}
+ * @phpstan-type Naming array{position_id: int|null, post_title: string|null}
  */
 final readonly class ChartPlacement
 {
     public function __construct(private OrgChart $charts) {}
 
     /**
+     * Each person gets a post of their own, or the one person takes a vacant post that is there already.
+     *
      * @param  Collection<int, Employee>  $employees
      * @param  Lines  $lines  public ids of boxes of this chart; reports_to null = top of the chart.
      *                        A key that is left out changes nothing.
      * @param  Place  $place
      * @param  bool  $withTeam  give everybody under them the same tower, section and shift
-     * @param  OrgChartMember|null  $into  a vacant post the one person takes, with everybody under it
+     * @param  OrgChartMember|null  $into  a vacant post the one person takes: it stays where it is, with everybody under it
      */
     public function place(Project $project, Collection $employees, array $lines, array $place, bool $withTeam = false, ?OrgChartMember $into = null): void
     {
         $this->change($project, function (ChartState $state) use ($project, $employees, $lines, $place, $withTeam, $into): void {
-            $rows = $state->people->filter(static fn (OrgChartMember $m): bool => $m->id === $into?->id
-                || ($m->employee_id !== null && $employees->contains('id', $m->employee_id)));
-            if ($into !== null && $state->placed->contains(static fn (OrgChartMember $m): bool => $m->employee_id !== null && $employees->contains('id', $m->employee_id))) {
-                throw ValidationException::withMessages(['people' => 'This person already has a place on the chart. Take them off it first.']);
-            }
-            $values = [...$this->lines($state, $lines, $rows), ...$place];
-
-            $saved = $employees->map(fn (Employee $employee): OrgChartMember => $this->save($project, $employee, $values));
-            if ($into !== null && $saved->isNotEmpty()) {
-                $this->takeOver($into, $saved->firstOrFail());
-                if ($withTeam) {
-                    $state->below($into)->each(static fn (OrgChartMember $m) => $m->update($place));
-                }
+            if ($into !== null) {
+                $saved = new Collection([$this->fill($state, $state->people->get($into->id) ?? $into, $employees->firstOrFail(), $lines, $place)]);
+            } else {
+                $rows = $state->people->filter(static fn (OrgChartMember $m): bool => $m->employee_id !== null && $employees->contains('id', $m->employee_id));
+                $values = [...$this->lines($state, $lines, $rows), ...$place];
+                $saved = $employees->map(fn (Employee $employee): OrgChartMember => $this->save($project, $employee, $values));
             }
             $this->settle($state, $saved, $place, $withTeam);
         });
     }
 
     /**
-     * Adds a vacant post, or changes one.
+     * Adds vacant posts (several of the same at once), or changes one.
      *
+     * @param  Naming  $naming  the designation of the post, and its own name if it has one
      * @param  Lines  $lines
      * @param  Place  $place
+     * @return Collection<int, OrgChartMember>
      */
-    public function post(Project $project, ?OrgChartMember $post, string $title, array $lines, array $place, bool $withTeam = false): OrgChartMember
+    public function post(Project $project, ?OrgChartMember $post, array $naming, array $lines, array $place, bool $withTeam = false, int $count = 1): Collection
     {
-        return $this->change($project, function (ChartState $state) use ($project, $post, $title, $lines, $place, $withTeam): OrgChartMember {
+        return $this->change($project, function (ChartState $state) use ($project, $post, $naming, $lines, $place, $withTeam, $count): Collection {
             $rows = $state->people->filter(static fn (OrgChartMember $m): bool => $m->id === $post?->id);
-            $post ??= new OrgChartMember(['project_id' => $project->id]);
-            $post->fill([...$this->lines($state, $lines, $rows), ...$place, 'post_title' => $title])->save();
-            $this->settle($state, new Collection([$post]), $place, $withTeam);
+            $values = [...$this->lines($state, $lines, $rows), ...$place, ...$naming];
+            $posts = $post === null
+                ? Collection::times($count, static fn (): OrgChartMember => new OrgChartMember(['project_id' => $project->id]))
+                : new Collection([$post]);
+            $posts->each(static fn (OrgChartMember $p) => $p->fill($values)->save());
+            $this->settle($state, $posts, $place, $withTeam);
 
-            return $post;
+            return $posts;
         });
     }
 
     /** @param array<string, mixed> $values */
     public function save(Project $project, Employee $employee, array $values): OrgChartMember
     {
-        // Somebody who was on this chart before gets the old row back.
+        // Somebody who was on this chart before gets the old post back.
         $member = OrgChartMember::withTrashed()->firstOrNew(['project_id' => $project->id, 'employee_id' => $employee->id]);
         $member->fill([...$values, 'is_shared' => $employee->current_project_id !== $project->id]);
+        // A post made for a person is a post of their designation.
+        $member->position_id ??= $employee->position_id;
         if ($member->trashed()) {
             $member->restore(); // saves the new values too
         } else {
@@ -85,7 +88,17 @@ final readonly class ChartPlacement
         return $member;
     }
 
-    /** Off the chart. The people under them wait in "Not placed yet". */
+    /** The person leaves the post. The post stays vacant where it is, with everybody under it. */
+    public function vacate(OrgChartMember $member): void
+    {
+        $member->update([
+            'position_id' => $member->position_id ?? $member->employee?->position_id,
+            'employee_id' => null,
+            'is_shared' => false,
+        ]);
+    }
+
+    /** The post goes off the chart, with whoever is in it. The people under it wait in "Not placed yet". */
     public function remove(OrgChartMember $member): void
     {
         DB::transaction(function () use ($member): void {
@@ -220,13 +233,42 @@ final readonly class ChartPlacement
         }
     }
 
-    /** The person takes the place of the vacant post: its team and its lines are theirs now. */
-    private function takeOver(OrgChartMember $post, OrgChartMember $member): void
+    /**
+     * The person takes the vacant post: it keeps its place, its designation and everybody under it.
+     *
+     * @param  Lines  $lines
+     * @param  Place  $place
+     */
+    private function fill(ChartState $state, OrgChartMember $post, Employee $employee, array $lines, array $place): OrgChartMember
+    {
+        $values = [...$this->lines($state, $lines, $state->people->only([$post->id])), ...$place];
+
+        // A person is in one post of a chart only.
+        $others = OrgChartMember::withTrashed()->where('project_id', $post->project_id)->where('employee_id', $employee->id)->whereKeyNot($post->id)->get();
+        foreach ($others as $old) {
+            $old = $state->people->get($old->id) ?? $old;
+            if (! $old->trashed() && ! $old->isVacant()) {
+                if ($state->isPlaced($old)) {
+                    throw ValidationException::withMessages(['people' => 'This person already has a post on the chart. Empty that post first.']);
+                }
+                // They waited for a place, with a team of their own: the team comes with them.
+                $this->merge($old, $post);
+            }
+            $old->update(['employee_id' => null]);
+        }
+        $post->fill([...$values, 'employee_id' => $employee->id, 'is_shared' => $employee->current_project_id !== $post->project_id])->save();
+        $post->setRelation('employee', $employee);
+
+        return $post;
+    }
+
+    /** One box goes into another: its team and its lines belong to the other one now. */
+    private function merge(OrgChartMember $from, OrgChartMember $into): void
     {
         foreach (['reports_to_id', 'leads_with_id', 'coordinates_with_id'] as $column) {
-            OrgChartMember::query()->where('project_id', $post->project_id)->where($column, $post->id)->whereKeyNot($member->id)->get()
-                ->each(static fn (OrgChartMember $m) => $m->update([$column => $member->id]));
+            OrgChartMember::query()->where('project_id', $from->project_id)->where($column, $from->id)->whereKeyNot($into->id)->get()
+                ->each(static fn (OrgChartMember $m) => $m->update([$column => $into->id]));
         }
-        $post->delete();
+        $from->delete();
     }
 }

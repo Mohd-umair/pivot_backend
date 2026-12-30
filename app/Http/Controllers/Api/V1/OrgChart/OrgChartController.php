@@ -17,6 +17,7 @@ use App\Http\Resources\OrgChart\TowerResource;
 use App\Http\Resources\ProjectResource;
 use App\Models\Employee;
 use App\Models\OrgChartMember;
+use App\Models\Position;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\Employees\SmallPhotos;
@@ -62,18 +63,12 @@ final class OrgChartController extends Controller
             'project' => new ProjectResource($project),
             'towers' => TowerResource::collection($this->charts->towers($project)),
             'sections' => SectionResource::collection($this->charts->sections($project)),
-            'members' => $placed->map(static fn (OrgChartMember $m): array => [
-                'id' => $m->public_id,
-                'person' => $m->employee === null ? null : new PersonResource($m->employee),
-                // A vacant post: nobody in it, only what it is called.
-                'post' => $m->isVacant() ? $m->post_title : null,
+            'members' => $placed->map(fn (OrgChartMember $m): array => [
+                ...$this->box($m),
                 'reports_to' => $m->reports_to_id === null ? null : $placed->get($m->reports_to_id)?->public_id,
                 'leads_with' => $state->leader($m)?->public_id,
                 'coordinates_with' => $state->coordinator($m)?->public_id,
-                'tower' => $m->tower?->public_id,
-                'section' => $m->section?->public_id,
-                'shift' => $m->shift->value,
-                'is_shared' => $m->employee !== null && $m->employee->current_project_id !== $project->id,
+                'is_shared' => $m->holder() !== null && $m->holder()->current_project_id !== $project->id,
             ])->values(),
             // Only those who can do something about it see who is missing.
             'waiting' => $mayEdit ? $this->waiting($project, $state) : [],
@@ -120,17 +115,35 @@ final class OrgChartController extends Controller
         return response()->noContent();
     }
 
-    /** A vacant post: a box with a title, until somebody takes it. */
+    /** The designations a post can have. */
+    public function positions(): JsonResponse
+    {
+        return response()->json(['data' => Position::query()->where('is_active', true)->orderBy('title')->get(['public_id', 'title'])
+            ->map(static fn (Position $p): array => ['id' => $p->public_id, 'title' => $p->title])]);
+    }
+
+    /** Vacant posts: boxes with a designation, until somebody is put in them. `count` adds several of the same. */
     public function storePost(PostRequest $request, ChartPlacement $placement): JsonResponse
     {
-        $post = $placement->post($request->project(), null, $request->title(), $request->lines(), $request->place());
+        $posts = $placement->post($request->project(), null, $request->naming(), $request->lines(), $request->place(), count: $request->count());
 
-        return response()->json(['data' => ['id' => $post->public_id]], 201);
+        return response()->json(['data' => ['id' => $posts->firstOrFail()->public_id, 'ids' => $posts->pluck('public_id')]], 201);
     }
 
     public function updatePost(PostRequest $request, OrgChartMember $member, ChartPlacement $placement): Response
     {
-        $placement->post($request->project(), $member, $request->title(), $request->lines(), $request->place(), $request->boolean('with_team'));
+        $placement->post($request->project(), $member, $request->naming(), $request->lines(), $request->place(), $request->boolean('with_team'));
+
+        return response()->noContent();
+    }
+
+    /** The person leaves the post; the post stays on the chart, vacant. */
+    public function vacate(Request $request, OrgChartMember $member, ChartPlacement $placement): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($this->access->can($user, 'org-chart.chart.edit', $member->project_id), 403);
+        $placement->vacate($member);
 
         return response()->noContent();
     }
@@ -162,23 +175,44 @@ final class OrgChartController extends Controller
     private function waiting(Project $project, ChartState $state): array
     {
         $lost = new Collection($state->waiting()->all());
-        $lost->load('manager.employee');
+        $lost->load(['manager.employee', 'manager.position']);
 
         return [
-            ...$lost->map(static fn (OrgChartMember $m): array => [
-                'id' => $m->public_id,
-                'person' => $m->employee === null ? null : new PersonResource($m->employee),
-                'post' => $m->isVacant() ? $m->post_title : null,
+            ...$lost->map(fn (OrgChartMember $m): array => [
+                ...$this->box($m),
                 'team' => $state->below($m)->count(),
                 // Why they lost their place.
-                'was_under' => $m->manager?->employee->full_name ?? $m->manager?->post_title,
-                'tower' => $m->tower?->public_id,
-                'section' => $m->section?->public_id,
-                'shift' => $m->shift->value,
+                'was_under' => $m->manager?->holder()->full_name ?? $m->manager?->title(),
             ])->values()->all(),
             ...$this->charts->newcomers($project, $state)->map(static fn (Employee $e): array => [
-                'id' => null, 'person' => new PersonResource($e), 'post' => null, 'team' => 0, 'was_under' => null, 'tower' => null, 'section' => null, 'shift' => 'day',
+                'id' => null, 'person' => new PersonResource($e), 'post' => null, 'post_name' => null, 'position' => null, 'was' => null,
+                'team' => 0, 'was_under' => null, 'tower' => null, 'section' => null, 'shift' => 'day',
             ])->values()->all(),
+        ];
+    }
+
+    /**
+     * What every box says about itself.
+     *
+     * @return array<string, mixed>
+     */
+    private function box(OrgChartMember $m): array
+    {
+        $person = $m->holder();
+
+        return [
+            'id' => $m->public_id,
+            'person' => $person === null ? null : new PersonResource($person),
+            // A vacant post: nobody in it, only what it is called.
+            'post' => $person === null ? $m->title() : null,
+            'post_name' => $m->post_title,
+            // The designation of the post, filled or not.
+            'position' => $m->position === null ? null : ['id' => $m->position->public_id, 'title' => $m->position->title],
+            // Whose post it was, when they left the project or the company.
+            'was' => $m->former()?->full_name,
+            'tower' => $m->tower?->public_id,
+            'section' => $m->section?->public_id,
+            'shift' => $m->shift->value,
         ];
     }
 }

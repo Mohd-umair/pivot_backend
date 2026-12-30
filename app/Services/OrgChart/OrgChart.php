@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\OrgChart;
 
-use App\Enums\EmployeeStatus;
 use App\Models\Employee;
 use App\Models\OrgChartMember;
 use App\Models\OrgChartSection;
@@ -13,9 +12,9 @@ use App\Models\ProjectTower;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Reads the chart of a project. Nothing is copied from the employees: a
- * transfer, a leave or a leaver shows on the chart the next time it is opened.
- * A vacant post has no employee and is always there.
+ * Reads the chart of a project: its posts, and who is in each. Nothing is copied
+ * from the employees: a leave shows the next time the chart is opened, and the
+ * post of somebody who was transferred or left stands vacant from then on.
  */
 final readonly class OrgChart
 {
@@ -24,10 +23,7 @@ final readonly class OrgChart
     public function state(Project $project): ChartState
     {
         $members = OrgChartMember::query()->where('project_id', $project->id)
-            ->with(['employee.position', 'employee.currentProject', 'tower', 'section'])->orderBy('id')->get()
-            ->filter(static fn (OrgChartMember $m): bool => $m->isVacant() || ($m->employee !== null
-                && $m->employee->status !== EmployeeStatus::Left
-                && ($m->is_shared || $m->employee->current_project_id === $project->id)));
+            ->with(['employee.position', 'employee.currentProject', 'position', 'tower', 'section'])->orderBy('id')->get();
 
         return new ChartState($members->toBase()->keyBy('id'));
     }

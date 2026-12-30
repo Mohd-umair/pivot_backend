@@ -443,6 +443,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('people', [OrgChartController::class, 'people'])->middleware('can:org-chart.chart.edit')->name('people');
                 Route::post('members', [OrgChartController::class, 'place'])->middleware('can:org-chart.chart.edit')->name('members.place');
                 Route::delete('members/{member}', [OrgChartController::class, 'remove'])->middleware('can:org-chart.chart.edit')->name('members.remove');
+                Route::delete('members/{member}/person', [OrgChartController::class, 'vacate'])->middleware('can:org-chart.chart.edit')->name('members.vacate');
+                Route::get('positions', [OrgChartController::class, 'positions'])->middleware('can:org-chart.chart.edit')->name('positions');
                 Route::post('posts', [OrgChartController::class, 'storePost'])->middleware('can:org-chart.chart.edit')->name('posts.store');
                 Route::put('posts/{member}', [OrgChartController::class, 'updatePost'])->middleware('can:org-chart.chart.edit')->name('posts.update');
                 Route::get('list.xlsx', [OrgChartController::class, 'template'])->middleware(['can:org-chart.chart.import', 'throttle:exports'])->name('list');

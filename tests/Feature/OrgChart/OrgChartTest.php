@@ -11,6 +11,7 @@ use App\Models\Project;
 use App\Models\ProjectTower;
 use App\Models\StoredFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     [$this->p1, $this->p2] = array_map(
@@ -28,11 +29,12 @@ beforeEach(function () {
         'reports_to' => $under?->public_id, 'tower' => null, 'section' => null, 'shift' => 'day', ...$over,
     ]);
     $this->chart = fn (?Project $p = null) => $this->getJson('/api/v1/org-chart?project='.($p ?? $this->p1)->public_id)->assertOk();
-    /** name => name of the manager */
+    /** number of the person (or the name of a vacant post) => the same of the box above */
     $this->lines = function (): array {
         $members = collect(($this->chart)()->json('data.members'))->keyBy('id');
+        $name = fn (array $m): string => $m['person']['employee_no'] ?? $m['post'];
 
-        return $members->mapWithKeys(fn (array $m): array => [$m['person']['employee_no'] => $m['reports_to'] === null ? null : $members[$m['reports_to']]['person']['employee_no']])->all();
+        return $members->mapWithKeys(fn (array $m): array => [$name($m) => $m['reports_to'] === null ? null : $name($members[$m['reports_to']])])->all();
     };
     $this->waiting = fn (?Project $p = null): array => collect(($this->chart)($p)->json('data.waiting'))->pluck('person.employee_no')->sort()->values()->all();
 
@@ -84,28 +86,35 @@ it('follows leave, transfers and leavers by itself', function () {
     $this->engineer->update(['status' => EmployeeStatus::OnLeave]);
     expect(collect(($this->chart)()->json('data.members'))->firstWhere('person.employee_no', '2')['person']['status'])->toBe('on_leave');
 
-    // The foreman moves to another site: his box is gone, and his two charge hands need a new manager.
+    // The foreman moves to another site: his post stays, vacant, and his two charge hands stay under it.
     $this->foreman->update(['current_project_id' => $this->p2->id]);
-    expect(($this->lines)())->toBe(['1' => null, '2' => '1'])
-        ->and(($this->waiting)())->toBe(['4', '5'])
-        ->and(($this->chart)()->json('data.waiting.0.was_under'))->toBe($this->foreman->full_name);
+    expect(($this->lines)())->toBe(['1' => null, '2' => '1', 'FOREMAN (CIVIL)' => '2', '4' => 'FOREMAN (CIVIL)', '5' => 'FOREMAN (CIVIL)'])
+        ->and(($this->waiting)())->toBe([])
+        ->and(collect(($this->chart)()->json('data.members'))->firstWhere('post', 'FOREMAN (CIVIL)'))
+        ->toMatchArray(['person' => null, 'was' => $this->foreman->full_name, 'is_shared' => false]);
 
     // On the new site he waits for a place.
     $this->actingAs(userWith([...ORG_CHART], $this->p2));
     expect(($this->waiting)($this->p2))->toBe(['3']);
 
-    // Back again: everything is as it was.
+    // Back again before anybody else got the post: he is in it again.
     $this->foreman->update(['current_project_id' => $this->p1->id]);
     $this->actingAs($this->editor);
     expect(($this->lines)())->toBe(['1' => null, '2' => '1', '3' => '2', '4' => '3', '5' => '3']);
 
-    // The engineer left: only the foreman is listed, his team comes with him.
+    // The engineer left the company: the post is vacant, the foreman and his team stay under it.
     $this->engineer->update(['status' => EmployeeStatus::Left]);
-    expect(($this->lines)())->toBe(['1' => null])
-        ->and(($this->chart)()->json('data.waiting.*.team'))->toBe([2])
-        ->and(($this->waiting)())->toBe(['3']);
-    ($this->put)([$this->foreman], $this->pm)->assertNoContent();
-    expect(($this->lines)())->toBe(['1' => null, '3' => '1', '4' => '3', '5' => '3']);
+    expect(($this->lines)())->toBe(['1' => null, 'Site Engineer' => '1', '3' => 'Site Engineer', '4' => '3', '5' => '3'])
+        ->and(($this->waiting)())->toBe([]);
+
+    // Somebody new gets the post, with everybody under it.
+    $post = collect(($this->chart)()->json('data.members'))->firstWhere('post', 'Site Engineer')['id'];
+    $new = ($this->person)('Site Engineer', over: ['employee_no' => '6']);
+    expect(($this->waiting)())->toBe(['6']);
+    ($this->put)([$new], $this->pm, ['post' => $post])->assertNoContent();
+    expect(($this->lines)())->toBe(['1' => null, '6' => '1', '3' => '6', '4' => '3', '5' => '3'])
+        ->and(($this->waiting)())->toBe([])
+        ->and(OrgChartMember::query()->count())->toBe(5);
 });
 
 it('takes a person off and brings their team back with them', function () {
@@ -268,7 +277,7 @@ it('keeps a vacant post as a box, until somebody takes it with the team under it
     // A post is moved and renamed like a person, but never under its own team.
     $this->putJson("/api/v1/org-chart/posts/{$post}", $body(['title' => 'Senior Site Engineer']))->assertNoContent();
     $this->putJson("/api/v1/org-chart/posts/{$post}", $body(['reports_to' => chartBox($this->p1, '4')]))->assertJsonValidationErrors(['reports_to' => 'works under the vacant post Senior Site Engineer']);
-    $this->postJson('/api/v1/org-chart/posts', $body(['title' => ' ']))->assertJsonValidationErrors(['title' => 'Type what the post is called']);
+    $this->postJson('/api/v1/org-chart/posts', $body(['title' => ' ']))->assertJsonValidationErrors(['title' => 'Choose the position of the post']);
     $this->putJson('/api/v1/org-chart/posts/'.chartBox($this->p1, '3'), $body())->assertForbidden(); // the box of a person
     $this->actingAs(userWith(['org-chart.chart.view'], $this->p1))->postJson('/api/v1/org-chart/posts', $body())->assertForbidden();
 
@@ -278,13 +287,77 @@ it('keeps a vacant post as a box, until somebody takes it with the team under it
     expect(collect(($this->chart)()->json('data.waiting'))->firstWhere('id', $post))->toMatchArray(['person' => null, 'post' => 'Senior Site Engineer', 'team' => 3]);
     ($this->put)([$this->pm])->assertNoContent();
 
-    // The engineer takes the post: the foreman works under him now, and the post is gone.
+    // The engineer takes the post: it stays where it is, and the foreman works under him now.
     ($this->put)([$this->engineer, $this->pm], $this->pm, ['post' => $post])->assertJsonValidationErrors('people');
-    ($this->put)([$this->foreman], $this->pm, ['post' => $post])->assertJsonValidationErrors(['people' => 'already has a place']);
+    ($this->put)([$this->foreman], $this->pm, ['post' => $post])->assertJsonValidationErrors(['people' => 'already has a post']);
     ($this->put)([$this->engineer], $this->pm, ['post' => $post])->assertNoContent();
-    expect(($this->lines)())->toBe(['1' => null, '3' => '2', '4' => '3', '5' => '3', '2' => '1'])
+    expect(($this->lines)())->toBe(['1' => null, '2' => '1', '3' => '2', '4' => '3', '5' => '3'])
+        ->and(chartBox($this->p1, '2'))->toBe($post)
         ->and(OrgChartMember::query()->whereNull('employee_id')->count())->toBe(0);
-    ($this->put)([$this->hands[0]], $this->foreman, ['post' => $post])->assertJsonValidationErrors('post');
+    ($this->put)([$this->hands[0]], $this->foreman, ['post' => $post])->assertJsonValidationErrors('post'); // somebody is in it
+
+    // The engineer is taken out of the post: the post stays, vacant, with the team under it.
+    $this->actingAs(userWith(['org-chart.chart.view'], $this->p1))->deleteJson("/api/v1/org-chart/members/{$post}/person")->assertForbidden();
+    $this->actingAs($this->editor)->deleteJson("/api/v1/org-chart/members/{$post}/person")->assertNoContent();
+    expect(($this->lines)())->toBe(['1' => null, 'Senior Site Engineer' => '1', '3' => 'Senior Site Engineer', '4' => '3', '5' => '3'])
+        ->and(($this->waiting)())->toBe(['2'])
+        ->and(collect(($this->chart)()->json('data.members'))->firstWhere('id', $post))->toMatchArray(['person' => null, 'was' => null]);
+});
+
+it('makes the chart of the posts a project needs first, and fills them afterwards', function () {
+    $this->actingAs($this->editor);
+    ($this->put)([$this->pm])->assertNoContent();
+    $foreman = Position::query()->where('title', 'FOREMAN (CIVIL)')->sole();
+    $body = fn (array $over = []): array => [
+        'project' => $this->p1->public_id, 'position' => $foreman->public_id, 'reports_to' => chartBox($this->p1, '1'),
+        'tower' => null, 'section' => null, 'shift' => 'day', ...$over,
+    ];
+
+    // The designation comes from the list of positions.
+    expect($this->getJson('/api/v1/org-chart/positions')->assertOk()->json('data'))->toContain(['id' => $foreman->public_id, 'title' => 'FOREMAN (CIVIL)']);
+    $this->postJson('/api/v1/org-chart/posts', $body(['position' => (string) Str::ulid()]))->assertJsonValidationErrors(['position' => 'Choose a position from the list']);
+    $this->postJson('/api/v1/org-chart/posts', $body(['position' => null]))->assertJsonValidationErrors(['title' => 'Choose the position of the post']);
+    $this->postJson('/api/v1/org-chart/posts', $body(['count' => 51]))->assertJsonValidationErrors(['count' => 'up to 50']);
+
+    // Three foremen are needed: three posts at once.
+    $ids = $this->postJson('/api/v1/org-chart/posts', $body(['count' => 3]))->assertCreated()->json('data.ids');
+    $posts = collect(($this->chart)()->json('data.members'))->whereIn('id', $ids)->values();
+    expect($ids)->toHaveCount(3)
+        ->and($posts->pluck('post')->all())->toBe(['FOREMAN (CIVIL)', 'FOREMAN (CIVIL)', 'FOREMAN (CIVIL)'])
+        ->and($posts[0])->toMatchArray(['person' => null, 'post_name' => null, 'position' => ['id' => $foreman->public_id, 'title' => 'FOREMAN (CIVIL)'], 'reports_to' => chartBox($this->p1, '1')])
+        // Somebody who is put on the chart by name gets a post of their own designation.
+        ->and(collect(($this->chart)()->json('data.members'))->firstWhere('person.employee_no', '1')['position']['title'])->toBe('Project Manager');
+
+    // A post can have an own name beside its designation.
+    $this->putJson("/api/v1/org-chart/posts/{$ids[2]}", $body(['title' => 'Foreman Tower A']))->assertNoContent();
+    expect(collect(($this->chart)()->json('data.members'))->firstWhere('id', $ids[2]))->toMatchArray(['post' => 'Foreman Tower A', 'post_name' => 'Foreman Tower A', 'position' => ['id' => $foreman->public_id, 'title' => 'FOREMAN (CIVIL)']]);
+
+    // The foreman takes the first post. The post keeps its designation, whoever is in it.
+    ($this->put)([$this->foreman], $this->pm, ['post' => $ids[0]])->assertNoContent();
+    ($this->put)($this->hands, $this->foreman)->assertNoContent();
+    expect(chartBox($this->p1, '3'))->toBe($ids[0])
+        ->and(collect(($this->chart)()->json('data.members'))->where('person', null)->count())->toBe(2)
+        ->and(collect(($this->chart)()->json('data.members'))->firstWhere('id', $ids[0])['position']['title'])->toBe('FOREMAN (CIVIL)');
+
+    // A position that is switched off cannot be chosen any more.
+    $foreman->update(['is_active' => false]);
+    $this->postJson('/api/v1/org-chart/posts', $body())->assertJsonValidationErrors('position');
+});
+
+it('lets somebody who waits with a team take a vacant post, and the team comes along', function () {
+    $this->actingAs($this->editor);
+    ($this->build)();
+    $this->deleteJson('/api/v1/org-chart/members/'.chartBox($this->p1, '2'))->assertNoContent(); // the post of the engineer is removed
+    expect(($this->waiting)())->toBe(['2', '3']);
+
+    $post = $this->postJson('/api/v1/org-chart/posts', [
+        'project' => $this->p1->public_id, 'title' => 'Senior Foreman', 'reports_to' => chartBox($this->p1, '1'), 'tower' => null, 'section' => null, 'shift' => 'day',
+    ])->assertCreated()->json('data.id');
+    ($this->put)([$this->foreman], $this->pm, ['post' => $post])->assertNoContent();
+
+    expect(($this->lines)())->toBe(['1' => null, '4' => '3', '5' => '3', '3' => '1'])
+        ->and(($this->waiting)())->toBe(['2'])
+        ->and(chartBox($this->p1, '3'))->toBe($post);
 });
 
 it('lets people lead a team together while they work under the same person', function () {
@@ -330,9 +403,11 @@ it('draws a dashed line to a second person, while both are on the chart', functi
     ($this->put)([$this->hands[0]], $this->foreman, ['coordinates_with' => $box('4')])->assertJsonValidationErrors('coordinates_with');
     ($this->put)([$this->hands[0]], $this->foreman, ['coordinates_with' => $this->p2->public_id])->assertJsonValidationErrors(['coordinates_with' => 'not on the chart']);
 
-    // The other one moves to another site: no line. He is taken off the chart: the line is forgotten.
+    // The other one moves to another site: the line stays, to his post, which is vacant now.
+    // His post is removed from the chart: the line is forgotten.
     $this->hands[1]->update(['current_project_id' => $this->p2->id]);
-    expect($line('4'))->toBeNull();
+    expect($line('4'))->toBe($box('5'))
+        ->and(collect(($this->chart)()->json('data.members'))->firstWhere('id', $box('5'))['person'])->toBeNull();
     $this->hands[1]->update(['current_project_id' => $this->p1->id]);
     expect($line('4'))->toBe($box('5'));
     $this->deleteJson('/api/v1/org-chart/members/'.$box('5'))->assertNoContent();
