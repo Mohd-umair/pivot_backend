@@ -8,9 +8,9 @@ use App\Models\OrgChartMember;
 use Illuminate\Support\Collection;
 
 /**
- * The people of one chart as they stand now.
+ * The boxes of one chart as they stand now.
  *
- * `people` are the rows whose person still works here. One is ON the chart when
+ * `people` are the rows whose person still works here, and the vacant posts. One is ON the chart when
  * every manager above them is still here too; if a manager left or moved away,
  * their team waits in "Not placed yet" until it gets a new manager.
  */
@@ -28,6 +28,35 @@ final readonly class ChartState
     public function isPlaced(OrgChartMember $member): bool
     {
         return $this->placed->has($member->id);
+    }
+
+    /**
+     * Ids of the employees with a row here. Never a null: `whereNotIn` with a null finds nobody.
+     *
+     * @return Collection<int, int>
+     */
+    public function employeeIds(): Collection
+    {
+        return $this->people->pluck('employee_id')->filter()->values();
+    }
+
+    /**
+     * Who this one leads a team together with: both on the chart, under the same person.
+     * The other one is the main one of the group and leads with nobody else.
+     */
+    public function leader(OrgChartMember $member): ?OrgChartMember
+    {
+        $main = $member->leads_with_id === null ? null : $this->placed->get($member->leads_with_id);
+
+        return $main !== null && $main->id !== $member->id && $main->leads_with_id === null
+            && $main->reports_to_id === $member->reports_to_id && $this->isPlaced($member) ? $main : null;
+    }
+
+    /** The second person of the dashed line, while they are on the chart. */
+    public function coordinator(OrgChartMember $member): ?OrgChartMember
+    {
+        return $member->coordinates_with_id === null || $member->coordinates_with_id === $member->id
+            ? null : $this->placed->get($member->coordinates_with_id);
     }
 
     /**

@@ -240,3 +240,120 @@ it('lets an admin of all projects choose the designations', function () {
     expect($row()['shown'])->toBe(0);
     $this->putJson($url, [])->assertJsonValidationErrors('show_on_chart');
 });
+
+/** The id of the box of an employee number, or of a vacant post by its title. */
+function chartBox(Project $project, string $what): ?string
+{
+    return OrgChartMember::query()->where('project_id', $project->id)
+        ->where(fn ($q) => $q->where('post_title', $what)->orWhereRelation('employee', 'employee_no', $what))->value('public_id');
+}
+
+it('keeps a vacant post as a box, until somebody takes it with the team under it', function () {
+    $this->actingAs($this->editor);
+    ($this->put)([$this->pm])->assertNoContent();
+    $body = fn (array $over = []): array => [
+        'project' => $this->p1->public_id, 'title' => ' Site  Engineer ', 'reports_to' => chartBox($this->p1, '1'),
+        'tower' => null, 'section' => null, 'shift' => 'day', ...$over,
+    ];
+
+    $post = $this->postJson('/api/v1/org-chart/posts', $body())->assertCreated()->json('data.id');
+    ($this->put)([$this->foreman], null, ['reports_to' => $post])->assertNoContent();
+    ($this->put)($this->hands, $this->foreman)->assertNoContent();
+
+    $box = collect(($this->chart)()->json('data.members'))->firstWhere('id', $post);
+    expect($box)->toMatchArray(['person' => null, 'post' => 'Site Engineer', 'reports_to' => chartBox($this->p1, '1'), 'is_shared' => false])
+        ->and(($this->waiting)())->toBe(['2']) // the post is nobody who waits
+        ->and($this->getJson('/api/v1/org-chart/people?search=engineer&project='.$this->p1->public_id)->assertOk()->json('data'))->toBe([]);
+
+    // A post is moved and renamed like a person, but never under its own team.
+    $this->putJson("/api/v1/org-chart/posts/{$post}", $body(['title' => 'Senior Site Engineer']))->assertNoContent();
+    $this->putJson("/api/v1/org-chart/posts/{$post}", $body(['reports_to' => chartBox($this->p1, '4')]))->assertJsonValidationErrors(['reports_to' => 'works under the vacant post Senior Site Engineer']);
+    $this->postJson('/api/v1/org-chart/posts', $body(['title' => ' ']))->assertJsonValidationErrors(['title' => 'Type what the post is called']);
+    $this->putJson('/api/v1/org-chart/posts/'.chartBox($this->p1, '3'), $body())->assertForbidden(); // the box of a person
+    $this->actingAs(userWith(['org-chart.chart.view'], $this->p1))->postJson('/api/v1/org-chart/posts', $body())->assertForbidden();
+
+    // Its manager is taken off: the post waits with its team, and comes back with it.
+    $this->actingAs($this->editor);
+    $this->deleteJson('/api/v1/org-chart/members/'.chartBox($this->p1, '1'))->assertNoContent();
+    expect(collect(($this->chart)()->json('data.waiting'))->firstWhere('id', $post))->toMatchArray(['person' => null, 'post' => 'Senior Site Engineer', 'team' => 3]);
+    ($this->put)([$this->pm])->assertNoContent();
+
+    // The engineer takes the post: the foreman works under him now, and the post is gone.
+    ($this->put)([$this->engineer, $this->pm], $this->pm, ['post' => $post])->assertJsonValidationErrors('people');
+    ($this->put)([$this->foreman], $this->pm, ['post' => $post])->assertJsonValidationErrors(['people' => 'already has a place']);
+    ($this->put)([$this->engineer], $this->pm, ['post' => $post])->assertNoContent();
+    expect(($this->lines)())->toBe(['1' => null, '3' => '2', '4' => '3', '5' => '3', '2' => '1'])
+        ->and(OrgChartMember::query()->whereNull('employee_id')->count())->toBe(0);
+    ($this->put)([$this->hands[0]], $this->foreman, ['post' => $post])->assertJsonValidationErrors('post');
+});
+
+it('lets people lead a team together while they work under the same person', function () {
+    $this->actingAs($this->editor);
+    ($this->build)();
+    $second = ($this->person)('Site Engineer', over: ['employee_no' => '6']);
+    $third = ($this->person)('Site Engineer', over: ['employee_no' => '7']);
+    $box = fn (string $no): string => chartBox($this->p1, $no);
+    $leads = fn (): array => collect(($this->chart)()->json('data.members'))->mapWithKeys(fn (array $m): array => [$m['person']['employee_no'] => $m['leads_with']])->filter()->all();
+
+    ($this->put)([$second], $this->pm, ['leads_with' => $box('2')])->assertNoContent();
+    // Beside somebody of a group means beside its main one.
+    ($this->put)([$third], $this->pm, ['leads_with' => $box('6')])->assertNoContent();
+    expect($leads())->toBe(['6' => $box('2'), '7' => $box('2')]);
+
+    ($this->put)([$third], $this->foreman, ['leads_with' => $box('2')])->assertJsonValidationErrors(['leads_with' => 'work under the same person']);
+    ($this->put)([$this->engineer], $this->pm, ['leads_with' => $box('6')])->assertJsonValidationErrors(['leads_with' => 'themselves']);
+
+    // Without the key nothing changes. The main one moves: the others stay beside him.
+    ($this->put)([$second], $this->pm)->assertNoContent();
+    $top = ($this->person)('Project Director', over: ['employee_no' => '8']);
+    ($this->put)([$top])->assertNoContent();
+    ($this->put)([$this->engineer], $top)->assertNoContent();
+    expect($leads())->toHaveCount(2)
+        ->and(($this->lines)())->toMatchArray(['2' => '8', '6' => '8', '7' => '8', '3' => '2']);
+
+    // One of them gets another manager: only he leaves the group. The main one is taken off: it ends.
+    ($this->put)([$third], $this->pm)->assertNoContent();
+    expect($leads())->toBe(['6' => $box('2')]);
+    $this->deleteJson('/api/v1/org-chart/members/'.$box('2'))->assertNoContent();
+    expect($leads())->toBe([])
+        ->and(OrgChartMember::query()->whereNotNull('leads_with_id')->count())->toBe(0);
+});
+
+it('draws a dashed line to a second person, while both are on the chart', function () {
+    $this->actingAs($this->editor);
+    ($this->build)();
+    $box = fn (string $no): string => chartBox($this->p1, $no);
+    $line = fn (string $no): ?string => collect(($this->chart)()->json('data.members'))->firstWhere('person.employee_no', $no)['coordinates_with'];
+
+    ($this->put)([$this->hands[0]], $this->foreman, ['coordinates_with' => $box('5')])->assertNoContent();
+    expect($line('4'))->toBe($box('5'))->and($line('5'))->toBeNull();
+    ($this->put)([$this->hands[0]], $this->foreman, ['coordinates_with' => $box('4')])->assertJsonValidationErrors('coordinates_with');
+    ($this->put)([$this->hands[0]], $this->foreman, ['coordinates_with' => $this->p2->public_id])->assertJsonValidationErrors(['coordinates_with' => 'not on the chart']);
+
+    // The other one moves to another site: no line. He is taken off the chart: the line is forgotten.
+    $this->hands[1]->update(['current_project_id' => $this->p2->id]);
+    expect($line('4'))->toBeNull();
+    $this->hands[1]->update(['current_project_id' => $this->p1->id]);
+    expect($line('4'))->toBe($box('5'));
+    $this->deleteJson('/api/v1/org-chart/members/'.$box('5'))->assertNoContent();
+    ($this->put)([$this->hands[1]], $this->foreman)->assertNoContent();
+    expect($line('4'))->toBeNull();
+});
+
+it('puts a section in the row above or below the towers, and counts vacant posts apart', function () {
+    $this->actingAs($this->editor);
+    ($this->put)([$this->pm])->assertNoContent();
+    $body = fn (array $over = []): array => ['project' => $this->p1->public_id, 'name' => 'Engineering', 'colour' => 'purple', ...$over];
+
+    $this->postJson('/api/v1/org-chart/sections', $body(['name' => 'Safety']))->assertCreated()->assertJsonPath('data.row', 'above');
+    $id = $this->postJson('/api/v1/org-chart/sections', $body(['row' => 'below']))->assertCreated()->assertJsonPath('data.row', 'below')->json('data.id');
+    $this->putJson("/api/v1/org-chart/sections/{$id}", $body(['row' => 'beside']))->assertJsonValidationErrors('row');
+    expect(($this->chart)()->json('data.sections.*.row'))->toBe(['above', 'below']);
+
+    ($this->put)([$this->engineer], $this->pm, ['section' => $id])->assertNoContent();
+    $this->postJson('/api/v1/org-chart/posts', [
+        'project' => $this->p1->public_id, 'title' => 'BIM Manager', 'reports_to' => chartBox($this->p1, '1'), 'tower' => null, 'section' => $id, 'shift' => 'day',
+    ])->assertCreated();
+    expect($this->getJson('/api/v1/org-chart/setup?project='.$this->p1->public_id)->json('data.sections.1.people'))->toBe(1);
+    $this->deleteJson("/api/v1/org-chart/sections/{$id}")->assertStatus(422)->assertJsonPath('message', 'Engineering still has 1 person and 1 vacant post. Move them on the chart first.');
+});

@@ -118,3 +118,22 @@ it('downloads the people as a list the upload reads back', function () {
         'project' => $this->project->public_id, 'file' => new UploadedFile($file, 'chart.xlsx', null, null, true), 'save' => true,
     ])->assertOk()->assertJson(['data' => ['same' => 2, 'empty' => 4, 'problem_count' => 0]]);
 });
+
+it('leaves vacant posts and the people under them as they are', function () {
+    ($this->upload)([[1, 'TOP'], [2, 1]], true)->assertOk();
+    $top = OrgChartMember::query()->whereRelation('employee', 'employee_no', '1')->sole();
+    $post = OrgChartMember::query()->create(['project_id' => $this->project->id, 'post_title' => 'Site Engineer', 'reports_to_id' => $top->id]);
+    OrgChartMember::query()->whereRelation('employee', 'employee_no', '2')->sole()->update(['reports_to_id' => $post->id]);
+
+    // The list has no row for the post, and no manager for the person under it.
+    $file = $this->get('/api/v1/org-chart/list.xlsx?project='.$this->project->public_id)->assertOk()->baseResponse->getFile()->getPathname();
+    $rows = array_values((new PpeWorkbook($file))->rows('Organisation chart'));
+    expect($rows)->toHaveCount(7)->and(array_slice($rows[2], 0, 4))->toBe(['2', $rows[2][1], 'Site Engineer', '']);
+
+    $this->postJson('/api/v1/org-chart/import', [
+        'project' => $this->project->public_id, 'file' => new UploadedFile($file, 'chart.xlsx', null, null, true), 'save' => true,
+    ])->assertOk()->assertJson(['data' => ['same' => 1, 'empty' => 5, 'problem_count' => 0]]);
+    // Somebody new under a person below the post: the line still ends at the top.
+    ($this->upload)([[3, 2]], true)->assertJson(['data' => ['new' => 1, 'problem_count' => 0]]);
+    expect(OrgChartMember::query()->whereRelation('employee', 'employee_no', '2')->sole()->reports_to_id)->toBe($post->id);
+});

@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\OrgChart\FindPeopleRequest;
 use App\Http\Requests\OrgChart\ImportChartRequest;
 use App\Http\Requests\OrgChart\PlaceRequest;
+use App\Http\Requests\OrgChart\PostRequest;
 use App\Http\Requests\OrgChart\ViewChartRequest;
 use App\Http\Resources\OrgChart\PersonResource;
 use App\Http\Resources\OrgChart\SectionResource;
@@ -63,12 +64,16 @@ final class OrgChartController extends Controller
             'sections' => SectionResource::collection($this->charts->sections($project)),
             'members' => $placed->map(static fn (OrgChartMember $m): array => [
                 'id' => $m->public_id,
-                'person' => new PersonResource($m->employee),
+                'person' => $m->employee === null ? null : new PersonResource($m->employee),
+                // A vacant post: nobody in it, only what it is called.
+                'post' => $m->isVacant() ? $m->post_title : null,
                 'reports_to' => $m->reports_to_id === null ? null : $placed->get($m->reports_to_id)?->public_id,
+                'leads_with' => $state->leader($m)?->public_id,
+                'coordinates_with' => $state->coordinator($m)?->public_id,
                 'tower' => $m->tower?->public_id,
                 'section' => $m->section?->public_id,
                 'shift' => $m->shift->value,
-                'is_shared' => $m->employee?->current_project_id !== $project->id,
+                'is_shared' => $m->employee !== null && $m->employee->current_project_id !== $project->id,
             ])->values(),
             // Only those who can do something about it see who is missing.
             'waiting' => $mayEdit ? $this->waiting($project, $state) : [],
@@ -96,7 +101,7 @@ final class OrgChartController extends Controller
     {
         $project = $request->project();
         $like = $request->likePattern();
-        $here = $this->charts->state($project)->people->pluck('employee_id');
+        $here = $this->charts->state($project)->employeeIds();
 
         return PersonResource::collection(
             $people->chartable($people->working($project->company_id))
@@ -110,7 +115,22 @@ final class OrgChartController extends Controller
 
     public function place(PlaceRequest $request, ChartPlacement $placement): Response
     {
-        $placement->place($request->project(), $request->people(), $request->manager(), $request->place(), $request->boolean('with_team'));
+        $placement->place($request->project(), $request->people(), $request->lines(), $request->place(), $request->boolean('with_team'), $request->vacantPost());
+
+        return response()->noContent();
+    }
+
+    /** A vacant post: a box with a title, until somebody takes it. */
+    public function storePost(PostRequest $request, ChartPlacement $placement): JsonResponse
+    {
+        $post = $placement->post($request->project(), null, $request->title(), $request->lines(), $request->place());
+
+        return response()->json(['data' => ['id' => $post->public_id]], 201);
+    }
+
+    public function updatePost(PostRequest $request, OrgChartMember $member, ChartPlacement $placement): Response
+    {
+        $placement->post($request->project(), $member, $request->title(), $request->lines(), $request->place(), $request->boolean('with_team'));
 
         return response()->noContent();
     }
@@ -146,16 +166,18 @@ final class OrgChartController extends Controller
 
         return [
             ...$lost->map(static fn (OrgChartMember $m): array => [
-                'person' => new PersonResource($m->employee),
+                'id' => $m->public_id,
+                'person' => $m->employee === null ? null : new PersonResource($m->employee),
+                'post' => $m->isVacant() ? $m->post_title : null,
                 'team' => $state->below($m)->count(),
                 // Why they lost their place.
-                'was_under' => $m->manager?->employee?->full_name,
+                'was_under' => $m->manager?->employee->full_name ?? $m->manager?->post_title,
                 'tower' => $m->tower?->public_id,
                 'section' => $m->section?->public_id,
                 'shift' => $m->shift->value,
             ])->values()->all(),
             ...$this->charts->newcomers($project, $state)->map(static fn (Employee $e): array => [
-                'person' => new PersonResource($e), 'team' => 0, 'was_under' => null, 'tower' => null, 'section' => null, 'shift' => 'day',
+                'id' => null, 'person' => new PersonResource($e), 'post' => null, 'team' => 0, 'was_under' => null, 'tower' => null, 'section' => null, 'shift' => 'day',
             ])->values()->all(),
         ];
     }

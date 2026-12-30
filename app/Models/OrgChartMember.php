@@ -15,15 +15,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Where one employee stands on the organisation chart of a project.
- * The row stays when the person leaves the project; App\Services\OrgChart\OrgChart
- * decides who is shown.
+ * One box of the organisation chart of a project: where an employee stands,
+ * or a vacant post (no employee, only a title). The row stays when the person
+ * leaves the project; App\Services\OrgChart\OrgChart decides who is shown.
  *
  * @property int $id
  * @property string $public_id
  * @property int $project_id
- * @property int $employee_id
+ * @property int|null $employee_id null = a vacant post
+ * @property string|null $post_title what a vacant post is called
  * @property int|null $reports_to_id another row of the same chart; null = top of the chart
+ * @property int|null $leads_with_id the row this one leads a team together with: both work under the same person
+ * @property int|null $coordinates_with_id a second person, shown with a dashed line
  * @property int|null $tower_id null = the whole project
  * @property int|null $section_id
  * @property WorkShift $shift
@@ -33,7 +36,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property-read ProjectTower|null $tower
  * @property-read OrgChartSection|null $section
  */
-#[Fillable(['project_id', 'employee_id', 'reports_to_id', 'tower_id', 'section_id', 'shift', 'is_shared'])]
+#[Fillable(['project_id', 'employee_id', 'post_title', 'reports_to_id', 'leads_with_id', 'coordinates_with_id', 'tower_id', 'section_id', 'shift', 'is_shared'])]
 class OrgChartMember extends Model
 {
     use AuditsChanges, HasPublicId, SoftDeletes, TracksAuthor;
@@ -44,6 +47,17 @@ class OrgChartMember extends Model
     protected function casts(): array
     {
         return ['shift' => WorkShift::class, 'is_shared' => 'boolean'];
+    }
+
+    public function isVacant(): bool
+    {
+        return $this->employee_id === null;
+    }
+
+    /** For a message: the name of the person, or what the vacant post is called. */
+    public function label(): string
+    {
+        return $this->employee->full_name ?? "the vacant post {$this->post_title}";
     }
 
     /**

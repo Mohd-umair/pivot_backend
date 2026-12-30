@@ -780,6 +780,10 @@ return [
                         'Every box is one person: photo, name and designation. The line above a box goes to the person they work under.',
                         'A drawing of a person with a helmet means that nobody has added a photo yet. Add the photo on the page of the employee.',
                         'A grey box with On leave means the person is on leave now.',
+                        'A striped box with a dashed edge and the word Vacant is a post that nobody holds yet.',
+                        'Boxes side by side with one bar above and one below them are people who lead the same team together.',
+                        'A red dashed line with an arrow goes from a second manager to somebody who also coordinates with them.',
+                        'In a big team the blocks stand in rows from top to bottom: first the sections above the towers, then the towers, then the sections below the towers, then the night shift.',
                         'The number at the right of a box is how many people are below. Click it to close or open that part. Open all and Close all do it for the whole chart.',
                     ],
                     'result' => 'Transfers, leave and people who left change on the chart by themselves.',
@@ -788,7 +792,7 @@ return [
                 [
                     'text' => 'See one tower only.',
                     'steps' => [
-                        'Click the name of the tower above the chart. The number is how many people work there.',
+                        'Click the name of the tower above the chart. The number is how many people work there; vacant posts are counted apart.',
                         'Click All towers to see the whole project again.',
                     ],
                     'permission' => 'org-chart.chart.view',
@@ -806,7 +810,7 @@ return [
                 [
                     'text' => 'Find a person on the chart.',
                     'steps' => [
-                        'Type a name or employee number in the Find a person box.',
+                        'Type a name or employee number in the Find a person box. For a vacant post type the name of the post.',
                         'Click the person in the list. The chart moves to their box and marks it.',
                     ],
                     'permission' => 'org-chart.chart.view',
@@ -842,6 +846,49 @@ return [
                     'permission' => 'org-chart.chart.edit',
                 ],
                 [
+                    'text' => 'Show that two or more people lead a team together.',
+                    'steps' => [
+                        'First put all of them under the same person, or all at the top of the chart.',
+                        'Click the box of the second person.',
+                        'Under Leads together with, choose the first person, then click Save. Do the same for a third or fourth person.',
+                        'To end it, click the box, choose Nobody under Leads together with, and click Save.',
+                    ],
+                    'result' => 'Their boxes stand side by side, and the people under any of them hang under the whole row.',
+                    'permission' => 'org-chart.chart.edit',
+                ],
+                [
+                    'text' => 'Show a second manager with a red dashed line.',
+                    'steps' => [
+                        'Click the box of the person who has a second manager.',
+                        'Under Also coordinates with, choose the second manager, then click Save.',
+                        'To take the line away, choose Nobody under Also coordinates with, and click Save.',
+                    ],
+                    'result' => 'A red dashed line goes from the second manager to this person. Works under stays the main manager, so the person does not move.',
+                    'permission' => 'org-chart.chart.edit',
+                ],
+                [
+                    'text' => 'Add a post that nobody holds yet (vacant post).',
+                    'steps' => [
+                        'Click Add vacant post at the bottom of the Not placed yet list.',
+                        'Under Name of the post, type what the post is called, for example Site Engineer.',
+                        'Under Works under, choose the manager of the post. Choose the tower, the section and the shift if you use them.',
+                        'Click Save.',
+                    ],
+                    'result' => 'The chart shows a striped box with the name of the post and the word Vacant. You can put people under it like under a person.',
+                    'permission' => 'org-chart.chart.edit',
+                ],
+                [
+                    'text' => 'Give a vacant post to somebody, change it, or remove it.',
+                    'steps' => [
+                        'Click the striped box of the post.',
+                        'To give it to somebody: under Give the post to, choose the person, then click Save. The list has the people from Not placed yet.',
+                        'To change it: change Name of the post, Works under, Tower, Section or Shift, then click Save.',
+                        'To remove it: click Remove the post, and confirm.',
+                    ],
+                    'result' => 'The person gets the place of the post, with everybody who was under it. When a post is removed, the people under it go back to Not placed yet.',
+                    'permission' => 'org-chart.chart.edit',
+                ],
+                [
                     'text' => 'Take somebody off the chart.',
                     'steps' => [
                         'Click the box of the person, then click Take off the chart, and confirm.',
@@ -865,6 +912,7 @@ return [
                         'Click Upload Excel at the top, then Download the list of people. It has everybody of this project.',
                         'In the Reports to column write the employee number of the manager. For the head of the project write TOP.',
                         'Tower, Section and Shift can stay empty. Towers and sections must already be on the Chart setup page.',
+                        'Vacant posts are not in the list. Add them on the chart itself. Somebody who works under a vacant post has an empty Reports to, and stays where they are.',
                         'Save the file, drop it in the box and click Check file. You see how many people are new or changed, and the rows with a problem.',
                         'Click Save chart.',
                     ],
@@ -900,16 +948,18 @@ return [
                     'text' => 'Add a section.',
                     'steps' => [
                         'Click Add section.',
-                        'Type the name, for example Engineering, choose a colour and click Add section.',
+                        'Type the name, for example Engineering, and choose a colour.',
+                        'Under Row on the chart, choose Above the towers or Below the towers. In a big team the blocks stand in rows: sections above, then the towers, then sections below, then the night shift.',
+                        'Click Add section.',
                     ],
-                    'result' => 'People of this section stand in a block of that colour on the chart.',
+                    'result' => 'People of this section stand in a block of that colour on the chart, in the row you chose.',
                     'permission' => 'org-chart.towers.add',
                 ],
                 [
                     'text' => 'Change a tower or a section.',
                     'steps' => [
                         'Click the pencil at the end of the row.',
-                        'Change the name, the colour, or the Order (1 comes first), and click Save.',
+                        'Change the name, the colour, the Row on the chart of a section (Above the towers or Below the towers), or the Order (1 comes first), and click Save.',
                         'When the work in a tower is finished, choose Not in use under Status. It is not offered for new people any more.',
                     ],
                     'permission' => 'org-chart.towers.edit',
@@ -918,7 +968,7 @@ return [
                     'text' => 'Delete a tower or a section added by mistake.',
                     'steps' => [
                         'Click the bin at the end of the row, then click Delete.',
-                        'If people are still in it, move them on the chart first.',
+                        'If people or vacant posts are still in it, move them on the chart first.',
                     ],
                     'permission' => 'org-chart.towers.delete',
                 ],
