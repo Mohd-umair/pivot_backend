@@ -26,6 +26,16 @@ final readonly class ManpowerAccess
             ->accessible($this->permissions->for($user)->projectIdsWithAny(...$permissions));
     }
 
+    /**
+     * The ids of the projects where the user holds at least one of these; null = every project.
+     *
+     * @return list<int>|null
+     */
+    public function projectIds(User $user, string ...$permissions): ?array
+    {
+        return $this->permissions->for($user)->projectIdsWithAny(...$permissions);
+    }
+
     /** The project with this public id, or null when the user does not hold the permission there. */
     public function project(User $user, ?string $publicId, string $permission): ?Project
     {

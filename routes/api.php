@@ -440,6 +440,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::middleware('can:org-chart.chart.view')->group(function (): void {
                 Route::get('/', [OrgChartController::class, 'show'])->name('show');
                 Route::get('projects', [OrgChartController::class, 'projects'])->name('projects');
+                Route::get('structure', [OrgChartController::class, 'structure'])->name('structure');
                 Route::get('photos', [OrgChartController::class, 'photos'])->name('photos');
                 Route::get('people', [OrgChartController::class, 'people'])->middleware('can:org-chart.chart.edit')->name('people');
                 Route::post('members', [OrgChartController::class, 'place'])->middleware('can:org-chart.chart.edit')->name('members.place');
