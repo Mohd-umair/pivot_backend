@@ -1145,7 +1145,7 @@ return [
         'org-chart.requirement' => [
             'title' => 'Staff requirement',
             'route' => '/staff-requirement',
-            'intro' => 'How many posts of each designation a project needs. Type the numbers, and the app makes the chart of the project by itself. Open it with Projects, then Staff requirement, in the left menu.',
+            'intro' => 'How many posts of each designation a project needs. Type the numbers, and the app makes the chart of the project by itself. A project that is divided into packages has its numbers for each package. Open it with Projects, then Staff requirement, in the left menu.',
             'actions' => [
                 [
                     'text' => 'See how many posts a project has, filled and vacant.',
@@ -1154,6 +1154,7 @@ return [
                         'Needed is how many posts of that designation the chart of the project has. Filled is how many have a person in them, Vacant how many wait for one.',
                         'People in the company is how many people have this designation now, on any project. Not on any chart is how many of them hold no post on the chart of any project yet. Most of them work on a project already, so this number does not say who is free.',
                         'The list has staff, foremen and charge hands, in the order of the standard structure. Type a name under Search a designation to find one, or switch on Only with a number.',
+                        'When the project has packages, buttons above the list show Whole project, each package and No package, each with its number of posts. Whole project is the total of all of them. Click a package to see its numbers only.',
                     ],
                     'permission' => 'org-chart.requirement.view',
                 ],
@@ -1169,8 +1170,21 @@ return [
                     'permission' => 'org-chart.requirement.edit',
                 ],
                 [
+                    'text' => 'Type the numbers of each package, when the project has packages.',
+                    'steps' => [
+                        'Packages are made on Project setup (Projects, in the left menu). When the project has any, buttons show above the list: Whole project, one for each package, and No package.',
+                        'Click the package, for example Package T1. The Needed column now holds the numbers of that package only.',
+                        'Type the numbers and click Save and make the chart. The new posts are in that package: on the chart they show when you click the button of the package. The page stays open for the next package.',
+                        'Click the next package and do the same. For posts of the whole project that are in no package, such as the Project Director, click No package.',
+                        'Whole project shows the total. Its numbers cannot be typed there: they change when the numbers of a package change.',
+                    ],
+                    'result' => 'A new post stands under a post of its own package, for example a foreman of Package T1 under a site engineer of Package T1. When the package has no post above it yet, it stands under a post that is in no package.',
+                    'permission' => 'org-chart.requirement.edit',
+                ],
+                [
                     'text' => 'Change the numbers later.',
                     'steps' => [
+                        'When the project has packages, click the package first (or No package).',
                         'Type the new number in the Needed column and click Save and make the chart.',
                         'A higher number adds vacant posts. The posts that are there stay where they are.',
                         'A lower number takes vacant posts off the chart: click Take off to confirm. Whoever stood under such a post moves to another post of the same designation, or up to the post above it when there is no other.',
