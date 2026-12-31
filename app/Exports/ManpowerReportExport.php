@@ -46,7 +46,10 @@ final readonly class ManpowerReportExport implements Export, WithMultipleSheets
     /** @return list<ManpowerSheet> */
     public function sheets(): array
     {
-        return [$this->allocation(), $this->categories(), $this->running(), $this->people(), ...($this->absent === null ? [] : [$this->absentList($this->absent)])];
+        return [
+            $this->allocation(), $this->categories(), ...($this->report['packages'] === [] ? [] : [$this->packages()]),
+            $this->running(), $this->people(), ...($this->absent === null ? [] : [$this->absentList($this->absent)]),
+        ];
     }
 
     private function allocation(): ManpowerSheet
@@ -73,10 +76,10 @@ final readonly class ManpowerReportExport implements Export, WithMultipleSheets
         return new ManpowerSheet(
             'Daily manpower', $lines,
             [
-                ['S.No', 'Labour', 'Foreman', 'Team', 'Zone', 'Category', ...array_merge(...array_map(static fn (LabourTrade $t): array => [$t->label(), null], $trades)), 'Total', null],
+                ['S.No', 'Labour', 'Foreman', 'Team', 'Work area', 'Category', ...array_merge(...array_map(static fn (LabourTrade $t): array => [$t->label(), null], $trades)), 'Total', null],
                 [null, null, null, null, null, null, ...array_merge(...array_fill(0, count($trades) + 1, ['Nos.', 'Hrs']))],
             ],
-            [6, 22, 22, 16, 14, 18, ...array_fill(0, 2 * count($trades) + 2, 8)],
+            [6, 22, 22, 16, 18, 18, ...array_fill(0, 2 * count($trades) + 2, 8)],
             $rows,
             [[null, 'Total', null, null, null, null, ...array_merge(...array_map(fn (LabourTrade $t): array => self::pair($this->report['trades'][$t->value]), $trades)), ...self::pair($all)]],
             7,
@@ -90,6 +93,14 @@ final readonly class ManpowerReportExport implements Export, WithMultipleSheets
 
         return $this->ownAndSupplier('By category', 'Category', 26,
             array_map(static fn (array $c): array => [$c['category'] ?? 'Not given (in no team)', $c['own'], $c['supplier']], $this->report['categories']), $own, $supplier);
+    }
+
+    /** Only for a project whose work areas are part of packages. */
+    private function packages(): ManpowerSheet
+    {
+        return $this->ownAndSupplier('By package', 'Package', 34,
+            array_map(static fn (array $p): array => [$p['package'] ?? 'No package (or in no team)', $p['own'], $p['supplier']], $this->report['packages']),
+            $this->report['own'], $this->report['supplier']);
     }
 
     private function running(): ManpowerSheet
@@ -120,8 +131,8 @@ final readonly class ManpowerReportExport implements Export, WithMultipleSheets
     {
         return new ManpowerSheet(
             'People', $this->lines('Daily Manpower Report: People'),
-            [['S.No', 'Punch number', 'Name', 'Labour', 'Position / trade', 'Trade column', 'Foreman', 'Zone', 'Category', 'In', 'Out', 'Hrs']],
-            [6, 14, 30, 22, 24, 13, 22, 14, 18, 8, 8, 8],
+            [['S.No', 'Punch number', 'Name', 'Labour', 'Position / trade', 'Trade column', 'Foreman', 'Work area', 'Category', 'In', 'Out', 'Hrs']],
+            [6, 14, 30, 22, 24, 13, 22, 18, 18, 8, 8, 8],
             array_map(static fn (array $p, int $i): array => [
                 $i + 1, $p['punch_no'], $p['name'], $p['supplier'] ?? self::OWN, $p['trade'], $p['group'], $p['foreman'] ?? 'In no team', $p['zone'], $p['category'],
                 self::time($p['in_at']), self::time($p['out_at']), $p['minutes'] === null ? null : self::hours($p['minutes']),

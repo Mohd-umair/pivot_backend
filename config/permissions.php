@@ -383,7 +383,7 @@ return [
                     'description' => 'A foreman chooses and sends the team of a day',
                     'actions' => [
                         'view' => ['description' => 'For a foreman: open My team and see the workers on site.'],
-                        'edit' => ['description' => 'Choose the workers of your own team, with the zone and the category, change them or remove them.'],
+                        'edit' => ['description' => 'Choose the workers of your own team, with the work area and the category, change them or remove them.'],
                         'send' => ['description' => 'Send the team of a day to the engineer. The day is closed for changes after that.'],
                     ],
                 ],
@@ -405,13 +405,13 @@ return [
                     ],
                 ],
                 'zones' => [
-                    'label' => 'Project zones',
-                    'description' => 'Zones of a project',
+                    'label' => 'Work areas',
+                    'description' => 'Work areas of a project: the places on site where teams work',
                     'actions' => [
-                        'view' => ['description' => 'Open the list of zones of a project.'],
-                        'add' => ['description' => 'Add a zone.'],
-                        'edit' => ['description' => 'Change a zone, or set it to Not in use.'],
-                        'delete' => ['description' => 'Delete a zone.'],
+                        'view' => ['description' => 'Open the list of work areas of a project.'],
+                        'add' => ['description' => 'Add a work area.'],
+                        'edit' => ['description' => 'Change a work area, its package or tower, or set it to Not in use.'],
+                        'delete' => ['description' => 'Delete a work area.'],
                     ],
                 ],
                 'supplier-workers' => [
@@ -429,7 +429,7 @@ return [
                     'label' => 'Manpower report',
                     'description' => 'Daily manpower report',
                     'actions' => [
-                        'view' => ['description' => 'Open the Daily manpower report: who worked, by foreman, zone, category and trade.'],
+                        'view' => ['description' => 'Open the Daily manpower report: who worked, by foreman, work area, category and trade.'],
                         'export' => ['description' => 'Download the report as Excel. The absent list is in it only with Absent list: View.'],
                     ],
                 ],

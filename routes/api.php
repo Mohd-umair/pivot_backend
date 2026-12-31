@@ -424,6 +424,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::prefix('manpower')->name('manpower.')->group(function (): void {
             Route::get('options', [SupplierWorkerController::class, 'options'])->name('options'); // for either page, checked inside
             Route::get('zones', [ZoneController::class, 'index'])->middleware('can:manpower.zones.view')->name('zones.index');
+            Route::get('zones/places', [ZoneController::class, 'places'])->middleware('can:manpower.zones.view')->name('zones.places');
             Route::post('zones', [ZoneController::class, 'store'])->middleware('can:manpower.zones.add')->name('zones.store');
             Route::match(['put', 'patch'], 'zones/{zone}', [ZoneController::class, 'update'])->middleware('can:manpower.zones.edit')->name('zones.update');
             Route::delete('zones/{zone}', [ZoneController::class, 'destroy'])->middleware('can:manpower.zones.delete')->name('zones.destroy');

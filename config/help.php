@@ -1026,7 +1026,7 @@ return [
         'org-chart.setup' => [
             'title' => 'Project setup',
             'route' => '/towers',
-            'intro' => 'How a project is divided: its packages, its towers and its departments (such as QA/QC, HSE or Planning). The organisation chart uses all three. Open it with Projects, then Project setup, in the left menu.',
+            'intro' => 'How a project is divided: its packages, its towers, its departments (such as QA/QC, HSE or Planning) and its work areas. The organisation chart uses the first three, the daily manpower records use the work areas. Open it with Projects, then Project setup, in the left menu.',
             'actions' => [
                 [
                     'text' => 'See the packages, towers and departments of a project.',
@@ -1034,6 +1034,7 @@ return [
                         'Choose the project in the project list at the top of the app. On the page Projects you can also click Set up at the end of the row of the project.',
                         'The page has three lists: Packages, Towers and Departments.',
                         'People is how many people on the chart are in that package, tower or department.',
+                        'When you may also see work areas, a fourth list, Work areas, is at the bottom: the places on site where the foremen\'s teams work, with the package and the tower of each. It is the same list as on the page Work areas (Attendance, in the left menu), with the same buttons: Add work area, the pencil and the bin.',
                     ],
                     'permission' => 'org-chart.towers.view',
                 ],
@@ -1364,7 +1365,7 @@ return [
                     'steps' => [
                         'Choose the day and the project at the top.',
                         'Click Open on the row of the foreman.',
-                        'You see each worker with the zone, the category, the time in, the time out and the hours. Below is who sent or checked it, and when.',
+                        'You see each worker with the work area, the category, the time in, the time out and the hours. Below is who sent or checked it, and when.',
                     ],
                     'permission' => 'manpower.approvals.view',
                 ],
@@ -1373,7 +1374,7 @@ return [
                     'steps' => [
                         'Choose the project at the top, if you have more than one.',
                         'Choose the day in the Date box, or click a day after Waiting for you.',
-                        'Click Open on the foreman\'s row. You see each worker with zone, category, in, out and hours.',
+                        'Click Open on the foreman\'s row. You see each worker with work area, category, in, out and hours.',
                         'If everything is right, click Approve.',
                     ],
                     'result' => 'The row shows Approved with your name. The foreman cannot change that day any more.',
@@ -1475,9 +1476,10 @@ return [
                     'steps' => [
                         'Choose the project and the day at the top. The page opens on yesterday, because today is not over yet.',
                         'The cards show how many people worked. Hours, below them, is the time of all of them together. No break is taken off.',
-                        'Under By foreman, each row is one foreman, zone and category, with the number of people in each trade. The hours are written under the number.',
+                        'Under By foreman, each row is one foreman, work area and category, with the number of people in each trade. The hours are written under the number.',
                         'In no team means that people punched but no foreman chose them.',
                         'Under By category you see each kind of work on its own.',
+                        'By package shows only when work areas of the project are part of a package: the people of each package, added up from the work areas the foremen chose. No package (or in no team) is everybody else.',
                     ],
                     'result' => 'Teams tells you how many foremen\'s teams the engineer has approved. Until all are approved, the numbers can still change.',
                     'permission' => 'manpower.report.view',
@@ -1618,13 +1620,13 @@ return [
         'manpower.team' => [
             'title' => 'My team',
             'route' => '/manpower/team',
-            'intro' => 'For a foreman: the workers who work with you on a day, with their zone and category. The list shows the workers who punched at your project. Open it with Attendance, then My team, in the menu.',
+            'intro' => 'For a foreman: the workers who work with you on a day, with their work area and category. The list shows the workers who punched at your project. Open it with Attendance, then My team, in the menu.',
             'actions' => [
                 [
                     'text' => 'See who is in your team and who is on site.',
                     'steps' => [
                         'Choose the project and the day at the top.',
-                        'My team shows the workers you chose, with the time they came in, their zone and category.',
+                        'My team shows the workers you chose, with the time they came in, their work area and category.',
                         'Click Workers on site to see everyone else who punched there.',
                     ],
                     'permission' => 'manpower.team.view',
@@ -1636,7 +1638,7 @@ return [
                         'Open Workers on site. It shows everyone who punched at the project and is not in your team.',
                         'Tap each worker who works with you. Type a name, number or trade in the search box to find someone.',
                         'Tap Add to my team at the bottom.',
-                        'Choose the zone and the category, then tap Save.',
+                        'Choose the work area and the category, then tap Save.',
                     ],
                     'result' => 'The workers are now under My team.',
                     'permission' => 'manpower.team.edit',
@@ -1681,10 +1683,10 @@ return [
                     'permission' => 'manpower.team.edit',
                 ],
                 [
-                    'text' => 'Change the zone or category of someone in your team.',
+                    'text' => 'Change the work area or category of someone in your team.',
                     'steps' => [
                         'Under My team, tap the workers.',
-                        'Tap Change at the bottom, choose the new zone or category, then tap Save.',
+                        'Tap Change at the bottom, choose the new work area or category, then tap Save.',
                     ],
                     'permission' => 'manpower.team.edit',
                 ],
@@ -1710,39 +1712,43 @@ return [
         ],
 
         'manpower.zones' => [
-            'title' => 'Project zones',
+            'title' => 'Work areas',
             'route' => '/manpower/zones',
-            'intro' => 'The zones (parts) of each project, for the daily manpower records. Open it with Attendance, then Project zones, in the left menu.',
+            'intro' => 'The work areas of each project: the places on site where the foremen\'s teams work, such as Basement 2 or Podium. The foreman chooses one for the team each day, and the Daily Manpower Report counts by them. Open it with Attendance, then Work areas, in the left menu. The same list is on Project setup (Projects, in the left menu).',
             'actions' => [
                 [
-                    'text' => 'Add a zone.',
+                    'text' => 'Add a work area.',
                     'steps' => [
-                        'Click Add zone at the top.',
-                        'Choose the project and type the name of the zone, as the site calls it.',
-                        'Click Add zone.',
+                        'Click Add work area at the top.',
+                        'Choose the project and type the name of the work area, as the site calls it.',
+                        'When the project has packages or towers: under Tower, choose the tower the area is in. The package of that tower fills in by itself. For an area outside the towers, choose the package under Package. Both can stay empty.',
+                        'Click Add work area.',
                     ],
+                    'result' => 'The foremen of the project can choose the new work area on My team from now on.',
                     'permission' => 'manpower.zones.add',
                 ],
                 [
-                    'text' => 'Rename a zone, or stop using it.',
+                    'text' => 'Rename a work area, change its package or tower, or stop using it.',
                     'steps' => [
                         'Click the pencil at the end of the row.',
-                        'Change the name, or choose Not in use under Status when the work there is finished.',
+                        'Change the name, the tower or the package, or choose Not in use under Status when the work there is finished.',
                         'Click Save.',
                     ],
+                    'result' => 'The Daily Manpower Report adds up the labour by package from the package of each work area.',
                     'permission' => 'manpower.zones.edit',
                 ],
                 [
-                    'text' => 'Delete a zone added by mistake.',
+                    'text' => 'Delete a work area added by mistake.',
                     'steps' => [
                         'Click the bin at the end of the row, then click Delete.',
                     ],
                     'permission' => 'manpower.zones.delete',
                 ],
                 [
-                    'text' => 'See the zones of one project.',
+                    'text' => 'See the work areas of one project.',
                     'steps' => [
                         'Choose the project in the project list at the top of the app.',
+                        'Package and Tower show what each work area is part of. A dash means it is an area of the whole project.',
                     ],
                     'permission' => 'manpower.zones.view',
                 ],

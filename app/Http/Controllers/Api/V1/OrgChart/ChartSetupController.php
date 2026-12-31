@@ -16,6 +16,7 @@ use App\Http\Resources\OrgChart\TowerResource;
 use App\Models\OrgChartSection;
 use App\Models\ProjectPackage;
 use App\Models\ProjectTower;
+use App\Models\ProjectZone;
 use App\Models\User;
 use App\Services\Manpower\ManpowerAccess;
 use App\Services\OrgChart\OrgChart;
@@ -139,6 +140,10 @@ final class ChartSetupController extends Controller
                 $posts > 0 ? $posts.($posts === 1 ? ' vacant post' : ' vacant posts') : null,
             ]);
             throw new DomainRuleViolation("{$part->name} still has ".implode(' and ', $has).'. Move them on the chart first.');
+        }
+        if (! $part instanceof OrgChartSection) {
+            // A work area that was part of it stays, as an area of the rest of the project.
+            ProjectZone::withTrashed()->where($column, $part->id)->toBase()->update([$column => null]);
         }
         $part->delete();
 

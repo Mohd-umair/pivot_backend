@@ -19,6 +19,9 @@ final class ZoneResource extends JsonResource
             'id' => $this->public_id,
             'project' => new ProjectResource($this->project),
             'name' => $this->name,
+            // The package and the tower it is part of; both null = an area of the whole project.
+            'package' => $this->package === null ? null : ['id' => $this->package->public_id, 'name' => $this->package->name],
+            'tower' => $this->tower === null ? null : ['id' => $this->tower->public_id, 'name' => $this->tower->name],
             'is_active' => $this->is_active,
         ];
     }
