@@ -24,7 +24,10 @@ final class StaffRequirementController extends Controller
         $project = $request->project();
 
         return response()->json(['data' => [
-            'rows' => $this->requirement->rows($project),
+            'rows' => $this->requirement->rows($project, $request->scope()),
+            // None: the project is not divided, and the numbers are typed for the whole project.
+            'packages' => $this->requirement->packages($project),
+            'outside' => $this->requirement->outside($project),
             'can_edit' => $access->can($user, 'org-chart.requirement.edit', $project->id),
             'most' => StaffRequirement::MOST,
         ]]);
@@ -32,6 +35,6 @@ final class StaffRequirementController extends Controller
 
     public function update(SaveRequirementRequest $request): JsonResponse
     {
-        return response()->json(['data' => $this->requirement->save($request->project(), $request->needs())]);
+        return response()->json(['data' => $this->requirement->save($request->project(), $request->needs(), $request->scope())]);
     }
 }

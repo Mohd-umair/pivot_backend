@@ -10,6 +10,8 @@ use App\Imports\Ppe\PpeWorkbook;
 use App\Models\Employee;
 use App\Models\OrgChartMember;
 use App\Models\Project;
+use App\Models\ProjectPackage;
+use App\Models\ProjectTower;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -21,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  *
  * @phpstan-type Problem array{row: int, message: string}
  * @phpstan-type Result array{saved: bool, new: int, changed: int, same: int, empty: int, problems: list<Problem>, problem_count: int}
- * @phpstan-type Row array{employee_no: string, reports_to: string, tower: string|null, section: string|null, shift: string|null}
+ * @phpstan-type Row array{employee_no: string, reports_to: string, package: string|null, tower: string|null, section: string|null, shift: string|null}
  */
 final readonly class OrgChartImport
 {
@@ -34,6 +36,7 @@ final readonly class OrgChartImport
         'Name' => ['employee name', 'full name'],
         'Designation' => ['position'],
         'Reports to' => ['reports to (employee no)', 'manager', 'manager no'],
+        'Package' => [],
         'Tower' => ['building'],
         'Department' => ['section'], // its name until 31 Dec 2026; old files still work
         'Shift' => [],
@@ -65,6 +68,7 @@ final readonly class OrgChartImport
         $known = $state->people->reject->isVacant()->keyBy('employee_id');
         $employees = $this->employees($project, $rows);
         $chartable = $this->people->of($project)->pluck('id')->flip();
+        $packages = $this->charts->packages($project)->where('is_active', true)->keyBy(static fn ($p): string => mb_strtolower($p->name));
         $towers = $this->charts->towers($project)->where('is_active', true)->keyBy(static fn ($t): string => mb_strtolower($t->name));
         $sections = $this->charts->sections($project)->keyBy(static fn ($s): string => mb_strtolower($s->name));
 
@@ -85,8 +89,10 @@ final readonly class OrgChartImport
                 $employee === null => "There is no employee {$number}, or they have left.",
                 $member === null && $employee->current_project_id !== $project->id => "{$number} is not on this project. If they work here too, add them on the chart page.",
                 $member === null && ! $chartable->has($employee->id) => "The designation of {$number} is not shown on charts.",
-                ($row['tower'] ?? '') !== '' && ! $towers->has(mb_strtolower((string) $row['tower'])) => "This project has no tower called \"{$row['tower']}\". Add it on Towers & departments first.",
-                ($row['section'] ?? '') !== '' && ! $sections->has(mb_strtolower((string) $row['section'])) => "This project has no department called \"{$row['section']}\". Add it on Towers & departments first.",
+                ($row['package'] ?? '') !== '' && ! $packages->has(mb_strtolower((string) $row['package'])) => "This project has no package called \"{$row['package']}\". Add it on Project setup first.",
+                ($row['tower'] ?? '') !== '' && ! $towers->has(mb_strtolower((string) $row['tower'])) => "This project has no tower called \"{$row['tower']}\". Add it on Project setup first.",
+                ($row['section'] ?? '') !== '' && ! $sections->has(mb_strtolower((string) $row['section'])) => "This project has no department called \"{$row['section']}\". Add it on Project setup first.",
+                ($clash = $this->otherPackage($row, $packages, $towers)) !== null => $clash,
                 ($row['shift'] ?? '') !== '' && WorkShift::tryFrom(mb_strtolower((string) $row['shift'])) === null => "The shift is \"{$row['shift']}\". Write Day or Night.",
                 default => null,
             };
@@ -100,6 +106,13 @@ final readonly class OrgChartImport
                 $values = [];
                 if ($row['tower'] !== null) {
                     $values['tower_id'] = $towers->get(mb_strtolower($row['tower']))?->id;
+                }
+                // In a tower: the package of that tower. Without one: the package the file names.
+                $tower = array_key_exists('tower_id', $values) ? $towers->firstWhere('id', $values['tower_id']) : $member?->tower;
+                if ($tower !== null) {
+                    $values['package_id'] = $tower->package_id;
+                } elseif ($row['package'] !== null) {
+                    $values['package_id'] = $packages->get(mb_strtolower($row['package']))?->id;
                 }
                 if ($row['section'] !== null) {
                     $values['section_id'] = $sections->get(mb_strtolower($row['section']))?->id;
@@ -145,6 +158,26 @@ final readonly class OrgChartImport
         }
 
         return $result;
+    }
+
+    /**
+     * A tower is part of one package: the file cannot put somebody in that tower and in another package.
+     *
+     * @param  Row  $row
+     * @param  Collection<string, ProjectPackage>  $packages
+     * @param  Collection<string, ProjectTower>  $towers
+     */
+    private function otherPackage(array $row, Collection $packages, Collection $towers): ?string
+    {
+        $tower = $towers->get(mb_strtolower((string) ($row['tower'] ?? '')));
+        $package = $packages->get(mb_strtolower((string) ($row['package'] ?? '')));
+        if ($tower === null || $package === null || $tower->package_id === $package->id) {
+            return null;
+        }
+
+        return $tower->package === null
+            ? "{$tower->name} is in no package, so the package cannot be {$package->name}. Leave Package empty, or put the tower in the package on Project setup."
+            : "{$tower->name} is part of the package {$tower->package->name}, not {$package->name}.";
     }
 
     /**
@@ -267,7 +300,7 @@ final readonly class OrgChartImport
             $optional = static fn (string $column): ?string => isset($columns[$column]) ? $value($column) : null;
             $out[$no] = [
                 'employee_no' => mb_strtoupper($value('Employee no')), 'reports_to' => mb_strtoupper($value('Reports to')),
-                'tower' => $optional('Tower'), 'section' => $optional('Department'), 'shift' => $optional('Shift'),
+                'package' => $optional('Package'), 'tower' => $optional('Tower'), 'section' => $optional('Department'), 'shift' => $optional('Shift'),
             ];
         }
         if ($out === []) {

@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Adds posts to a chart, puts people in them, moves them, empties and removes them.
  *
- * @phpstan-type Place array{tower_id: int|null, section_id: int|null, shift: WorkShift}
+ * @phpstan-type Place array{package_id?: int|null, tower_id: int|null, section_id: int|null, shift: WorkShift}
  * @phpstan-type Lines array{reports_to: string|null, leads_with?: string|null, coordinates_with?: string|null}
  * @phpstan-type Naming array{position_id: int|null, post_title: string|null}
  */
@@ -31,7 +31,7 @@ final readonly class ChartPlacement
      * @param  Lines  $lines  public ids of boxes of this chart; reports_to null = top of the chart.
      *                        A key that is left out changes nothing.
      * @param  Place  $place
-     * @param  bool  $withTeam  give everybody under them the same tower, section and shift
+     * @param  bool  $withTeam  give everybody under them the same package, tower, section and shift
      * @param  OrgChartMember|null  $into  a vacant post the one person takes: it stays where it is, with everybody under it
      */
     public function place(Project $project, Collection $employees, array $lines, array $place, bool $withTeam = false, ?OrgChartMember $into = null): void

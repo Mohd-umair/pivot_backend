@@ -18,12 +18,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int $id
  * @property string $public_id
  * @property int $project_id
+ * @property int|null $package_id the package this tower is part of; null = none
  * @property string $name
  * @property int $sort_order
  * @property bool $is_active
  * @property-read Project $project
+ * @property-read ProjectPackage|null $package
  */
-#[Fillable(['project_id', 'name', 'sort_order', 'is_active'])]
+#[Fillable(['project_id', 'package_id', 'name', 'sort_order', 'is_active'])]
 class ProjectTower extends Model
 {
     use AuditsChanges, HasPublicId, SoftDeletes, TracksAuthor;
@@ -45,5 +47,11 @@ class ProjectTower extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class)->withTrashed();
+    }
+
+    /** @return BelongsTo<ProjectPackage, $this> */
+    public function package(): BelongsTo
+    {
+        return $this->belongsTo(ProjectPackage::class, 'package_id');
     }
 }

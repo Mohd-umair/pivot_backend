@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int|null $reports_to_id another row of the same chart; null = top of the chart
  * @property int|null $leads_with_id the row this one leads a team together with: both work under the same person
  * @property int|null $coordinates_with_id a second person, shown with a dashed line
+ * @property int|null $package_id the package of its tower; a post without a tower can have one of its own
  * @property int|null $tower_id null = the whole project
  * @property int|null $section_id
  * @property WorkShift $shift
@@ -37,10 +38,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property-read Employee|null $employee
  * @property-read Position|null $position
  * @property-read OrgChartMember|null $manager
+ * @property-read ProjectPackage|null $package
  * @property-read ProjectTower|null $tower
  * @property-read OrgChartSection|null $section
  */
-#[Fillable(['project_id', 'employee_id', 'position_id', 'post_title', 'reports_to_id', 'leads_with_id', 'coordinates_with_id', 'tower_id', 'section_id', 'shift', 'is_shared'])]
+#[Fillable(['project_id', 'employee_id', 'position_id', 'post_title', 'reports_to_id', 'leads_with_id', 'coordinates_with_id', 'package_id', 'tower_id', 'section_id', 'shift', 'is_shared'])]
 class OrgChartMember extends Model
 {
     use AuditsChanges, HasPublicId, SoftDeletes, TracksAuthor;
@@ -106,6 +108,12 @@ class OrgChartMember extends Model
     public function manager(): BelongsTo
     {
         return $this->belongsTo(self::class, 'reports_to_id')->withTrashed();
+    }
+
+    /** @return BelongsTo<ProjectPackage, $this> */
+    public function package(): BelongsTo
+    {
+        return $this->belongsTo(ProjectPackage::class, 'package_id');
     }
 
     /** @return BelongsTo<ProjectTower, $this> */

@@ -9,6 +9,7 @@ use App\Models\OrgChartMember;
 use App\Models\OrgChartSection;
 use App\Models\Position;
 use App\Models\Project;
+use App\Models\ProjectPackage;
 use App\Models\ProjectTower;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
@@ -65,7 +66,33 @@ it('checks the file first, then saves the same result', function () {
     // A file from before the column was renamed: Section is read as Department.
     ($this->upload)([[2, 1, '', 'Civil', '']], true, ['Employee No', 'Reports to', 'Tower', 'Section', 'Shift'])->assertJson(['data' => ['changed' => 1]]);
     expect(OrgChartMember::query()->whereRelation('employee', 'employee_no', '2')->sole()->section?->name)->toBe('Civil');
-    ($this->upload)([[2, 1, '', 'Roads', '']], false)->assertJsonPath('data.problems.0.message', 'This project has no department called "Roads". Add it on Towers & departments first.');
+    ($this->upload)([[2, 1, '', 'Roads', '']], false)->assertJsonPath('data.problems.0.message', 'This project has no department called "Roads". Add it on Project setup first.');
+});
+
+it('reads the package: of the tower when there is one, of the file when there is none', function () {
+    [$north, $south] = array_map(fn (string $name): ProjectPackage => ProjectPackage::query()->create(['project_id' => $this->project->id, 'name' => $name]), ['North', 'South']);
+    ProjectTower::query()->where('name', 'Tower 1')->sole()->update(['package_id' => $north->id]);
+    ProjectTower::query()->create(['project_id' => $this->project->id, 'name' => 'Tower 2']);
+    $head = ['Employee No', 'Reports to', 'Package', 'Tower', 'Department', 'Shift'];
+    $package = fn (string $no): ?string => OrgChartMember::query()->whereRelation('employee', 'employee_no', $no)->sole()->package?->name;
+
+    ($this->upload)([[1, 'TOP', '', '', '', ''], [2, 1, '', 'Tower 1', '', ''], [3, 1, 'south', '', '', ''], [4, 1, 'North', 'Tower 1', '', '']], true, $head)
+        ->assertOk()->assertJson(['data' => ['new' => 4, 'problem_count' => 0]]);
+    expect([$package('1'), $package('2'), $package('3'), $package('4')])->toBe([null, 'North', 'South', 'North']);
+
+    $problems = ($this->upload)([[5, 1, 'South', 'Tower 1', '', ''], [6, 1, 'North', 'Tower 2', '', ''], [2, 1, 'West', '', '', '']], false, $head)->json('data.problems.*.message');
+    expect($problems)->toBe([
+        'Tower 1 is part of the package North, not South.',
+        'Tower 2 is in no package, so the package cannot be North. Leave Package empty, or put the tower in the package on Project setup.',
+        'This project has no package called "West". Add it on Project setup first.',
+    ]);
+
+    // A file without the column changes no package; the list that is downloaded has it.
+    ($this->upload)([[3, 1, '', '', '']], true)->assertJson(['data' => ['same' => 1]]);
+    expect($package('3'))->toBe('South');
+    $file = $this->get('/api/v1/org-chart/list.xlsx?project='.$this->project->public_id)->assertOk()->baseResponse->getFile()->getPathname();
+    $rows = collect((new PpeWorkbook($file))->rows('Organisation chart'))->keyBy(fn (array $r): string => $r[0]);
+    expect($rows['Employee no'][4])->toBe('Package')->and($rows['3'][4])->toBe('South')->and($rows['2'][4])->toBe('North');
 });
 
 it('lists the rows it cannot use and saves the others', function () {
@@ -115,8 +142,8 @@ it('downloads the people as a list the upload reads back', function () {
     $file = $this->get('/api/v1/org-chart/list.xlsx?project='.$this->project->public_id)->assertOk()->baseResponse->getFile()->getPathname();
     $rows = array_values((new PpeWorkbook($file))->rows('Organisation chart'));
     expect($rows)->toHaveCount(7)
-        ->and(array_slice($rows[2], 3))->toBe(['1', 'Tower 1', 'Civil', 'Night'])
-        ->and(array_slice($rows[3], 3))->toBe(['', '', '', '']);
+        ->and(array_slice($rows[2], 3))->toBe(['1', '', 'Tower 1', 'Civil', 'Night'])
+        ->and(array_slice($rows[3], 3))->toBe(['', '', '', '', '']);
 
     $this->postJson('/api/v1/org-chart/import', [
         'project' => $this->project->public_id, 'file' => new UploadedFile($file, 'chart.xlsx', null, null, true), 'save' => true,

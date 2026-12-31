@@ -14,6 +14,10 @@ final class TowerResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        return ['id' => $this->public_id, 'name' => $this->name, 'sort_order' => $this->sort_order, 'is_active' => $this->is_active];
+        return [
+            'id' => $this->public_id, 'name' => $this->name, 'sort_order' => $this->sort_order, 'is_active' => $this->is_active,
+            // The package it is part of; null = none.
+            'package' => $this->package?->public_id,
+        ];
     }
 }

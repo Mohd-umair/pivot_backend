@@ -6,35 +6,45 @@ namespace App\Http\Controllers\Api\V1\OrgChart;
 
 use App\Exceptions\DomainRuleViolation;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\OrgChart\PackageRequest;
 use App\Http\Requests\OrgChart\SectionRequest;
 use App\Http\Requests\OrgChart\SetupRequest;
 use App\Http\Requests\OrgChart\TowerRequest;
+use App\Http\Resources\OrgChart\PackageResource;
 use App\Http\Resources\OrgChart\SectionResource;
 use App\Http\Resources\OrgChart\TowerResource;
 use App\Models\OrgChartSection;
+use App\Models\ProjectPackage;
 use App\Models\ProjectTower;
 use App\Models\User;
 use App\Services\Manpower\ManpowerAccess;
 use App\Services\OrgChart\OrgChart;
+use App\Services\OrgChart\ProjectPackages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
-/** Towers and sections of a project, on the projects where the user holds org-chart.towers. */
+/** Packages, towers and departments of a project, on the projects where the user holds org-chart.towers. */
 final class ChartSetupController extends Controller
 {
-    public function __construct(private readonly OrgChart $charts, private readonly ManpowerAccess $access) {}
+    public function __construct(private readonly OrgChart $charts, private readonly ManpowerAccess $access, private readonly ProjectPackages $packages) {}
 
-    /** Both lists at once, in the order the chart shows them, with how many people each has. */
+    /** The three lists at once, in the order the chart shows them, with how many people each has. */
     public function index(SetupRequest $request): JsonResponse
     {
         $project = $request->project();
         $people = $this->charts->state($project)->placed->reject->isVacant();
+        $inPackage = $people->countBy('package_id');
         $inTower = $people->countBy('tower_id');
         $inSection = $people->countBy('section_id');
+        $towers = $this->charts->towers($project);
+        $towersIn = $towers->countBy('package_id');
 
         return response()->json(['data' => [
-            'towers' => $this->charts->towers($project)->map(static fn (ProjectTower $t): array => [
+            'packages' => $this->charts->packages($project)->map(static fn (ProjectPackage $p): array => [
+                ...(new PackageResource($p))->resolve(), 'towers' => $towersIn->get($p->id, 0), 'people' => $inPackage->get($p->id, 0),
+            ]),
+            'towers' => $towers->map(static fn (ProjectTower $t): array => [
                 ...(new TowerResource($t))->resolve(), 'people' => $inTower->get($t->id, 0),
             ]),
             'sections' => $this->charts->sections($project)->map(static fn (OrgChartSection $s): array => [
@@ -43,16 +53,35 @@ final class ChartSetupController extends Controller
         ]]);
     }
 
+    public function storePackage(PackageRequest $request): JsonResponse
+    {
+        $package = ProjectPackage::query()->create($request->attributesToSave());
+
+        return $this->withTowers($request, $package)->response()->setStatusCode(201);
+    }
+
+    public function updatePackage(PackageRequest $request, ProjectPackage $package): PackageResource
+    {
+        $package->update($request->attributesToSave());
+
+        return $this->withTowers($request, $package);
+    }
+
+    public function destroyPackage(Request $request, ProjectPackage $package): Response
+    {
+        return $this->destroy($request, $package, 'package_id');
+    }
+
     public function storeTower(TowerRequest $request): JsonResponse
     {
-        return (new TowerResource(ProjectTower::query()->create($request->attributesToSave())))->response()->setStatusCode(201);
+        return $this->inPackage($request, ProjectTower::query()->create($request->attributesToSave()))->response()->setStatusCode(201);
     }
 
     public function updateTower(TowerRequest $request, ProjectTower $tower): TowerResource
     {
         $tower->update($request->attributesToSave());
 
-        return new TowerResource($tower);
+        return $this->inPackage($request, $tower);
     }
 
     public function destroyTower(Request $request, ProjectTower $tower): Response
@@ -77,11 +106,32 @@ final class ChartSetupController extends Controller
         return $this->destroy($request, $section, 'section_id');
     }
 
-    private function destroy(Request $request, ProjectTower|OrgChartSection $part, string $column): Response
+    private function withTowers(PackageRequest $request, ProjectPackage $package): PackageResource
+    {
+        if (($towers = $request->towers()) !== null) {
+            $this->packages->setTowers($package, $towers);
+        }
+
+        return new PackageResource($package);
+    }
+
+    private function inPackage(TowerRequest $request, ProjectTower $tower): TowerResource
+    {
+        if ($request->saysPackage()) {
+            $this->packages->assign($tower, $request->package());
+        }
+
+        return new TowerResource($tower->loadMissing('package'));
+    }
+
+    private function destroy(Request $request, ProjectPackage|ProjectTower|OrgChartSection $part, string $column): Response
     {
         /** @var User $user */
         $user = $request->user();
         abort_unless($this->access->can($user, 'org-chart.towers.delete', $part->project_id), 403);
+        if ($part instanceof ProjectPackage && ($towers = $part->towers()->count()) > 0) {
+            throw new DomainRuleViolation("{$part->name} still has {$towers} ".($towers === 1 ? 'tower' : 'towers').'. Take them out of the package first.');
+        }
         [$posts, $people] = $this->charts->state($part->project)->people->where($column, $part->id)->partition->isVacant()->map->count();
         if ($people + $posts > 0) {
             $has = array_filter([

@@ -477,14 +477,14 @@ return [
                     ],
                 ],
                 'towers' => [
-                    'label' => 'Towers and departments',
-                    'description' => 'Towers and departments (coloured blocks) of a project',
+                    'label' => 'Project setup',
+                    'description' => 'Packages, towers and departments of a project',
                     'needs' => ['employees.list.view'],
                     'actions' => [
-                        'view' => ['description' => 'Open Towers & departments: the towers and departments of a project, with how many people each has.'],
-                        'add' => ['description' => 'Add a tower or a department.'],
-                        'edit' => ['description' => 'Change a tower or a department, or set a tower to Not in use.'],
-                        'delete' => ['description' => 'Delete a tower or a department that has nobody.'],
+                        'view' => ['description' => 'Open Project setup: the packages, towers and departments of a project, with how many people each has.'],
+                        'add' => ['description' => 'Add a package, a tower or a department.'],
+                        'edit' => ['description' => 'Change a package, a tower or a department, put a tower in a package, or set a package or a tower to Not in use.'],
+                        'delete' => ['description' => 'Delete a package, a tower or a department that has nobody.'],
                     ],
                 ],
                 'candidates' => [

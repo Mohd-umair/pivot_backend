@@ -21,7 +21,7 @@ use Maatwebsite\Excel\Concerns\WithTitle;
 
 /**
  * The people of a project as the import reads them back: those on the chart
- * with their manager and tower, then those without a place, to be filled in.
+ * with their manager, package and tower, then those without a place, to be filled in.
  * A vacant post has no employee number, so it is not in the list; somebody who
  * works under one has an empty "Reports to", which the import leaves as it is.
  */
@@ -41,9 +41,9 @@ final class OrgChartExport implements FromArray, WithColumnWidths, WithCustomVal
             ...$placed->merge($waiting)->map(static function (OrgChartMember $m) use ($state): array {
                 $manager = $m->reports_to_id === null ? OrgChartImport::TOP : $state->people->get($m->reports_to_id)?->holder()?->employee_no;
 
-                return [...self::person($m->employee), $manager, $m->tower?->name, $m->section?->name, ucfirst($m->shift->value)];
+                return [...self::person($m->employee), $manager, $m->package?->name, $m->tower?->name, $m->section?->name, ucfirst($m->shift->value)];
             })->values()->all(),
-            ...$this->charts->newcomers($this->project, $state)->map(static fn (Employee $e): array => [...self::person($e), null, null, null, null])->values()->all(),
+            ...$this->charts->newcomers($this->project, $state)->map(static fn (Employee $e): array => [...self::person($e), null, null, null, null, null])->values()->all(),
         ];
     }
 
@@ -62,7 +62,7 @@ final class OrgChartExport implements FromArray, WithColumnWidths, WithCustomVal
     /** @return array<string, int> */
     public function columnWidths(): array
     {
-        return SheetLayout::widths([14, 34, 34, 14, 20, 24, 10]);
+        return SheetLayout::widths([14, 34, 34, 14, 24, 20, 24, 10]);
     }
 
     /** @return array<class-string, callable> */

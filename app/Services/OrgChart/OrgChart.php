@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\OrgChartMember;
 use App\Models\OrgChartSection;
 use App\Models\Project;
+use App\Models\ProjectPackage;
 use App\Models\ProjectTower;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -23,7 +24,7 @@ final readonly class OrgChart
     public function state(Project $project): ChartState
     {
         $members = OrgChartMember::query()->where('project_id', $project->id)
-            ->with(['employee.position', 'employee.currentProject', 'position', 'tower', 'section'])->orderBy('id')->get();
+            ->with(['employee.position', 'employee.currentProject', 'position', 'package', 'tower', 'section'])->orderBy('id')->get();
 
         return new ChartState($members->toBase()->keyBy('id'));
     }
@@ -40,10 +41,16 @@ final readonly class OrgChart
             ->orderBy('full_name')->get();
     }
 
+    /** @return Collection<int, ProjectPackage> */
+    public function packages(Project $project): Collection
+    {
+        return ProjectPackage::query()->where('project_id', $project->id)->orderBy('sort_order')->orderBy('id')->get();
+    }
+
     /** @return Collection<int, ProjectTower> */
     public function towers(Project $project): Collection
     {
-        return ProjectTower::query()->where('project_id', $project->id)->orderBy('sort_order')->orderBy('id')->get();
+        return ProjectTower::query()->where('project_id', $project->id)->with('package')->orderBy('sort_order')->orderBy('id')->get();
     }
 
     /** @return Collection<int, OrgChartSection> */

@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\OrgChartMember;
 use App\Models\Position;
 use App\Models\Project;
+use App\Models\ProjectPackage;
 use App\Models\ProjectTower;
 use App\Models\StoredFile;
 use Illuminate\Support\Facades\Storage;
@@ -175,6 +176,83 @@ it('keeps towers per project, in their order', function () {
     $this->putJson("/api/v1/org-chart/towers/{$other->public_id}", ['name' => 'X'])->assertForbidden();
     $this->deleteJson("/api/v1/org-chart/towers/{$other->public_id}")->assertForbidden();
     ($this->put)([$this->pm], null, ['tower' => $other->public_id])->assertJsonValidationErrors('tower');
+});
+
+it('keeps packages per project, with the towers that are part of each', function () {
+    $this->actingAs($this->editor);
+    $body = fn (array $over = []): array => ['project' => $this->p1->public_id, 'name' => 'Tower 1', ...$over];
+    $t1 = $this->postJson('/api/v1/org-chart/towers', $body())->assertCreated()->assertJsonPath('data.package', null)->json('data.id');
+    $t2 = $this->postJson('/api/v1/org-chart/towers', $body(['name' => 'Retail blocks']))->json('data.id');
+    $t3 = $this->postJson('/api/v1/org-chart/towers', $body(['name' => 'Cooling plant']))->json('data.id');
+
+    // A package can be made with its towers ticked, and a tower can name its package.
+    $north = $this->postJson('/api/v1/org-chart/packages', $body(['name' => ' Package  T1 ', 'towers' => [$t1]]))
+        ->assertCreated()->assertJsonPath('data.name', 'Package T1')->assertJsonPath('data.sort_order', 1)->json('data.id');
+    $low = $this->postJson('/api/v1/org-chart/packages', $body(['name' => 'GF to B5']))->assertCreated()->assertJsonPath('data.sort_order', 2)->json('data.id');
+    $this->postJson('/api/v1/org-chart/packages', $body(['name' => 'package t1']))->assertJsonValidationErrors('name');
+    $this->putJson("/api/v1/org-chart/towers/{$t2}", ['name' => 'Retail blocks', 'package' => $low])->assertOk()->assertJsonPath('data.package', $low);
+    $this->postJson('/api/v1/org-chart/towers', $body(['name' => 'Basements', 'package' => $low]))->assertCreated()->assertJsonPath('data.package', $low);
+    // Saving a tower without saying its package leaves it where it is.
+    $this->putJson("/api/v1/org-chart/towers/{$t2}", ['name' => 'Retail blocks', 'is_active' => true])->assertOk()->assertJsonPath('data.package', $low);
+
+    $setup = fn (): array => $this->getJson('/api/v1/org-chart/setup?project='.$this->p1->public_id)->assertOk()->json('data');
+    expect(collect($setup()['packages'])->map(fn (array $p): array => [$p['name'], $p['towers'], $p['people']])->all())->toBe([['Package T1', 1, 0], ['GF to B5', 2, 0]])
+        ->and(collect($setup()['towers'])->pluck('package', 'name')->all())->toBe(['Tower 1' => $north, 'Retail blocks' => $low, 'Cooling plant' => null, 'Basements' => $low])
+        ->and(($this->chart)()->json('data.packages.*.name'))->toBe(['Package T1', 'GF to B5']);
+
+    // The ticked towers are the towers of the package: one that is left out goes out of it.
+    $this->putJson("/api/v1/org-chart/packages/{$low}", ['name' => 'GF to B5', 'towers' => [$t2, $t3], 'is_active' => false])->assertOk()->assertJsonPath('data.is_active', false);
+    expect(collect($setup()['towers'])->pluck('package', 'name')->all())->toBe(['Tower 1' => $north, 'Retail blocks' => $low, 'Cooling plant' => $low, 'Basements' => null]);
+    $this->putJson("/api/v1/org-chart/towers/{$t3}", ['name' => 'Cooling plant', 'package' => null])->assertOk()->assertJsonPath('data.package', null);
+
+    $this->deleteJson("/api/v1/org-chart/packages/{$low}")->assertStatus(422)->assertJsonPath('message', 'GF to B5 still has 1 tower. Take them out of the package first.');
+    $this->putJson("/api/v1/org-chart/packages/{$low}", ['name' => 'GF to B5', 'towers' => []])->assertOk();
+    $this->deleteJson("/api/v1/org-chart/packages/{$low}")->assertNoContent();
+
+    // Only of the user's own projects, and only towers and packages of the same project.
+    $other = ProjectPackage::query()->create(['project_id' => $this->p2->id, 'name' => 'Elsewhere']);
+    $tower = ProjectTower::query()->create(['project_id' => $this->p2->id, 'name' => 'Far tower']);
+    $this->postJson('/api/v1/org-chart/packages', $body(['project' => $this->p2->public_id]))->assertForbidden();
+    $this->putJson("/api/v1/org-chart/packages/{$other->public_id}", ['name' => 'X'])->assertForbidden();
+    $this->deleteJson("/api/v1/org-chart/packages/{$other->public_id}")->assertForbidden();
+    $this->putJson("/api/v1/org-chart/towers/{$t1}", ['name' => 'Tower 1', 'package' => $other->public_id])->assertJsonValidationErrors('package');
+    $this->putJson("/api/v1/org-chart/packages/{$north}", ['name' => 'Package T1', 'towers' => [$tower->public_id]])->assertJsonValidationErrors('towers');
+});
+
+it('puts a post in the package of its tower, or in a package of its own without a tower', function () {
+    $this->actingAs($this->editor);
+    ($this->build)();
+    $body = fn (array $over = []): array => ['project' => $this->p1->public_id, ...$over];
+    $north = $this->postJson('/api/v1/org-chart/packages', $body(['name' => 'North']))->json('data.id');
+    $south = $this->postJson('/api/v1/org-chart/packages', $body(['name' => 'South']))->json('data.id');
+    $tower = $this->postJson('/api/v1/org-chart/towers', $body(['name' => 'Tower 1', 'package' => $north]))->json('data.id');
+    $package = fn (string $no): ?string => collect(($this->chart)()->json('data.members'))->firstWhere('person.employee_no', $no)['package'];
+
+    // In a tower: the package of the tower, whatever the request says. The team follows.
+    ($this->put)([$this->engineer], $this->pm, ['tower' => $tower, 'package' => $south, 'with_team' => true])->assertNoContent();
+    expect([$package('1'), $package('2'), $package('3'), $package('5')])->toBe([null, $north, $north, $north]);
+    // Without a tower: the package that was chosen; left out, the package stays.
+    ($this->put)([$this->pm], null, ['package' => $south])->assertNoContent();
+    ($this->put)([$this->pm])->assertNoContent();
+    expect($package('1'))->toBe($south);
+    ($this->put)([$this->pm], null, ['package' => null])->assertNoContent();
+    expect($package('1'))->toBeNull();
+    ($this->put)([$this->pm], null, ['package' => ProjectPackage::query()->create(['project_id' => $this->p2->id, 'name' => 'Far'])->public_id])->assertJsonValidationErrors('package');
+
+    // A vacant post has a package too.
+    $post = $this->postJson('/api/v1/org-chart/posts', $body(['title' => 'Planner', 'reports_to' => $this->pm->public_id, 'tower' => null, 'section' => null, 'shift' => 'day', 'package' => $south]))->assertCreated()->json('data.id');
+    expect(collect(($this->chart)()->json('data.members'))->firstWhere('id', $post)['package'])->toBe($south);
+    expect(collect($this->getJson('/api/v1/org-chart/setup?project='.$this->p1->public_id)->json('data.packages'))->pluck('people', 'name')->all())->toBe(['North' => 4, 'South' => 0]);
+
+    // The tower moves to another package: its posts move with it. Out of every package: they have none.
+    $this->putJson("/api/v1/org-chart/towers/{$tower}", ['name' => 'Tower 1', 'package' => $south])->assertOk();
+    expect([$package('2'), $package('4')])->toBe([$south, $south]);
+    $this->deleteJson("/api/v1/org-chart/packages/{$south}")->assertStatus(422)->assertJsonPath('message', 'South still has 1 tower. Take them out of the package first.');
+    $this->putJson("/api/v1/org-chart/packages/{$south}", ['name' => 'South', 'towers' => []])->assertOk();
+    expect([$package('2'), $package('4')])->toBe([null, null]);
+    // Only the vacant post is left in it.
+    $this->deleteJson("/api/v1/org-chart/packages/{$south}")->assertStatus(422)->assertJsonPath('message', 'South still has 1 vacant post. Move them on the chart first.');
+    $this->deleteJson("/api/v1/org-chart/packages/{$north}")->assertNoContent();
 });
 
 it('shares a person of another project, only one the user may see', function () {

@@ -19,7 +19,7 @@ use stdClass;
  * designation of the post, each with the project they are on now and the post
  * they hold on a chart. The app does not decide who is free; the user looks and chooses.
  *
- * @phpstan-type Held array{project: string, post: string}
+ * @phpstan-type Held array{project: string, post: string, package: string|null}
  */
 final readonly class ChartCandidates
 {
@@ -87,15 +87,19 @@ final readonly class ChartCandidates
             ->join('employees as e', static fn (JoinClause $join) => $join->on('e.id', '=', 'm.employee_id')->whereNull('e.deleted_at'))
             ->join('projects as p', 'p.id', '=', 'm.project_id')
             ->leftJoin('positions as d', 'd.id', '=', 'm.position_id')
+            ->leftJoin('project_packages as k', static fn (JoinClause $join) => $join->on('k.id', '=', 'm.package_id')->whereNull('k.deleted_at'))
             ->whereNull('m.deleted_at')->where('e.company_id', $companyId)->where('e.status', '!=', EmployeeStatus::Left->value)
             // The same rule as OrgChartMember::isVacant().
             ->where(static fn ($holds) => $holds->where('m.is_shared', true)->orWhereColumn('e.current_project_id', 'm.project_id'))
             ->orderBy('p.code')->orderBy('m.id')
-            ->get(['e.id as employee', 'p.code as project', 'm.post_title as name', 'd.title as designation']);
+            ->get(['e.id as employee', 'p.code as project', 'm.post_title as name', 'd.title as designation', 'k.name as package']);
 
         $held = [];
         foreach ($rows as $row) {
-            $held[(int) $row->employee][] = ['project' => (string) $row->project, 'post' => (string) ($row->name ?? $row->designation ?? 'Post')];
+            $held[(int) $row->employee][] = [
+                'project' => (string) $row->project, 'post' => (string) ($row->name ?? $row->designation ?? 'Post'),
+                'package' => $row->package === null ? null : (string) $row->package,
+            ];
         }
 
         return $held;

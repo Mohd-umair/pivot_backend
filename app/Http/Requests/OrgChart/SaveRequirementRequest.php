@@ -11,6 +11,8 @@ use Illuminate\Validation\Validator;
 /** How many posts of each designation the project needs: `needs` is a list of {position, count}. */
 final class SaveRequirementRequest extends ChartRequest
 {
+    use ReadsRequirementScope;
+
     /** @var array<int, int> */
     private array $needs = [];
 
@@ -23,6 +25,7 @@ final class SaveRequirementRequest extends ChartRequest
     public function rules(): array
     {
         return [
+            ...$this->scopeRules(),
             'needs' => ['required', 'array', 'max:1000'],
             'needs.*.position' => ['required', 'string', 'ulid', 'distinct'],
             'needs.*.count' => ['required', 'integer', 'min:0', 'max:'.StaffRequirement::MOST],
@@ -48,6 +51,7 @@ final class SaveRequirementRequest extends ChartRequest
             if ($validator->errors()->isNotEmpty()) {
                 return;
             }
+            $this->readScope($validator);
             $counts = $this->collect('needs')->pluck('count', 'position');
             $ids = Position::query()->whereIn('public_id', $counts->keys())->pluck('id', 'public_id');
             if ($ids->count() !== $counts->count()) {

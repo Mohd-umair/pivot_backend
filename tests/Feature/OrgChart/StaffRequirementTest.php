@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\OrgChartMember;
 use App\Models\Position;
 use App\Models\Project;
+use App\Models\ProjectPackage;
 use App\Models\StoredFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -28,10 +29,12 @@ beforeEach(function () {
         ->onProject($project ?? $this->p1)->create(['position_id' => ($this->position)($title)->id, 'contract_type' => $contract]);
     $this->designations = fn (): array => collect($this->getJson('/api/v1/org-chart/designations')->assertOk()->json('data'))
         ->mapWithKeys(fn (array $d): array => [$d['title'] => [$d['works_under']['title'] ?? null, $d['works_under_source']]])->all();
-    $this->rows = fn (?Project $p = null): array => collect($this->getJson('/api/v1/org-chart/requirement?project='.($p ?? $this->p1)->public_id)->assertOk()->json('data.rows'))
-        ->keyBy('title')->all();
-    $this->save = fn (array $needs, ?Project $p = null) => $this->putJson('/api/v1/org-chart/requirement', [
+    $this->rows = fn (?Project $p = null, ?string $package = null): array => collect(
+        $this->getJson('/api/v1/org-chart/requirement?project='.($p ?? $this->p1)->public_id.($package === null ? '' : '&package='.$package))->assertOk()->json('data.rows'),
+    )->keyBy('title')->all();
+    $this->save = fn (array $needs, ?Project $p = null, ?string $package = null) => $this->putJson('/api/v1/org-chart/requirement', [
         'project' => ($p ?? $this->p1)->public_id,
+        ...($package === null ? [] : ['package' => $package]),
         'needs' => collect($needs)->map(fn (int $count, string $title): array => ['position' => ($this->position)($title)->public_id, 'count' => $count])->values()->all(),
     ]);
     /** title of a designation => how many of its posts stand under each post above, e.g. ['Site Engineer' => [4, 4, 4]] */
@@ -193,6 +196,57 @@ it('takes vacant posts away for a lower number, and never a post with a person',
     expect(($this->rows)())->not->toHaveKey('Foreman');
 });
 
+it('keeps the numbers per package when the project is divided into packages', function () {
+    ($this->position)('Project Director');
+    ($this->position)('Project Manager', 'Project Director');
+    ($this->position)('Site Engineer', 'Project Manager');
+    ($this->position)('Foreman', 'Site Engineer');
+    [$t1, $t2] = array_map(fn (string $name): ProjectPackage => ProjectPackage::query()->create(['project_id' => $this->p1->id, 'name' => $name]), ['T1', 'T2']);
+    $elsewhere = ProjectPackage::query()->create(['project_id' => $this->p2->id, 'name' => 'T9']);
+
+    $this->actingAs(userWith(REQUIREMENT, $this->p1));
+    $this->getJson('/api/v1/org-chart/requirement?project='.$this->p1->public_id)->assertOk()
+        ->assertJsonPath('data.packages', [['id' => $t1->public_id, 'name' => 'T1', 'posts' => 0], ['id' => $t2->public_id, 'name' => 'T2', 'posts' => 0]])
+        ->assertJsonPath('data.outside', 0);
+
+    // The whole project is the sum of its packages: a number is typed for a package, or for no package.
+    ($this->save)(['Project Director' => 1])->assertJsonValidationErrors(['package' => 'Choose a package first']);
+    ($this->save)(['Project Director' => 1], package: $elsewhere->public_id)->assertJsonValidationErrors(['package' => 'Choose a package of this project.']);
+    ($this->save)(['Project Director' => 1], package: 'none')->assertOk()->assertJsonPath('data.added', 1);
+    ($this->save)(['Project Manager' => 1, 'Site Engineer' => 2, 'Foreman' => 4], package: $t1->public_id)->assertOk()->assertJsonPath('data.added', 7);
+    ($this->save)(['Project Manager' => 1, 'Foreman' => 3], package: $t2->public_id)->assertOk()->assertJsonPath('data.added', 4);
+
+    // A post stands under a post of its own package; a package without one, under the posts of the whole project.
+    expect(($this->spread)('Project Manager'))->toBe(['Project Director' => [2]])
+        ->and(($this->spread)('Site Engineer'))->toBe(['Project Manager' => [2]])
+        ->and(($this->spread)('Foreman'))->toBe(['Site Engineer' => [2, 2], 'Project Manager' => [3]])
+        ->and(OrgChartMember::query()->where('package_id', $t2->id)->count())->toBe(4)
+        ->and(OrgChartMember::query()->whereNull('package_id')->count())->toBe(1);
+
+    // Every package has the same list; the numbers are its own, and the whole project adds them up.
+    expect(($this->rows)(package: $t1->public_id)['Foreman'])->toMatchArray(['posts' => 4, 'vacant' => 4])
+        ->and(($this->rows)(package: $t2->public_id)['Foreman']['posts'])->toBe(3)
+        ->and(($this->rows)(package: $t2->public_id)['Site Engineer']['posts'])->toBe(0)
+        ->and(($this->rows)(package: 'none')['Project Director']['posts'])->toBe(1)
+        ->and(($this->rows)(package: 'none')['Foreman']['posts'])->toBe(0)
+        ->and(($this->rows)()['Foreman']['posts'])->toBe(7)
+        ->and(($this->rows)()['Project Manager']['posts'])->toBe(2);
+    $this->getJson('/api/v1/org-chart/requirement?project='.$this->p1->public_id)->assertOk()
+        ->assertJsonPath('data.packages.0.posts', 7)->assertJsonPath('data.packages.1.posts', 4)->assertJsonPath('data.outside', 1);
+    $this->getJson('/api/v1/org-chart/requirement?project='.$this->p1->public_id.'&package='.$elsewhere->public_id)->assertJsonValidationErrors('package');
+
+    // A lower number takes the vacant posts of that package only.
+    ($this->save)(['Foreman' => 1], package: $t2->public_id)->assertOk()->assertJsonPath('data', ['added' => 0, 'removed' => 2]);
+    expect(($this->rows)(package: $t1->public_id)['Foreman']['posts'])->toBe(4)
+        ->and(($this->rows)()['Foreman']['posts'])->toBe(5);
+
+    // More engineers for T2 later: they stand under the project manager of T2, not under the one of T1.
+    ($this->save)(['Site Engineer' => 2], package: $t2->public_id)->assertOk();
+    $engineers = OrgChartMember::query()->with('manager')->where('package_id', $t2->id)->where('position_id', ($this->position)('Site Engineer')->id)->get();
+    expect($engineers)->toHaveCount(2)
+        ->and($engineers->map(fn (OrgChartMember $m): ?int => $m->manager?->package_id)->unique()->all())->toBe([$t2->id]);
+});
+
 it('asks for the permission on that project', function () {
     ($this->position)('Project Manager');
     ($this->person)('Project Manager');
@@ -243,7 +297,7 @@ it('offers the people of the whole company for a vacant post, with their project
         ->and(array_map(fn (array $p): array => [$p['id'], $p['group'], $p['project']['code'], $p['holds']], $found['people']))->toBe([
             [$waiting->public_id, 'here', 'P901', []],
             [$free->public_id, 'free', 'P902', []],
-            [$placed->public_id, 'placed', 'P902', [['project' => 'P902', 'post' => 'Foreman']]],
+            [$placed->public_id, 'placed', 'P902', [['project' => 'P902', 'post' => 'Foreman', 'package' => null]]],
         ])
         ->and($list(['search' => $free->employee_no])->json('data.people.*.id'))->toBe([$free->public_id])
         ->and($list(['others' => 1])->json('data.people.*.id'))->toContain($engineer->public_id)

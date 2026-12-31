@@ -826,6 +826,7 @@ return [
                         'Click Posts at the top of the page.',
                         'The first line says how many posts the chart has, how many are filled and how many are vacant.',
                         'The list has one row for every position: Posts is how many the chart has, Filled is how many have somebody in them, Vacant is how many nobody holds. The positions with the most vacant posts come first.',
+                        'If the project has packages, choose one under Package to count only the posts of that package.',
                         'If the project has towers, choose one under Tower to count only the posts of that tower.',
                         'Click Close.',
                     ],
@@ -839,6 +840,15 @@ return [
                         'To find is how many vacant posts are left after that. For those, somebody must come from another project or be recruited.',
                     ],
                     'permission' => 'org-chart.chart.edit',
+                ],
+                [
+                    'text' => 'See one package only.',
+                    'steps' => [
+                        'If the project has packages, their names stand in a row above the towers. Click the name of a package. The number is how many people work in it; vacant posts are counted apart.',
+                        'The chart shows the posts of that package only, and the row below shows the towers of that package.',
+                        'Click All packages to see the whole project again.',
+                    ],
+                    'permission' => 'org-chart.chart.view',
                 ],
                 [
                     'text' => 'See one tower only.',
@@ -882,17 +892,17 @@ return [
                         'If the list is long, use Position, Status or Contract at the top. They make this list shorter too.',
                         'Tick one or more people who work under the same person, then click Place.',
                         'Under Works under, choose their manager. For the head of the project choose Top of the chart (head of the project).',
-                        'Choose the tower, the department and the shift if you use them, then click Save.',
+                        'Choose the package, the tower, the department and the shift if you use them, then click Save. When you choose a tower, Package fills in by itself with the package of that tower.',
                     ],
                     'result' => 'The people move from the list to the chart. Each of them gets a post of their own position.',
                     'permission' => 'org-chart.chart.edit',
                 ],
                 [
-                    'text' => 'Change who somebody works under, or their tower.',
+                    'text' => 'Change who somebody works under, or their package or tower.',
                     'steps' => [
                         'Click the box of the person.',
-                        'Change Works under, Tower, Department or Shift.',
-                        'Everybody under them moves with them. To give the whole team the same tower, department and shift too, tick Also for everybody under them.',
+                        'Change Works under, Package, Tower, Department or Shift. Somebody in a tower is in the package of that tower, so Package can only be changed when Tower says Whole project.',
+                        'Everybody under them moves with them. To give the whole team the same package, tower, department and shift too, tick Also for everybody under them.',
                         'Click Save.',
                     ],
                     'permission' => 'org-chart.chart.edit',
@@ -903,7 +913,7 @@ return [
                         'Put the mouse on the name in the box of the person, hold the left mouse button down and move the mouse. A small dark label with their name follows the mouse. This works with a mouse, not with a finger on a touch screen.',
                         'Move the mouse onto the box of the person they should work under. That box gets a blue frame. If the box is out of sight, hold the mouse near the edge of the chart and the chart moves along.',
                         'Let the mouse button go. A popup opens, and Works under already shows the person you chose. Nothing is saved yet.',
-                        'Check Tower, Department and Shift, then click Save. Click Cancel to leave everything as it was.',
+                        'Check Package, Tower, Department and Shift, then click Save. Click Cancel to leave everything as it was.',
                         'In the same way you can take a name from the Not placed yet list onto a box. If several people are ticked in the list and you take one of them, all the ticked people come along.',
                         'A box gets no blue frame if the person works under it already, or if it is their own box or a box of their own team. To stop while the button is still down, press Esc.',
                     ],
@@ -938,7 +948,8 @@ return [
                         'Under Position, choose the designation the post needs. Type a few letters in the search box of the list to find it.',
                         'Leave Name of the post empty, unless the post has a name of its own, for example Foreman Tower A. If the position is not in the list, choose Not in the list (type a name below) and type the name there.',
                         'Under How many posts, type how many of this post the project needs, for example 10 for ten foremen. You can add up to 50 at a time.',
-                        'Under Works under, choose the post above it. Choose the tower, the department and the shift if you use them.',
+                        'Under Works under, choose the post above it. Choose the package, the tower, the department and the shift if you use them.',
+                        'For a post of a package that belongs to no tower, for example the manager of the package, choose the package under Package and leave Tower on Whole project.',
                         'Click Save.',
                     ],
                     'result' => 'The chart shows a striped box with the word Vacant for every post. You can add more posts under a vacant post, so the whole chart can be ready before the people come.',
@@ -949,7 +960,7 @@ return [
                     'steps' => [
                         'Click the striped box of the post.',
                         'To give it to somebody: under Give the post to, choose the person, then click Save. The list has the people from Not placed yet; those with the position of the post come first. If you see the button Choose a person there instead, you may choose from the whole company.',
-                        'To change it: change Position, Name of the post, Works under, Tower, Department or Shift, then click Save.',
+                        'To change it: change Position, Name of the post, Works under, Package, Tower, Department or Shift, then click Save.',
                         'To remove it: click Remove the post, and confirm with Remove the post.',
                     ],
                     'result' => 'The person is in the post now, and everybody under the post works under them. When a post is removed, the people under it go back to Not placed yet.',
@@ -977,7 +988,7 @@ return [
                     'text' => 'Give a vacant post to somebody from any project of the company.',
                     'steps' => [
                         'Click the striped box of the post, then click Choose a person.',
-                        'The list has everybody in the company with the position of the post. For each one you see Project now (where they work today), Status (for example On leave) and Post now (the post they hold on a chart).',
+                        'The list has everybody in the company with the position of the post. For each one you see Project now (where they work today), Status (for example On leave) and Post now (the post they hold on a chart, with its project and its package).',
                         'First come the people of this project who wait for a post, then the people with Not on any chart, who hold no post on the chart of any project yet, then the others. The app does not decide who is free: check, and choose.',
                         'Type under Name or employee number to find somebody. Switch on Other positions too when somebody with another designation takes the post.',
                         'Click Choose beside the person, then click Save.',
@@ -1000,7 +1011,8 @@ return [
                     'steps' => [
                         'Click Upload Excel at the top, then Download the list of people. It has everybody of this project.',
                         'In the Reports to column write the employee number of the manager. For the head of the project write TOP.',
-                        'Tower, Department and Shift can stay empty. The towers and departments must already be on the page Towers & departments (Projects, in the left menu).',
+                        'Package, Tower, Department and Shift can stay empty. The packages, towers and departments must already be on the page Project setup (Projects, in the left menu).',
+                        'Somebody in a tower is in the package of that tower, so write a Package only for somebody without a tower.',
                         'Vacant posts are not in the list. Add them on the chart itself. Somebody who works under a vacant post has an empty Reports to, and stays where they are.',
                         'Save the file, drop it in the box and click Check file. You see how many people are new or changed, and the rows with a problem.',
                         'Click Save chart.',
@@ -1012,26 +1024,52 @@ return [
         ],
 
         'org-chart.setup' => [
-            'title' => 'Towers & departments',
+            'title' => 'Project setup',
             'route' => '/towers',
-            'intro' => 'The towers and the departments of a project (such as QA/QC, HSE or Planning), for its organisation chart. A department is drawn as a coloured block. Open it with Projects, then Towers & departments, in the left menu.',
+            'intro' => 'How a project is divided: its packages, its towers and its departments (such as QA/QC, HSE or Planning). The organisation chart uses all three. Open it with Projects, then Project setup, in the left menu.',
             'actions' => [
                 [
-                    'text' => 'See the towers and departments of a project.',
+                    'text' => 'See the packages, towers and departments of a project.',
                     'steps' => [
-                        'Choose the project in the project list at the top of the app.',
-                        'People is how many people on the chart are in that tower or department.',
+                        'Choose the project in the project list at the top of the app. On the page Projects you can also click Set up at the end of the row of the project.',
+                        'The page has three lists: Packages, Towers and Departments.',
+                        'People is how many people on the chart are in that package, tower or department.',
                     ],
                     'permission' => 'org-chart.towers.view',
+                ],
+                [
+                    'text' => 'Add a package.',
+                    'steps' => [
+                        'A package is a part of the project that one team builds: one tower, or several buildings together, for example the retail blocks and the basements. A project that is built as one piece needs no packages.',
+                        'Click Add package.',
+                        'Type the name, for example Package T1.',
+                        'Under Towers of this package, tick the towers that are part of it. You can also leave it empty and choose the package on each tower later.',
+                        'Click Add package.',
+                    ],
+                    'result' => 'The package is in the list with its towers. On the organisation chart its name stands in a row above the towers, and every post of its towers belongs to it.',
+                    'permission' => 'org-chart.towers.add',
                 ],
                 [
                     'text' => 'Add a tower.',
                     'steps' => [
                         'Click Add tower.',
-                        'Type the name as the site calls it, for example Tower 1, and click Add tower.',
+                        'Type the name as the site calls it, for example Tower 1.',
+                        'If the project has packages, choose the package of the tower under Package, or leave No package.',
+                        'Click Add tower.',
                     ],
                     'result' => 'A project of villas needs no towers.',
                     'permission' => 'org-chart.towers.add',
+                ],
+                [
+                    'text' => 'Put a tower in a package, or take it out.',
+                    'steps' => [
+                        'In the list Towers, click the pencil at the end of the row of the tower.',
+                        'Under Package, choose the package, or No package, and click Save.',
+                        'To do it for several towers at once: in the list Packages, click the pencil of the package, tick the towers under Towers of this package, and click Save.',
+                        'A tower is part of one package only: a tower you tick in one package leaves the package it was in.',
+                    ],
+                    'result' => 'The posts of the tower on the organisation chart move to the new package with it.',
+                    'permission' => 'org-chart.towers.edit',
                 ],
                 [
                     'text' => 'Add a department of the project.',
@@ -1047,19 +1085,20 @@ return [
                     'permission' => 'org-chart.towers.add',
                 ],
                 [
-                    'text' => 'Change a tower or a department.',
+                    'text' => 'Change a package, a tower or a department.',
                     'steps' => [
                         'Click the pencil at the end of the row.',
                         'Change the name, the colour, the Row on the chart of a department (Above the towers or Below the towers), or the Order (1 comes first), and click Save.',
-                        'When the work in a tower is finished, choose Not in use under Status. It is not offered for new people any more.',
+                        'When the work in a package or a tower is finished, choose Not in use under Status. It is not offered for new people any more.',
                     ],
                     'permission' => 'org-chart.towers.edit',
                 ],
                 [
-                    'text' => 'Delete a tower or a department added by mistake.',
+                    'text' => 'Delete a package, a tower or a department added by mistake.',
                     'steps' => [
                         'Click the bin at the end of the row, then click Delete.',
                         'If people or vacant posts are still in it, move them on the chart first.',
+                        'A package that still has towers cannot be deleted: take its towers out of the package first.',
                     ],
                     'permission' => 'org-chart.towers.delete',
                 ],
@@ -1106,7 +1145,7 @@ return [
         'org-chart.requirement' => [
             'title' => 'Staff requirement',
             'route' => '/staff-requirement',
-            'intro' => 'How many posts of each designation a project needs. Type the numbers, and the app makes the chart of the project by itself. Open it with Projects, then Staff requirement, in the left menu.',
+            'intro' => 'How many posts of each designation a project needs. Type the numbers, and the app makes the chart of the project by itself. A project that is divided into packages has its numbers for each package. Open it with Projects, then Staff requirement, in the left menu.',
             'actions' => [
                 [
                     'text' => 'See how many posts a project has, filled and vacant.',
@@ -1115,6 +1154,7 @@ return [
                         'Needed is how many posts of that designation the chart of the project has. Filled is how many have a person in them, Vacant how many wait for one.',
                         'People in the company is how many people have this designation now, on any project. Not on any chart is how many of them hold no post on the chart of any project yet. Most of them work on a project already, so this number does not say who is free.',
                         'The list has staff, foremen and charge hands, in the order of the standard structure. Type a name under Search a designation to find one, or switch on Only with a number.',
+                        'When the project has packages, buttons above the list show Whole project, each package and No package, each with its number of posts. Whole project is the total of all of them. Click a package to see its numbers only.',
                     ],
                     'permission' => 'org-chart.requirement.view',
                 ],
@@ -1130,8 +1170,21 @@ return [
                     'permission' => 'org-chart.requirement.edit',
                 ],
                 [
+                    'text' => 'Type the numbers of each package, when the project has packages.',
+                    'steps' => [
+                        'Packages are made on Project setup (Projects, in the left menu). When the project has any, buttons show above the list: Whole project, one for each package, and No package.',
+                        'Click the package, for example Package T1. The Needed column now holds the numbers of that package only.',
+                        'Type the numbers and click Save and make the chart. The new posts are in that package: on the chart they show when you click the button of the package. The page stays open for the next package.',
+                        'Click the next package and do the same. For posts of the whole project that are in no package, such as the Project Director, click No package.',
+                        'Whole project shows the total. Its numbers cannot be typed there: they change when the numbers of a package change.',
+                    ],
+                    'result' => 'A new post stands under a post of its own package, for example a foreman of Package T1 under a site engineer of Package T1. When the package has no post above it yet, it stands under a post that is in no package.',
+                    'permission' => 'org-chart.requirement.edit',
+                ],
+                [
                     'text' => 'Change the numbers later.',
                     'steps' => [
+                        'When the project has packages, click the package first (or No package).',
                         'Type the new number in the Needed column and click Save and make the chart.',
                         'A higher number adds vacant posts. The posts that are there stay where they are.',
                         'A lower number takes vacant posts off the chart: click Take off to confirm. Whoever stood under such a post moves to another post of the same designation, or up to the post above it when there is no other.',
@@ -2764,6 +2817,15 @@ return [
                     ],
                     'result' => 'Employees and records stay on the project. A closed project can still be chosen in the app; the status only shows on this page.',
                     'permission' => 'admin.projects.edit',
+                ],
+                [
+                    'text' => 'Set up a project: its packages, towers and departments.',
+                    'steps' => [
+                        'Click Set up at the end of the row of the project.',
+                        'The page Project setup opens for that project. Add its packages, towers and departments there.',
+                    ],
+                    'result' => 'The project is also chosen in the project box in the top bar. A project that is not in that box has no Set up button.',
+                    'permission' => 'org-chart.towers.view',
                 ],
             ],
         ],

@@ -20,6 +20,9 @@ use Illuminate\Validation\ValidationException;
  * A higher number adds vacant posts, each under a post of the designation it
  * normally works under (StandardStructure); a lower number takes vacant posts away.
  *
+ * A project that is divided into packages has its numbers per package (and for
+ * the posts that are in no package); the whole project is then the sum, which is only read.
+ *
  * @phpstan-type Row array{id: string, title: string, level: int, under: string|null, in_structure: bool, people: int, free: int, posts: int, filled: int, vacant: int}
  */
 final readonly class StaffRequirement
@@ -39,10 +42,13 @@ final readonly class StaffRequirement
      *
      * @return list<Row>
      */
-    public function rows(Project $project): array
+    public function rows(Project $project, ?RequirementScope $scope = null): array
     {
+        $scope ??= RequirementScope::whole();
         $positions = $this->structure->positions();
-        $posts = $this->charts->state($project)->people->whereNotNull('position_id')->groupBy('position_id');
+        $onChart = $this->charts->state($project)->people->whereNotNull('position_id');
+        $listedHere = $onChart->pluck('position_id')->flip();
+        $posts = $onChart->filter($scope->holds(...))->groupBy('position_id');
         $count = static fn (Builder $query): array => $query->toBase()->whereNotNull('position_id')
             ->selectRaw('position_id, COUNT(*) AS n')->groupBy('position_id')->pluck('n', 'position_id')->all();
         $all = $count($this->people->working($project->company_id));
@@ -55,8 +61,9 @@ final readonly class StaffRequirement
             /** @var Position $position */
             $position = $positions->get($id);
             $mine = $posts->get($id) ?? new Collection;
-            // What a chart shows: staff, foremen and charge hands, and what an admin switched on. A post that is there always counts.
-            $listed = $position->show_on_chart === true || isset($onCharts[$id]) || $mine->isNotEmpty();
+            // What a chart shows: staff, foremen and charge hands, and what an admin switched on. A post that is there
+            // always counts, in whatever package it is: the list is the same for every package of the project.
+            $listed = $position->show_on_chart === true || isset($onCharts[$id]) || $listedHere->has($id);
             if (! $listed) {
                 continue;
             }
@@ -79,20 +86,51 @@ final readonly class StaffRequirement
     }
 
     /**
-     * Makes the chart have this many posts of each designation.
+     * The packages the numbers can be typed for: those in use, and those that have posts.
+     * None: the project is not divided, and its numbers are for the whole project.
+     *
+     * @return list<array{id: string, name: string, posts: int}>
+     */
+    public function packages(Project $project): array
+    {
+        $posts = $this->charts->state($project)->people->whereNotNull('position_id')->countBy(static fn (OrgChartMember $m): int => $m->package_id ?? 0);
+
+        $packages = [];
+        foreach ($this->charts->packages($project) as $package) {
+            if ($package->is_active || $posts->has($package->id)) {
+                $packages[] = ['id' => $package->public_id, 'name' => $package->name, 'posts' => (int) $posts->get($package->id, 0)];
+            }
+        }
+
+        return $packages;
+    }
+
+    /** How many posts of the project are in no package. As in the rows, a box without a designation is not a post. */
+    public function outside(Project $project): int
+    {
+        return $this->charts->state($project)->people->whereNotNull('position_id')->whereNull('package_id')->count();
+    }
+
+    /**
+     * Makes the chart have this many posts of each designation, in the whole project or in one package.
      *
      * @param  array<int, int>  $needs  id of the designation => how many posts
      * @return array{added: int, removed: int}
      */
-    public function save(Project $project, array $needs): array
+    public function save(Project $project, array $needs, ?RequirementScope $scope = null): array
     {
-        return DB::transaction(function () use ($project, $needs): array {
+        $scope ??= RequirementScope::whole();
+        if ($scope->whole && $this->packages($project) !== []) {
+            throw ValidationException::withMessages(['package' => 'This project is divided into packages. Choose a package first, or No package: the numbers of the whole project are their sum.']);
+        }
+
+        return DB::transaction(function () use ($project, $needs, $scope): array {
             // One change of a chart at a time.
             Project::query()->whereKey($project->id)->lockForUpdate()->first();
             $positions = $this->structure->positions();
 
-            $removed = $this->takeAway($project, $needs, $positions);
-            $added = $this->add($project, $needs, $positions);
+            $removed = $this->takeAway($project, $needs, $positions, $scope);
+            $added = $this->add($project, $needs, $positions, $scope);
             $this->placement->tidy($project->id);
 
             return ['added' => $added, 'removed' => $removed];
@@ -106,10 +144,10 @@ final readonly class StaffRequirement
      * @param  array<int, int>  $needs
      * @param  Collection<int, Position>  $positions
      */
-    private function takeAway(Project $project, array $needs, Collection $positions): int
+    private function takeAway(Project $project, array $needs, Collection $positions, RequirementScope $scope): int
     {
         $state = $this->charts->state($project);
-        $posts = $state->people->groupBy('position_id');
+        $posts = $state->people->filter($scope->holds(...))->groupBy('position_id');
         $hasTeam = $state->people->pluck('reports_to_id')->filter()->flip();
         $errors = [];
         $go = new Collection;
@@ -146,8 +184,9 @@ final readonly class StaffRequirement
             $others = $state->placed->filter(static fn (OrgChartMember $m): bool => $m->position_id === $post->position_id && ! $gone->has($m->id));
             foreach ($state->people->where('reports_to_id', $post->id)->reject(static fn (OrgChartMember $m): bool => $gone->has($m->id)) as $child) {
                 $own = $state->below($child);
+                // A post of the same package first.
                 $next = $others->reject(static fn (OrgChartMember $m): bool => $m->id === $child->id || $own->has($m->id))
-                    ->sortBy(static fn (OrgChartMember $m): array => [(int) $load->get($m->id, 0), $m->id])->first();
+                    ->sortBy(static fn (OrgChartMember $m): array => [$m->package_id === $post->package_id ? 0 : 1, (int) $load->get($m->id, 0), $m->id])->first();
                 $target = $next === null ? $above : $next->id;
                 $child->update(['reports_to_id' => $target]);
                 $load->put($target ?? '', (int) $load->get($target ?? '', 0) + 1);
@@ -161,11 +200,13 @@ final readonly class StaffRequirement
     /**
      * A higher number: new vacant posts. The designations at the top come first, so
      * that the posts below find them; the posts are shared out evenly over the posts above.
+     * In a package, the posts above are those of that package; when it has none, the posts
+     * of the whole project (in no package), and only then those of another package.
      *
      * @param  array<int, int>  $needs
      * @param  Collection<int, Position>  $positions
      */
-    private function add(Project $project, array $needs, Collection $positions): int
+    private function add(Project $project, array $needs, Collection $positions, RequirementScope $scope): int
     {
         $state = $this->charts->state($project);
         /** @var array<int, list<OrgChartMember>> $onChart the posts on the chart, by designation */
@@ -175,7 +216,8 @@ final readonly class StaffRequirement
                 $onChart[$post->position_id][] = $post;
             }
         }
-        $have = $state->people->countBy('position_id');
+        $have = $state->people->filter($scope->holds(...))->countBy('position_id');
+        $package = $scope->packageId();
 
         $added = 0;
         foreach (array_keys($this->structure->tree($positions)) as $id) {
@@ -184,13 +226,7 @@ final readonly class StaffRequirement
                 continue;
             }
             // The nearest designation above that has a post on this chart. None: the top of the chart.
-            $above = [];
-            foreach ($this->structure->above($positions, $id) as $upper) {
-                if (($onChart[$upper] ?? []) !== []) {
-                    $above = $onChart[$upper];
-                    break;
-                }
-            }
+            $above = $this->postsAbove($onChart, $this->structure->above($positions, $id), $package);
             $load = [];
             foreach ($above as $post) {
                 $load[$post->id] = count(array_filter($onChart[$id] ?? [], static fn (OrgChartMember $m): bool => $m->reports_to_id === $post->id));
@@ -201,12 +237,43 @@ final readonly class StaffRequirement
                     $under = array_search(min($load), $load, true); // the first of those with the fewest
                     $load[$under]++;
                 }
-                $onChart[$id][] = OrgChartMember::query()->create(['project_id' => $project->id, 'position_id' => $id, 'reports_to_id' => $under === false ? null : $under]);
+                $onChart[$id][] = OrgChartMember::query()->create([
+                    'project_id' => $project->id, 'position_id' => $id, 'reports_to_id' => $under === false ? null : $under, 'package_id' => $package,
+                ]);
                 $added++;
             }
         }
 
         return $added;
+    }
+
+    /**
+     * The posts a new post of a package can stand under: those of the nearest designation above
+     * that has a post in the same package; else in no package; else in any package.
+     *
+     * @param  array<int, list<OrgChartMember>>  $onChart
+     * @param  iterable<int>  $designations  the designations above, the nearest first
+     * @return list<OrgChartMember>
+     */
+    private function postsAbove(array $onChart, iterable $designations, ?int $package): array
+    {
+        $anywhere = [];
+        $outside = [];
+        foreach ($designations as $upper) {
+            $posts = $onChart[$upper] ?? [];
+            $same = array_values(array_filter($posts, static fn (OrgChartMember $m): bool => $m->package_id === $package));
+            if ($same !== []) {
+                return $same;
+            }
+            if ($outside === []) {
+                $outside = array_values(array_filter($posts, static fn (OrgChartMember $m): bool => $m->package_id === null));
+            }
+            if ($anywhere === []) {
+                $anywhere = $posts;
+            }
+        }
+
+        return $outside !== [] ? $outside : $anywhere;
     }
 
     /**
