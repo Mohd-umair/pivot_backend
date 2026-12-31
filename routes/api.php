@@ -435,7 +435,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::delete('supplier-workers/{supplierWorker}', [SupplierWorkerController::class, 'destroy'])->middleware('can:manpower.supplier-workers.delete')->name('supplier-workers.destroy');
         });
 
-        // The organisation chart of a project, and its towers and sections (per project).
+        // The organisation chart of a project, and its packages, towers and departments (per project).
         Route::prefix('org-chart')->name('org-chart.')->group(function (): void {
             Route::middleware('can:org-chart.chart.view')->group(function (): void {
                 Route::get('/', [OrgChartController::class, 'show'])->name('show');
@@ -455,7 +455,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             });
             Route::middleware('can:org-chart.towers.view')->group(function (): void {
                 Route::get('setup', [ChartSetupController::class, 'index'])->name('setup');
-                foreach (['tower' => 'Tower', 'section' => 'Section'] as $part => $name) {
+                foreach (['package' => 'Package', 'tower' => 'Tower', 'section' => 'Section'] as $part => $name) {
                     Route::post("{$part}s", [ChartSetupController::class, "store{$name}"])->middleware('can:org-chart.towers.add')->name("{$part}s.store");
                     Route::match(['put', 'patch'], "{$part}s/{{$part}}", [ChartSetupController::class, "update{$name}"])->middleware('can:org-chart.towers.edit')->name("{$part}s.update");
                     Route::delete("{$part}s/{{$part}}", [ChartSetupController::class, "destroy{$name}"])->middleware('can:org-chart.towers.delete')->name("{$part}s.destroy");

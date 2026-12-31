@@ -243,7 +243,7 @@ it('offers the people of the whole company for a vacant post, with their project
         ->and(array_map(fn (array $p): array => [$p['id'], $p['group'], $p['project']['code'], $p['holds']], $found['people']))->toBe([
             [$waiting->public_id, 'here', 'P901', []],
             [$free->public_id, 'free', 'P902', []],
-            [$placed->public_id, 'placed', 'P902', [['project' => 'P902', 'post' => 'Foreman']]],
+            [$placed->public_id, 'placed', 'P902', [['project' => 'P902', 'post' => 'Foreman', 'package' => null]]],
         ])
         ->and($list(['search' => $free->employee_no])->json('data.people.*.id'))->toBe([$free->public_id])
         ->and($list(['others' => 1])->json('data.people.*.id'))->toContain($engineer->public_id)

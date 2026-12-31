@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\OrgChart;
 
-/** The towers and sections of a project. */
+/** The packages, towers and departments of a project. */
 final class SetupRequest extends ChartRequest
 {
     protected function permission(): string

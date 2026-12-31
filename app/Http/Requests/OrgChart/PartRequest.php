@@ -6,6 +6,7 @@ namespace App\Http\Requests\OrgChart;
 
 use App\Models\OrgChartSection;
 use App\Models\Project;
+use App\Models\ProjectPackage;
 use App\Models\ProjectTower;
 use App\Models\User;
 use App\Services\Manpower\ManpowerAccess;
@@ -14,18 +15,18 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
-/** Add a tower or a section to a project (POST), or change it (PUT). */
+/** Add a package, a tower or a department to a project (POST), or change it (PUT). */
 abstract class PartRequest extends FormRequest
 {
     private ?Project $project = null;
 
     /** The record in the address, null when adding. */
-    abstract protected function part(): ProjectTower|OrgChartSection|null;
+    abstract protected function part(): ProjectPackage|ProjectTower|OrgChartSection|null;
 
-    /** @return Builder<ProjectTower>|Builder<OrgChartSection> */
+    /** @return Builder<ProjectPackage>|Builder<ProjectTower>|Builder<OrgChartSection> */
     abstract protected function others(): Builder;
 
-    /** What it is called in a message: "tower" or "department". */
+    /** What it is called in a message: "package", "tower" or "department". */
     abstract protected function word(): string;
 
     public function authorize(ManpowerAccess $access): bool
@@ -56,11 +57,17 @@ abstract class PartRequest extends FormRequest
         ];
     }
 
+    /** The project it belongs to; known once the request is authorised. */
+    protected function project(): Project
+    {
+        /** @var Project */
+        return $this->project;
+    }
+
     /** @return array<string, mixed> */
     public function attributesToSave(): array
     {
-        /** @var Project $project */
-        $project = $this->project;
+        $project = $this->project();
 
         return [
             'project_id' => $project->id,

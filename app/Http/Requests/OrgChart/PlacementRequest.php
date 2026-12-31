@@ -6,16 +6,22 @@ namespace App\Http\Requests\OrgChart;
 
 use App\Enums\WorkShift;
 use App\Models\OrgChartSection;
+use App\Models\ProjectPackage;
 use App\Models\ProjectTower;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Where a box of the chart stands: under whom, beside whom, its tower, section
- * and shift. The lines are checked against the chart by App\Services\OrgChart\ChartPlacement.
+ * Where a box of the chart stands: under whom, beside whom, its package, tower,
+ * section and shift. The lines are checked against the chart by App\Services\OrgChart\ChartPlacement.
+ *
+ * A box in a tower is in the package of that tower, whatever `package` says. Without
+ * a tower, `package` is the package of the box; left out, the package stays as it is.
  */
 abstract class PlacementRequest extends ChartRequest
 {
+    private ?ProjectPackage $package = null;
+
     private ?ProjectTower $tower = null;
 
     private ?OrgChartSection $section = null;
@@ -33,6 +39,7 @@ abstract class PlacementRequest extends ChartRequest
             'reports_to' => ['present', 'nullable', 'string', 'ulid'], // null = top of the chart
             'leads_with' => ['sometimes', 'nullable', 'string', 'ulid'],
             'coordinates_with' => ['sometimes', 'nullable', 'string', 'ulid'],
+            'package' => ['sometimes', 'nullable', 'string', 'ulid'],
             'tower' => ['present', 'nullable', 'string', 'ulid'],
             'section' => ['present', 'nullable', 'string', 'ulid'],
             'shift' => ['required', Rule::enum(WorkShift::class)],
@@ -40,10 +47,16 @@ abstract class PlacementRequest extends ChartRequest
         ];
     }
 
-    /** Tower and section must be of this project. */
+    /** Package, tower and section must be of this project. */
     protected function checkPlace(Validator $validator): void
     {
         $project = $this->project();
+        if ($this->input('package') !== null) {
+            $this->package = ProjectPackage::query()->where('project_id', $project->id)->where('public_id', $this->input('package'))->first();
+            if ($this->package === null) {
+                $validator->errors()->add('package', 'Choose a package of this project.');
+            }
+        }
         if ($this->input('tower') !== null) {
             $this->tower = ProjectTower::query()->where('project_id', $project->id)->where('public_id', $this->input('tower'))->first();
             if ($this->tower === null) {
@@ -71,10 +84,16 @@ abstract class PlacementRequest extends ChartRequest
         return $lines;
     }
 
-    /** @return array{tower_id: int|null, section_id: int|null, shift: WorkShift} */
+    /** @return array{package_id?: int|null, tower_id: int|null, section_id: int|null, shift: WorkShift} */
     public function place(): array
     {
-        return ['tower_id' => $this->tower?->id, 'section_id' => $this->section?->id, 'shift' => WorkShift::from((string) $this->validated('shift'))];
+        $package = match (true) {
+            $this->tower !== null => ['package_id' => $this->tower->package_id],
+            $this->has('package') => ['package_id' => $this->package?->id],
+            default => [],
+        };
+
+        return [...$package, 'tower_id' => $this->tower?->id, 'section_id' => $this->section?->id, 'shift' => WorkShift::from((string) $this->validated('shift'))];
     }
 
     private function id(string $key): ?string

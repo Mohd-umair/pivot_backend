@@ -13,6 +13,7 @@ use App\Http\Requests\OrgChart\PlaceRequest;
 use App\Http\Requests\OrgChart\PostRequest;
 use App\Http\Requests\OrgChart\StructureRequest;
 use App\Http\Requests\OrgChart\ViewChartRequest;
+use App\Http\Resources\OrgChart\PackageResource;
 use App\Http\Resources\OrgChart\PersonResource;
 use App\Http\Resources\OrgChart\SectionResource;
 use App\Http\Resources\OrgChart\TowerResource;
@@ -77,6 +78,7 @@ final class OrgChartController extends Controller
 
         return response()->json(['data' => [
             'project' => new ProjectResource($project),
+            'packages' => PackageResource::collection($this->charts->packages($project)),
             'towers' => TowerResource::collection($this->charts->towers($project)),
             'sections' => SectionResource::collection($this->charts->sections($project)),
             'members' => $placed->map(fn (OrgChartMember $m): array => [
@@ -224,7 +226,7 @@ final class OrgChartController extends Controller
             ])->values()->all(),
             ...$this->charts->newcomers($project, $state)->map(static fn (Employee $e): array => [
                 'id' => null, 'person' => new PersonResource($e), 'post' => null, 'post_name' => null, 'position' => null, 'was' => null,
-                'team' => 0, 'was_under' => null, 'tower' => null, 'section' => null, 'shift' => 'day',
+                'team' => 0, 'was_under' => null, 'package' => null, 'tower' => null, 'section' => null, 'shift' => 'day',
             ])->values()->all(),
         ];
     }
@@ -248,6 +250,7 @@ final class OrgChartController extends Controller
             'position' => $m->position === null ? null : ['id' => $m->position->public_id, 'title' => $m->position->title],
             // Whose post it was, when they left the project or the company.
             'was' => $m->former()?->full_name,
+            'package' => $m->package?->public_id,
             'tower' => $m->tower?->public_id,
             'section' => $m->section?->public_id,
             'shift' => $m->shift->value,
