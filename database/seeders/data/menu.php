@@ -21,7 +21,7 @@ return [
     ['type' => 'group', 'label' => 'Projects', 'icon' => 'apartment', 'sort' => 25, 'children' => [
         ['type' => 'link', 'label' => 'Projects', 'icon' => 'apartment', 'route' => '/projects', 'permission' => 'admin.projects.view'],
         ['type' => 'link', 'label' => 'Staff requirement', 'icon' => 'groups', 'route' => '/staff-requirement', 'permission' => 'org-chart.requirement.view'],
-        ['type' => 'link', 'label' => 'Towers & sections', 'icon' => 'domain', 'route' => '/towers', 'permission' => 'org-chart.towers.view'],
+        ['type' => 'link', 'label' => 'Towers & departments', 'icon' => 'domain', 'route' => '/towers', 'permission' => 'org-chart.towers.view'],
     ]],
 
     // The chart, and what is the same for all projects.

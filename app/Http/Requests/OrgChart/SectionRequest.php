@@ -27,7 +27,7 @@ final class SectionRequest extends PartRequest
 
     protected function word(): string
     {
-        return 'section';
+        return 'department';
     }
 
     public function rules(): array

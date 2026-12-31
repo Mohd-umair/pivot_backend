@@ -25,7 +25,7 @@ beforeEach(function () {
     OrgChartSection::query()->create(['project_id' => $this->project->id, 'name' => 'Civil', 'colour' => 'blue']);
     $this->actingAs(userWith([...ORG_CHART], $this->project));
 
-    $this->upload = function (array $rows, bool $save, array $head = ['Employee No', 'Reports to', 'Tower', 'Section', 'Shift']): TestResponse {
+    $this->upload = function (array $rows, bool $save, array $head = ['Employee No', 'Reports to', 'Tower', 'Department', 'Shift']): TestResponse {
         $path = tempnam(sys_get_temp_dir(), 'oc').'.xlsx';
         file_put_contents($path, Excel::raw(new class([$head, ...$rows]) implements FromArray
         {
@@ -62,6 +62,10 @@ it('checks the file first, then saves the same result', function () {
     // Without the other columns only the manager changes.
     ($this->upload)([[3, 1]], true, ['Tally No.', 'Manager'])->assertJson(['data' => ['changed' => 1]]);
     expect($third->refresh()->tower_id)->not->toBeNull()->and(($this->lines)()['n3'])->toBe('1');
+    // A file from before the column was renamed: Section is read as Department.
+    ($this->upload)([[2, 1, '', 'Civil', '']], true, ['Employee No', 'Reports to', 'Tower', 'Section', 'Shift'])->assertJson(['data' => ['changed' => 1]]);
+    expect(OrgChartMember::query()->whereRelation('employee', 'employee_no', '2')->sole()->section?->name)->toBe('Civil');
+    ($this->upload)([[2, 1, '', 'Roads', '']], false)->assertJsonPath('data.problems.0.message', 'This project has no department called "Roads". Add it on Towers & departments first.');
 });
 
 it('lists the rows it cannot use and saves the others', function () {

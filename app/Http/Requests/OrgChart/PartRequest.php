@@ -25,7 +25,7 @@ abstract class PartRequest extends FormRequest
     /** @return Builder<ProjectTower>|Builder<OrgChartSection> */
     abstract protected function others(): Builder;
 
-    /** What it is called in a message: "tower" or "section". */
+    /** What it is called in a message: "tower" or "department". */
     abstract protected function word(): string;
 
     public function authorize(ManpowerAccess $access): bool
