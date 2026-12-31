@@ -29,7 +29,7 @@ it('shows the full tree, nested groups included, to a holder of every permission
     expect(menuLabels($response->json('data')))->toBe([
         'Dashboard',
         'Employees',
-        ['Projects' => ['Projects', 'Staff requirement', 'Towers & sections']],
+        ['Projects' => ['Projects', 'Staff requirement', 'Towers & departments']],
         ['Organisation' => ['Organisation chart', 'Standard structure']],
         ['Attendance' => ['Daily attendance', 'Supplier workers', 'Project zones', 'My team', 'Team approvals', 'Attendance issues', 'Manpower report', 'Timesheets', 'Monthly record']],
         ['Records' => ['Inductions', 'Certificates', 'Incidents', 'Medical']],
@@ -184,5 +184,15 @@ it('moves an older menu to the Projects group, and back', function () {
     MenuItem::withTrashed()->where('route', '/chart-setup')->sole()->restore();
     $migration->down();
     $migration->up();
+    // The link was called Towers & sections then; a later migration gives it the name of today.
+    $rename = require database_path('migrations/2026_12_31_090000_rename_towers_and_sections_menu_link.php');
+    expect($groups()['Projects'])->toBe(['Projects', 'Staff requirement', 'Towers & sections']);
+    $rename->up();
     expect($groups())->toBe($now);
+
+    // A name an admin gave the link stays.
+    MenuItem::query()->where('route', '/towers')->sole()->update(['label' => 'Blocks']);
+    $rename->up();
+    $rename->down();
+    expect($groups()['Projects'])->toBe(['Projects', 'Staff requirement', 'Blocks']);
 });

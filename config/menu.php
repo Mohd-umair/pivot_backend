@@ -25,7 +25,7 @@ return [
         ['path' => '/standard-structure', 'label' => 'Standard structure'],
         ['path' => '/projects', 'label' => 'Projects'],
         ['path' => '/staff-requirement', 'label' => 'Staff requirement'],
-        ['path' => '/towers', 'label' => 'Towers & sections'],
+        ['path' => '/towers', 'label' => 'Towers & departments'],
         ['path' => '/attendance/other-site', 'label' => 'At another site'],
         ['path' => '/attendance/transfers', 'label' => 'Transfer requests'],
         ['path' => '/inductions', 'label' => 'Inductions'],

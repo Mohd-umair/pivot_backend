@@ -35,7 +35,7 @@ final readonly class OrgChartImport
         'Designation' => ['position'],
         'Reports to' => ['reports to (employee no)', 'manager', 'manager no'],
         'Tower' => ['building'],
-        'Section' => [],
+        'Department' => ['section'], // its name until 31 Dec 2026; old files still work
         'Shift' => [],
     ];
 
@@ -85,8 +85,8 @@ final readonly class OrgChartImport
                 $employee === null => "There is no employee {$number}, or they have left.",
                 $member === null && $employee->current_project_id !== $project->id => "{$number} is not on this project. If they work here too, add them on the chart page.",
                 $member === null && ! $chartable->has($employee->id) => "The designation of {$number} is not shown on charts.",
-                ($row['tower'] ?? '') !== '' && ! $towers->has(mb_strtolower((string) $row['tower'])) => "This project has no tower called \"{$row['tower']}\". Add it on Towers & sections first.",
-                ($row['section'] ?? '') !== '' && ! $sections->has(mb_strtolower((string) $row['section'])) => "This project has no section called \"{$row['section']}\". Add it on Towers & sections first.",
+                ($row['tower'] ?? '') !== '' && ! $towers->has(mb_strtolower((string) $row['tower'])) => "This project has no tower called \"{$row['tower']}\". Add it on Towers & departments first.",
+                ($row['section'] ?? '') !== '' && ! $sections->has(mb_strtolower((string) $row['section'])) => "This project has no department called \"{$row['section']}\". Add it on Towers & departments first.",
                 ($row['shift'] ?? '') !== '' && WorkShift::tryFrom(mb_strtolower((string) $row['shift'])) === null => "The shift is \"{$row['shift']}\". Write Day or Night.",
                 default => null,
             };
@@ -267,7 +267,7 @@ final readonly class OrgChartImport
             $optional = static fn (string $column): ?string => isset($columns[$column]) ? $value($column) : null;
             $out[$no] = [
                 'employee_no' => mb_strtoupper($value('Employee no')), 'reports_to' => mb_strtoupper($value('Reports to')),
-                'tower' => $optional('Tower'), 'section' => $optional('Section'), 'shift' => $optional('Shift'),
+                'tower' => $optional('Tower'), 'section' => $optional('Department'), 'shift' => $optional('Shift'),
             ];
         }
         if ($out === []) {

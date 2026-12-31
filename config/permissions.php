@@ -477,14 +477,14 @@ return [
                     ],
                 ],
                 'towers' => [
-                    'label' => 'Towers and sections',
-                    'description' => 'Towers and coloured sections of a project',
+                    'label' => 'Towers and departments',
+                    'description' => 'Towers and departments (coloured blocks) of a project',
                     'needs' => ['employees.list.view'],
                     'actions' => [
-                        'view' => ['description' => 'Open Towers & sections: the towers and sections of a project, with how many people each has.'],
-                        'add' => ['description' => 'Add a tower or a section.'],
-                        'edit' => ['description' => 'Change a tower or a section, or set a tower to Not in use.'],
-                        'delete' => ['description' => 'Delete a tower or a section that has nobody.'],
+                        'view' => ['description' => 'Open Towers & departments: the towers and departments of a project, with how many people each has.'],
+                        'add' => ['description' => 'Add a tower or a department.'],
+                        'edit' => ['description' => 'Change a tower or a department, or set a tower to Not in use.'],
+                        'delete' => ['description' => 'Delete a tower or a department that has nobody.'],
                     ],
                 ],
                 'candidates' => [
