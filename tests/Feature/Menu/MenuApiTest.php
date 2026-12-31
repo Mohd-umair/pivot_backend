@@ -31,7 +31,7 @@ it('shows the full tree, nested groups included, to a holder of every permission
         'Employees',
         ['Projects' => ['Projects', 'Staff requirement', 'Project setup']],
         ['Organisation' => ['Organisation chart', 'Standard structure']],
-        ['Attendance' => ['Daily attendance', 'Supplier workers', 'Project zones', 'My team', 'Team approvals', 'Attendance issues', 'Manpower report', 'Timesheets', 'Monthly record']],
+        ['Attendance' => ['Daily attendance', 'Supplier workers', 'Work areas', 'My team', 'Team approvals', 'Attendance issues', 'Manpower report', 'Timesheets', 'Monthly record']],
         ['Records' => ['Inductions', 'Certificates', 'Incidents', 'Medical']],
         ['PPE' => [
             'Issue PPE', 'Expiring PPE', 'Subcontractor PPE', 'PPE register', 'Monthly PPE report',

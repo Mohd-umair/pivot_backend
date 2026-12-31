@@ -92,8 +92,8 @@ final class TeamRequest extends FormRequest
     {
         return [
             'until.before_or_equal' => 'Choose at most '.ForemanTeam::MAX_DAYS.' days.',
-            'zone.required' => 'Choose the zone.',
-            'zone.in' => 'Choose a zone of this project.',
+            'zone.required' => 'Choose the work area.',
+            'zone.in' => 'Choose a work area of this project.',
             'people.required' => 'Choose at least one worker.',
             'people.max' => 'Choose at most 300 workers at a time.',
         ];

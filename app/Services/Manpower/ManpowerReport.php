@@ -10,6 +10,8 @@ use App\Enums\LabourTrade;
 use App\Models\AttendanceWorkDay;
 use App\Models\ManpowerAllocation;
 use App\Models\Project;
+use App\Models\ProjectPackage;
+use App\Models\ProjectZone;
 use App\Models\TeamDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,8 +20,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The Daily Manpower Report of a project: the labour who punched, our own and
- * the suppliers' apart, by foreman, zone, category and trade, with the totals
- * of the month so far.
+ * the suppliers' apart, by foreman, work area (zone), category and trade, with
+ * the totals of the month so far. When work areas of the project are part of a
+ * package, the people are added up by package too.
  *
  * Only attendance counts. Someone a foreman chose who did not punch is not in
  * it, and someone who punched without a foreman is, under "no team".
@@ -31,6 +34,7 @@ use Illuminate\Support\Facades\DB;
  * @phpstan-type Report array{
  *   rows: list<Row>, own: Sum, supplier: Sum,
  *   categories: list<array{category: string|null, own: Sum, supplier: Sum}>,
+ *   packages: list<array{package: string|null, own: Sum, supplier: Sum}>,
  *   trades: array<string, Sum>, people: list<Person>,
  *   teams: array{approved: int, sent: int, returned: int, not_sent: int},
  *   left_out: array{staff: int, unknown: int, no_punch: int, no_project: int}, no_hours: int
@@ -43,7 +47,7 @@ final readonly class ManpowerReport
     {
         $days = self::labour($project, $date, $date)
             ->with(['employee.position', 'supplierWorker.supplier', 'correction'])->orderBy('punch_no')->get();
-        $chosen = ManpowerAllocation::query()->where('project_id', $project->id)->where('work_date', $date)->with(['foreman', 'zone'])->get()
+        $chosen = ManpowerAllocation::query()->where('project_id', $project->id)->where('work_date', $date)->with(['foreman', 'zone.package'])->get()
             ->mapWithKeys(static fn (ManpowerAllocation $a): array => ['#'.$a->punch_no => $a]);
         $statuses = TeamDay::query()->where('project_id', $project->id)->where('work_date', $date)->get()
             ->mapWithKeys(static fn (TeamDay $d): array => [$d->foreman_id => $d->status->value])->all();
@@ -53,6 +57,15 @@ final readonly class ManpowerReport
             $punchNos[] = $a->punch_no;
             $foremen[$a->foreman_id] = $a->foreman_id;
         }
+
+        // Empty when no work area of the project is part of a package: then nothing is added up by package.
+        $packages = [];
+        foreach (ProjectPackage::query()->whereIn('id', ProjectZone::query()->where('project_id', $project->id)->whereNotNull('package_id')->select('package_id'))
+            ->orderBy('sort_order')->orderBy('id')->get() as $package) {
+            $packages[$package->id] = ['package' => $package->name, 'own' => self::nothing(), 'supplier' => self::nothing()];
+        }
+        $byPackage = $packages !== [];
+        $noPackage = ['package' => null, 'own' => self::nothing(), 'supplier' => self::nothing()];
 
         $rows = $people = $categories = $trades = [];
         $own = $supplier = self::nothing();
@@ -81,6 +94,14 @@ final readonly class ManpowerReport
             self::add($rows[$key]['trades'][$trade], $minutes);
             self::add($rows[$key]['total'], $minutes);
             self::add($categories[$category][$side], $minutes);
+            if ($byPackage) {
+                $in = $a?->zone?->package_id;
+                if ($in !== null && isset($packages[$in])) {
+                    self::add($packages[$in][$side], $minutes);
+                } else {
+                    self::add($noPackage[$side], $minutes);
+                }
+            }
             self::add($trades[$trade], $minutes);
             $side === 'own' ? self::add($own, $minutes) : self::add($supplier, $minutes);
             $people[] = [
@@ -98,7 +119,10 @@ final readonly class ManpowerReport
 
         return [
             'rows' => $rows, 'own' => $own, 'supplier' => $supplier,
-            'categories' => array_values($categories), 'trades' => $trades, 'people' => $people,
+            'categories' => array_values($categories),
+            // The people of an area in no package, and those in no team, come last.
+            'packages' => $byPackage ? [...array_values($packages), $noPackage] : [],
+            'trades' => $trades, 'people' => $people,
             'teams' => $this->teams($foremen, $statuses),
             'left_out' => $this->leftOut($project, $date, $days, $punchNos),
             'no_hours' => $noHours,

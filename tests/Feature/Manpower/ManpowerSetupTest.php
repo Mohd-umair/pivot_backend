@@ -7,6 +7,8 @@ use App\Models\AttendanceWorkDay;
 use App\Models\Employee;
 use App\Models\LabourSupplier;
 use App\Models\Project;
+use App\Models\ProjectPackage;
+use App\Models\ProjectTower;
 use App\Models\ProjectZone;
 use App\Models\SupplierWorker;
 use App\Models\User;
@@ -75,6 +77,44 @@ it('keeps zones per project, for those who may set up that project', function ()
     $this->postJson('/api/v1/manpower/zones', ['project' => $this->p164->public_id, 'name' => 'Zone A'])->assertCreated();
 
     $this->actingAs(userWith([...MANPOWER_VIEW]))->getJson('/api/v1/manpower/zones')->assertForbidden();
+});
+
+it('says which package and tower a work area is part of', function () {
+    $package = ProjectPackage::query()->create(['project_id' => $this->p164->id, 'name' => 'Package T1']);
+    $retail = ProjectPackage::query()->create(['project_id' => $this->p164->id, 'name' => 'Retail']);
+    $tower = ProjectTower::query()->create(['project_id' => $this->p164->id, 'name' => 'Tower 1', 'package_id' => $package->id]);
+    $elsewhere = ProjectPackage::query()->create(['project_id' => $this->p165->id, 'name' => 'Other']);
+
+    $this->actingAs($this->site);
+    $this->getJson('/api/v1/manpower/zones/places?project='.$this->p164->public_id)->assertOk()
+        ->assertJsonPath('data.packages', [['id' => $package->public_id, 'name' => 'Package T1'], ['id' => $retail->public_id, 'name' => 'Retail']])
+        ->assertJsonPath('data.towers', [['id' => $tower->public_id, 'name' => 'Tower 1', 'package' => $package->public_id]]);
+    $this->getJson('/api/v1/manpower/zones/places?project='.$this->p165->public_id)->assertNotFound();
+
+    // In a tower: the package is the tower's, whatever was sent.
+    $id = $this->postJson('/api/v1/manpower/zones', ['project' => $this->p164->public_id, 'name' => 'Level 5', 'tower' => $tower->public_id, 'package' => $retail->public_id])
+        ->assertCreated()->assertJsonPath('data.tower.name', 'Tower 1')->assertJsonPath('data.package.name', 'Package T1')->json('data.id');
+    // Outside the towers: the package alone. Neither: an area of the whole project.
+    $this->postJson('/api/v1/manpower/zones', ['project' => $this->p164->public_id, 'name' => 'Cooling plant', 'package' => $retail->public_id])
+        ->assertCreated()->assertJsonPath('data.tower', null)->assertJsonPath('data.package.id', $retail->public_id);
+    $this->postJson('/api/v1/manpower/zones', ['project' => $this->p164->public_id, 'name' => 'Site office'])
+        ->assertCreated()->assertJsonPath('data.tower', null)->assertJsonPath('data.package', null);
+    $this->postJson('/api/v1/manpower/zones', ['project' => $this->p164->public_id, 'name' => 'Yard', 'package' => $elsewhere->public_id])
+        ->assertJsonValidationErrors(['package' => 'Choose a package of this project.']);
+
+    // A change that says nothing about them leaves them; null takes the area out.
+    $this->putJson("/api/v1/manpower/zones/{$id}", ['name' => 'Level 6'])->assertOk()->assertJsonPath('data.tower.name', 'Tower 1')->assertJsonPath('data.package.name', 'Package T1');
+    expect(collect($this->getJson('/api/v1/manpower/zones')->assertOk()->json('data'))->mapWithKeys(fn (array $z): array => [$z['name'] => [$z['package']['name'] ?? null, $z['tower']['name'] ?? null]])->all())
+        ->toBe(['Site office' => [null, null], 'Cooling plant' => ['Retail', null], 'Level 6' => ['Package T1', 'Tower 1']]);
+
+    // The tower moves to another package: its work areas move with it. A deleted tower leaves them in the package.
+    $this->actingAs(userWith(['org-chart.towers.view', 'org-chart.towers.edit', 'org-chart.towers.delete'], $this->p164));
+    $this->putJson("/api/v1/org-chart/towers/{$tower->public_id}", ['name' => 'Tower 1', 'package' => $retail->public_id])->assertOk();
+    expect(ProjectZone::query()->where('public_id', $id)->sole()->package_id)->toBe($retail->id);
+    $this->deleteJson("/api/v1/org-chart/towers/{$tower->public_id}")->assertNoContent();
+    expect(ProjectZone::query()->where('public_id', $id)->sole())->tower_id->toBeNull()->package_id->toBe($retail->id);
+
+    $this->actingAs($this->site)->putJson("/api/v1/manpower/zones/{$id}", ['name' => 'Level 6', 'package' => null])->assertOk()->assertJsonPath('data.package', null);
 });
 
 it('gives the days of a punch number their supplier worker', function () {

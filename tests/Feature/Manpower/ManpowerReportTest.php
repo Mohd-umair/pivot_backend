@@ -10,6 +10,7 @@ use App\Models\Employee;
 use App\Models\LabourSupplier;
 use App\Models\Position;
 use App\Models\Project;
+use App\Models\ProjectPackage;
 use App\Models\ProjectZone;
 use App\Models\SupplierWorker;
 use App\Models\User;
@@ -99,6 +100,44 @@ it('makes the report from the punches and the teams', function () {
         ]);
 });
 
+it('adds the people up by package when work areas are part of a package', function () {
+    reportDay($this->r101);
+    reportDay($this->r102);
+    reportDay($this->hired);
+    $choose = fn (array $people, ProjectZone $zone) => $this->actingAs($this->foreman)->postJson('/api/v1/manpower/team', [
+        'project' => $this->site->public_id, 'date' => '2026-12-28', 'until' => '2026-12-28', 'people' => $people, 'zone' => $zone->public_id, 'category' => 'direct',
+    ])->assertOk();
+    $choose(['101', '285001'], $this->zone);
+
+    // No work area is part of a package: nothing by package, on screen or in the Excel file.
+    expect(askReport('GET', '', $this->timekeeper)->assertOk()->json('data.packages'))->toBe([]);
+
+    $second = ProjectPackage::query()->create(['project_id' => $this->site->id, 'name' => 'Retail', 'sort_order' => 2]);
+    $first = ProjectPackage::query()->create(['project_id' => $this->site->id, 'name' => 'Package T1', 'sort_order' => 1]);
+    $this->zone->update(['package_id' => $first->id]);
+    $podium = ProjectZone::query()->create(['project_id' => $this->site->id, 'name' => 'Podium', 'package_id' => $second->id]);
+
+    $sum = fn (int $people): array => ['people' => $people, 'minutes' => $people * 600];
+    expect(askReport('GET', '', $this->timekeeper)->assertOk()->json('data.packages'))->toBe([
+        ['package' => 'Package T1', 'own' => $sum(1), 'supplier' => $sum(1)],
+        ['package' => 'Retail', 'own' => $sum(0), 'supplier' => $sum(0)],
+        ['package' => null, 'own' => $sum(1), 'supplier' => $sum(0)], // in no team
+    ]);
+
+    $choose(['102'], $podium);
+    expect(askReport('GET', '', $this->timekeeper)->json('data.packages'))->toBe([
+        ['package' => 'Package T1', 'own' => $sum(1), 'supplier' => $sum(1)],
+        ['package' => 'Retail', 'own' => $sum(1), 'supplier' => $sum(0)],
+        ['package' => null, 'own' => $sum(0), 'supplier' => $sum(0)],
+    ]);
+
+    $file = askReport('GET', '/export.xlsx', userWith(['manpower.report.view', 'manpower.report.export'], $this->site))->assertOk();
+    $book = IOFactory::load($file->baseResponse->getFile()->getPathname());
+    expect($book->getSheetNames())->toBe(['Daily manpower', 'By category', 'By package', 'Month so far', 'People'])
+        ->and(array_values(array_intersect(array_column($book->getSheetByName('By package')?->toArray() ?? [], 0), ['Package T1', 'Retail', 'No package (or in no team)', 'Total'])))
+        ->toBe(['Package T1', 'Retail', 'No package (or in no team)', 'Total']);
+});
+
 it('counts someone at a shared gate only where a foreman chose them', function () {
     reportDay($this->r101, ['project_id' => null]);
 
@@ -154,7 +193,7 @@ it('gives the report as Excel with the trade columns of the form', function () {
 
     $rows = $book->getSheet(0)->toArray();
     $head = array_search('S.No', array_column($rows, 0), true);
-    expect(array_values(array_filter($rows[$head])))->toBe(['S.No', 'Labour', 'Foreman', 'Team', 'Zone', 'Category', 'Carpenter', 'Steel Fixer', 'Scaffolder', 'Mason', 'Helper', 'Other', 'Total'])
+    expect(array_values(array_filter($rows[$head])))->toBe(['S.No', 'Labour', 'Foreman', 'Team', 'Work area', 'Category', 'Carpenter', 'Steel Fixer', 'Scaffolder', 'Mason', 'Helper', 'Other', 'Total'])
         ->and($rows[$head + 2][1])->toBe('Pivot')
         ->and($rows[$head + 3][1])->toBe('=Demo Supplier') // text, not a formula
         ->and((float) $rows[$head + 4][12])->toBe(2.0)->and((float) $rows[$head + 4][13])->toBe(20.0);

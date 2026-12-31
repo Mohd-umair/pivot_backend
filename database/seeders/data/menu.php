@@ -35,7 +35,7 @@ return [
         ['type' => 'link', 'label' => 'At another site', 'icon' => 'wrong_location', 'route' => '/attendance/other-site', 'permission' => 'attendance.other-site.view', 'active' => false],
         ['type' => 'link', 'label' => 'Transfer requests', 'icon' => 'move_location', 'route' => '/attendance/transfers', 'permission' => 'attendance.transfer-requests.view', 'active' => false],
         ['type' => 'link', 'label' => 'Supplier workers', 'icon' => 'group_add', 'route' => '/manpower/supplier-workers', 'permission' => 'manpower.supplier-workers.view'],
-        ['type' => 'link', 'label' => 'Project zones', 'icon' => 'grid_view', 'route' => '/manpower/zones', 'permission' => 'manpower.zones.view'],
+        ['type' => 'link', 'label' => 'Work areas', 'icon' => 'grid_view', 'route' => '/manpower/zones', 'permission' => 'manpower.zones.view'],
         ['type' => 'link', 'label' => 'My team', 'icon' => 'groups', 'route' => '/manpower/team', 'permission' => 'manpower.team.view'],
         ['type' => 'link', 'label' => 'Team approvals', 'icon' => 'fact_check', 'route' => '/manpower/approvals', 'permission' => 'manpower.approvals.view'],
         ['type' => 'link', 'label' => 'Attendance issues', 'icon' => 'rule', 'route' => '/manpower/problems', 'permission' => 'manpower.issues.view'],

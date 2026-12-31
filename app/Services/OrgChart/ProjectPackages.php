@@ -7,12 +7,13 @@ namespace App\Services\OrgChart;
 use App\Models\OrgChartMember;
 use App\Models\ProjectPackage;
 use App\Models\ProjectTower;
+use App\Models\ProjectZone;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Which tower is part of which package. A post in a tower is in the package of
- * that tower, so when the tower moves, its posts move with it.
+ * Which tower is part of which package. A post or a work area in a tower is in the
+ * package of that tower, so when the tower moves, they move with it.
  */
 final readonly class ProjectPackages
 {
@@ -27,6 +28,7 @@ final readonly class ProjectPackages
             // Follows the tower, so it is not a change of the post itself: no log line for each post.
             // A post that was taken off the chart too: it comes back in the right package.
             OrgChartMember::withTrashed()->where('tower_id', $tower->id)->toBase()->update(['package_id' => $package?->id]);
+            ProjectZone::withTrashed()->where('tower_id', $tower->id)->toBase()->update(['package_id' => $package?->id]);
         });
         $tower->setRelation('package', $package);
     }
